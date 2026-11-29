@@ -89,19 +89,19 @@
         <dt>{{ $t('candidatePipeline.feedbackStrengths') }}</dt><dd>{{ feedback.strengths || '-' }}</dd>
         <dt>{{ $t('candidatePipeline.feedbackAreasForImprovement') }}</dt><dd>{{ feedback.areas_for_improvement || '-' }}</dd>
       </dl>
-      <el-form v-else v-loading="feedbackLoading" label-position="top" :disabled="saving">
-        <el-form-item :label="$t('candidatePipeline.feedbackResult')" required>
+      <el-form v-else v-loading="feedbackLoading" class="feedback-form" label-position="top" :disabled="saving">
+        <el-form-item class="feedback-label" :label="$t('candidatePipeline.feedbackResult')" required>
           <el-radio-group v-model="feedback.result">
             <el-radio v-for="option in evaluations?.result_options" :key="option.id" :label="option.id">{{ $t(evaluationEnumKey(option.name)) }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item :label="$t('candidatePipeline.feedbackOverall')">
+        <el-form-item class="feedback-label" :label="$t('candidatePipeline.feedbackOverall')">
           <el-input v-model="feedback.overall_feedback" type="textarea" :rows="5" maxlength="1000" show-word-limit />
         </el-form-item>
-        <el-form-item :label="$t('candidatePipeline.feedbackStrengths')">
+        <el-form-item class="feedback-label" :label="$t('candidatePipeline.feedbackStrengths')">
           <el-input v-model="feedback.strengths" type="textarea" :rows="5" maxlength="1000" show-word-limit />
         </el-form-item>
-        <el-form-item :label="$t('candidatePipeline.feedbackAreasForImprovement')">
+        <el-form-item class="feedback-label" :label="$t('candidatePipeline.feedbackAreasForImprovement')">
           <el-input v-model="feedback.areas_for_improvement" type="textarea" :rows="5" maxlength="1000" show-word-limit />
         </el-form-item>
       </el-form>
@@ -453,5 +453,6 @@ small { color: var(--color-gray); font-weight: normal; }
 .full-width { width: 100%; }
 .feedback-view dt { font-weight: 600; }
 .feedback-view dd { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 16px; }
+.feedback-form .feedback-label.el-form-item :deep(.el-form-item__label) { font-weight: 500; margin-bottom: 4px; }
 
 </style>
