@@ -613,6 +613,7 @@ export default {
     feedbackLater: 'Feedback will be available later.',
     scheduleTime: 'Date and time',
     addRound: 'Add Round',
+    addAfter: 'Add After',
     roundName: 'Round name',
     roundDescription: 'Description',
     roundType: 'Round type',

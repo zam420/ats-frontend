@@ -613,6 +613,7 @@ auth: {
     feedbackLater: '反馈功能将在以后提供。',
     scheduleTime: '日期和时间',
     addRound: '添加评估轮次',
+    addAfter: '添加在此轮之后',
     roundName: '轮次名称',
     roundDescription: '描述',
     roundType: '轮次类型',

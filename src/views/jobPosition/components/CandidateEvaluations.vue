@@ -8,7 +8,7 @@
           <el-progress class="progress-bar" :stroke-width="6" :percentage="evaluationPercentage(progress)" :color="evaluationColor(progress)">
             <span>{{ progress.completed_rounds }}/{{ progress.total_rounds }}</span>
           </el-progress>
-          <el-button v-if="editable" :disabled="saving" @click="openAdd">{{ $t('candidatePipeline.addRound') }}</el-button>
+          <el-button v-if="editable && currentRound" :disabled="saving" @click="openAdd">{{ $t('candidatePipeline.addRound') }}</el-button>
         </div>
         <div v-if="editable && evaluations.can_decide && !currentRound" class="controls">
           <el-select v-model="decision" :placeholder="$t('candidatePipeline.selectResult')" :disabled="saving">
@@ -18,14 +18,14 @@
             <template #reference><el-button type="primary" :disabled="decision === null || saving">{{ $t('candidatePipeline.decideResult') }}</el-button></template>
           </el-popconfirm>
         </div>
-        <section v-for="round in evaluations.rounds" :key="round.id" class="round" :class="{ 'round-completed': round.status === 5, 'round-current': currentRound?.id === round.id }">
+        <section v-for="(round, index) in evaluations.rounds" :key="round.id" class="round" :class="{ 'round-completed': round.status === 5, 'round-current': currentRound?.id === round.id }">
           <span class="round-status-icon" :class="{ 'round-status-completed': round.status === 5, 'round-status-current': currentRound?.id === round.id }" aria-hidden="true">
             <el-icon><Check v-if="round.status === 5" /><Close v-else-if="round.status === 6" /><CaretRight v-else-if="currentRound?.id === round.id" /><Clock v-else /></el-icon>
           </span>
           <div class="round-header">
             <div class="round-header-details">
               <div class="round-title">
-                <h2>{{ round.name }} </h2>
+                <h2>{{ index + 1 }}. {{ round.name }} </h2>
                 <span v-if="round.result !== null && round.result_name !== null" class="result-tag" :class="{ 'light-result': round.result >= 2 }" :style="{ backgroundColor: evaluationResultColor(round.result) }">{{ $t(evaluationEnumKey(round.result_name)) }}</span>
               </div>
               <p>
@@ -116,6 +116,11 @@
       <el-form label-position="top" :disabled="saving" @submit.prevent="submitDialog">
         <p v-if="dialogMode === 'cancel'">{{ $t('candidatePipeline.confirmCancelRound') }}</p>
         <template v-if="dialogMode === 'add'">
+          <el-form-item :label="$t('candidatePipeline.addAfter')" required>
+            <el-select v-model="form.addAfterRoundId" class="full-width">
+              <el-option v-for="item in availableRounds" :key="item.round.id" :label="`${item.number}. ${item.round.name}`" :value="item.round.id" />
+            </el-select>
+          </el-form-item>
           <el-form-item :label="$t('candidatePipeline.roundName')" required><el-input v-model="form.name" maxlength="30" /></el-form-item>
           <el-form-item :label="$t('candidatePipeline.roundDescription')"><el-input v-model="form.description" maxlength="100" type="textarea" /></el-form-item>
           <el-form-item :label="$t('candidatePipeline.roundType')" required>
@@ -166,6 +171,9 @@ const loading = ref(false)
 const loadFailed = ref(false)
 const saving = ref(false)
 const currentRound = computed(() => evaluations.value?.rounds.find(round => round.status !== 5 && round.status !== 6))
+const availableRounds = computed(() => (evaluations.value?.rounds ?? [])
+  .map((round, index) => ({ round, number: index + 1 }))
+  .filter(item => currentRound.value && item.round.order >= currentRound.value.order))
 const editable = computed(() => evaluations.value?.can_manage && evaluations.value.decision === null)
 const conflictResult = ref<Result | null>(null)
 const decision = ref<0 | 1 | null>(null)
@@ -180,8 +188,8 @@ const feedback = reactive<{ result: EvaluationResult | null; result_name: string
 })
 const dialogMode = ref<'schedule' | 'interviewers' | 'add' | 'cancel'>('add')
 const selectedRound = ref<string>()
-const form = reactive<{ name: string; description: string; roundType: 0 | 1 | 2 | 3; scheduledAt: Date | null; durationMinutes: number | undefined; interviewers: string[] }>({
-  name: '', description: '', roundType: 3, scheduledAt: null, durationMinutes: undefined, interviewers: []
+const form = reactive<{ name: string; description: string; roundType: 0 | 1 | 2 | 3; scheduledAt: Date | null; durationMinutes: number | undefined; interviewers: string[]; addAfterRoundId: string }>({
+  name: '', description: '', roundType: 3, scheduledAt: null, durationMinutes: undefined, interviewers: [], addAfterRoundId: ''
 })
 const roundTypes = ['roundTypeHr', 'roundTypeFunctional', 'roundTypeExecutive', 'roundTypeCustom']
 const dialogTitle = computed(() => `candidatePipeline.${dialogMode.value === 'add' ? 'addRound' : dialogMode.value === 'schedule' ? 'schedule' : dialogMode.value === 'cancel' ? 'cancelRound' : 'changeInterviewers'}`)
@@ -372,14 +380,15 @@ const openAdd = () => {
   form.description = ''
   form.roundType = 3
   form.interviewers = []
+  form.addAfterRoundId = ''
   dialogOpen.value = true
 }
 const submitDialog = () => {
   if (dialogMode.value === 'add') {
-    if (!form.name.trim()) { ElMessage.error($t('candidatePipeline.requiredEvaluationFields')); return }
+    if (!form.name.trim() || !form.addAfterRoundId) { ElMessage.error($t('candidatePipeline.requiredEvaluationFields')); return }
     void mutate(() => addEvaluationRound(props.candidateId, {
       name: form.name.trim(), description: form.description.trim() || null,
-      round_type: form.roundType, interviewers: form.interviewers
+      round_type: form.roundType, interviewers: form.interviewers, add_after_round_id: form.addAfterRoundId
     }))
   } else if (dialogMode.value === 'schedule') {
     if (!selectedRound.value || !form.scheduledAt || Number.isNaN(form.scheduledAt.getTime())

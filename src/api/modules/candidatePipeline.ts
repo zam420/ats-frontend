@@ -117,7 +117,7 @@ export const getCandidateList = (jobId: string) =>
   http.get<CandidateListItem[]>(`api/candidate/list/${encodeURIComponent(jobId)}`)
 export const getCandidateResume = (candidateId: string) =>
   http.getFile(`api/candidate/${encodeURIComponent(candidateId)}/resume`)
-const evaluationsUrl = (candidateId: string) => `api/candidate/${encodeURIComponent(candidateId)}/evaluation`
+const evaluationsUrl = (candidateId: string) => `api/evaluation/${encodeURIComponent(candidateId)}`
 const roundUrl = (candidateId: string, roundId: string) =>
   `${evaluationsUrl(candidateId)}/rounds/${encodeURIComponent(roundId)}`
 export const getCandidateEvaluations = (candidateId: string) =>
@@ -133,7 +133,7 @@ export const changeEvaluationStatus = (candidateId: string, roundId: string, sta
 export const recordEvaluationResult = (candidateId: string, roundId: string, result: EvaluationResult) =>
   http.post<boolean>(`${roundUrl(candidateId, roundId)}/result`, { result })
 export const addEvaluationRound = (candidateId: string, data: {
-  name: string; description: string | null; round_type: 0 | 1 | 2 | 3; interviewers: string[]
+  name: string; description: string | null; round_type: 0 | 1 | 2 | 3; interviewers: string[]; add_after_round_id: string
 }) => http.post<boolean>(`${evaluationsUrl(candidateId)}/rounds`, data)
 export const decideEvaluations = (candidateId: string, decision: 0 | 1) =>
   http.post<boolean>(`${evaluationsUrl(candidateId)}/decision`, { decision })
