@@ -3,7 +3,7 @@ import { useGlobalStore } from '@/store/modules/global'
 import { ROUTER_WHITE_LIST } from '@/config'
 import { staticRouter, errorRouter } from '@/router/staticRouter'
 import { showNavigationLoading, hideNavigationLoading } from '@/config/serviceLoading'
-import { ROUTER_404, ROUTER_ACTIVATE, ROUTER_LOGIN, ROUTER_REGISTER } from './routerName'
+import { ROUTER_404, ROUTER_ACTIVATE, ROUTER_CANDIDATE_DETAIL, ROUTER_LOGIN, ROUTER_REGISTER } from './routerName'
 import { useMenuStore } from '@/store/modules/menu'
 import { isHasPermission } from '@/utils'
 import { UserPermissionEnum } from '@/enums/userPermission'
@@ -58,6 +58,8 @@ const loadingNavigations = new WeakSet<RouteLocationNormalized>()
 const finishNavigationLoading = (to: RouteLocationNormalized) => {
   if (loadingNavigations.delete(to)) hideNavigationLoading()
 }
+const canAccessRoute = (to: RouteLocationNormalized, permission: string) =>
+  isHasPermission(permission) || (to.name === ROUTER_CANDIDATE_DETAIL && isHasPermission(UserPermissionEnum.ITVS))
 
 // Goes to the login page, remembering the current page so login can bring the user back to it
 export const redirectToLogin = () => {
@@ -132,7 +134,7 @@ router.beforeEach(async (to, from, next) => {
     }
     const permissionCode = to.name === 'ROUTER_SETTINGS_SCREENING_FORMS_CREATE' && to.query.template === '1'
       ? UserPermissionEnum.SQTSA : to.meta.permissionCode as string
-    const nextParam = isHasPermission(permissionCode) ? {
+    const nextParam = canAccessRoute(to, permissionCode) ? {
       path: to.path,
       query: to.query
     } : {
@@ -143,7 +145,7 @@ router.beforeEach(async (to, from, next) => {
   }
   const permissionCode = to.name === 'ROUTER_SETTINGS_SCREENING_FORMS_CREATE' && to.query.template === '1'
     ? UserPermissionEnum.SQTSA : to.meta.permissionCode as string
-  if (!isHasPermission(permissionCode)) {
+  if (!canAccessRoute(to, permissionCode)) {
     return redirect({
       path: ROUTER_404
     })

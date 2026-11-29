@@ -569,6 +569,18 @@ auth: {
     screeningQuestions: '筛选问题',
     appliedTimes: '已应聘 {number} 次'
   },
+  myInterviews: {
+    title: '我的面试',
+    subtitle: '查看分配给您的面试并提交反馈',
+    ongoing: '进行中 ({count})',
+    past: '已结束 ({count})',
+    noOngoing: '没有进行中的面试',
+    noPast: '没有已结束的面试',
+    loadError: '无法加载您的面试。',
+    retry: '重试',
+    viewCandidate: '查看候选人',
+    duration: '{count} 分钟'
+  },
   candidatePipeline: {
     candidateDetail: '候选人详情',
     overview: '概览',

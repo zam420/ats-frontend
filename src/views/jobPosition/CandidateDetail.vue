@@ -56,7 +56,9 @@ import { saveAs } from 'file-saver'
 import { ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import { getCandidateApplication, getCandidateList, getCandidateResume } from '@/api/modules/candidatePipeline'
 import type { CandidateApplication } from '@/api/modules/candidatePipeline'
-import { ROUTER_CANDIDATE_DETAIL, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerName'
+import { ROUTER_CANDIDATE_DETAIL, ROUTER_CANDIDATE_PIPELINE, ROUTER_MY_INTERVIEWS } from '@/router/routerName'
+import { UserPermissionEnum } from '@/enums/userPermission'
+import { isHasPermission } from '@/utils'
 import { useLocale } from '@/hooks/useLocale'
 import CandidateEvaluations from './components/CandidateEvaluations.vue'
 
@@ -120,17 +122,22 @@ const selectCandidate = (id: string) => {
     state: { candidatePipelineFromSidebar: window.history.state?.candidatePipelineFromSidebar === true, candidateDetailTab: activeTab.value, applicantsCached: true } })
 }
 const formatDate = (value: string) => new Date(value).toLocaleString()
-const back = () => router.push({ name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: jobId.value },
-  state: { candidatePipelineFromSidebar: window.history.state?.candidatePipelineFromSidebar === true } })
+const back = () => route.query.from === 'interviews' || !isHasPermission(UserPermissionEnum.JPS)
+  ? router.push({ name: ROUTER_MY_INTERVIEWS })
+  : router.push({ name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: jobId.value },
+    state: { candidatePipelineFromSidebar: window.history.state?.candidatePipelineFromSidebar === true } })
 
 watch([jobId, candidateId], async ([job, candidate]) => {
   const current = ++version
   application.value = undefined
   const savedTab = window.history.state?.candidateDetailTab
-  activeTab.value = savedTab === 'overview' || savedTab === 'evaluations'
+  activeTab.value = route.query.tab === 'evaluations' ? 'evaluations'
+    : route.query.tab === 'overview' ? 'overview'
+    : savedTab === 'overview' || savedTab === 'evaluations'
     ? savedTab : window.history.state?.candidateEvaluationTab === true ? 'evaluations' : 'overview'
   if (!job || !candidate) return
-  void loadApplicants(job)
+  if (route.query.from !== 'interviews' && isHasPermission(UserPermissionEnum.JPS)) void loadApplicants(job)
+  else { applicantsJob = ''; applicants.value = [] }
   try {
     const response = await getCandidateApplication(candidate)
     if (!response.success || !response.result || !Array.isArray(response.result.answers)

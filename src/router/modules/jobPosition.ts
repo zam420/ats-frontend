@@ -3,6 +3,7 @@ import {
   ROUTER_JOB_POSITION,
   ROUTER_CANDIDATE_PIPELINE,
   ROUTER_CANDIDATE_DETAIL,
+  ROUTER_MY_INTERVIEWS,
   ROUTER_JOBS,
   ROUTER_APPLICATIONS,
   ROUTER_JOBS_DETAIL,
@@ -98,6 +99,17 @@ const jobPositionRouter: Menu.MenuOptions[] = [
       title: $t('candidatePipeline.title'),
       index: 1,
       permissionCode: UserPermissionEnum.JPS
+    }
+  },
+  {
+    path: `/${ROUTER_MY_INTERVIEWS}`,
+    name: ROUTER_MY_INTERVIEWS,
+    component: () => import('@/views/interviewer/MyInterviews.vue'),
+    meta: {
+      icon: 'user',
+      title: $t('myInterviews.title'),
+      index: 1.5,
+      permissionCode: UserPermissionEnum.ITVS
     }
   },
   {

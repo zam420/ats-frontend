@@ -569,6 +569,18 @@ export default {
     screeningQuestions: 'Screening Questions',
     appliedTimes: 'Applied {number} Times'
   },
+  myInterviews: {
+    title: 'My Interviews',
+    subtitle: 'View your assigned interviews and submit feedback',
+    ongoing: 'Ongoing ({count})',
+    past: 'Past ({count})',
+    noOngoing: 'No ongoing interviews',
+    noPast: 'No past interviews',
+    loadError: 'Could not load your interviews.',
+    retry: 'Try again',
+    viewCandidate: 'View Candidate',
+    duration: '{count} min'
+  },
   candidatePipeline: {
     candidateDetail: 'Candidate details',
     overview: 'Overview',

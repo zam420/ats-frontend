@@ -38,6 +38,7 @@ export enum UserPermissionEnum {
   SQTA = 'sqta', // screening questions form tenant admin
   SQTSA = 'sqtsa', // screening questions form system admin
   IM = 'im', // interviewer menu
+  ITVS = 'itvs', // assigned interview search
   RSM = 'rsm', // resume review menu
   MIM = 'mim', // my review menu
   CRFS = 'crfs', // interviewer search

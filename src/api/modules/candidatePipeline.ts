@@ -99,6 +99,20 @@ export interface CandidateEvaluations {
 }
 export type EvaluationRoundStatus = 0 | 1 | 3 | 4 | 5 | 6
 export type EvaluationResult = 0 | 1 | 3 | 4
+export interface MyInterview {
+  job_id: string
+  job_title: string
+  candidate_id: string
+  candidate_name: string
+  round_id: string
+  round_name: string
+  scheduled_at: string
+  duration_minutes: number | null
+  status: EvaluationRoundStatus
+  status_name: string
+  feedback_submitted: boolean
+}
+export const getAssignedInterviews = () => http.get<MyInterview[]>('/api/my-interviews')
 export interface EvaluationFeedback {
   result: EvaluationResult | null
   result_name: string | null
