@@ -8,7 +8,7 @@
       <el-alert v-if="loadError" :title="$t('myInterviews.loadError')" type="error" :closable="false">
         <el-button size="small" @click="load">{{ $t('myInterviews.retry') }}</el-button>
       </el-alert>
-      <el-tabs v-else v-model="activeTab" class="interview-tabs">
+      <el-tabs v-else v-model="activeTab" class="ats-tabs">
         <el-tab-pane name="ongoing" :label="$t('myInterviews.ongoing', { count: ongoing.length })" />
         <el-tab-pane name="past" :label="$t('myInterviews.past', { count: past.length })" />
       </el-tabs>
@@ -115,7 +115,8 @@ onBeforeUnmount(() => { disposed = true })
 .interviews-page { height: 100%; overflow: auto; padding: 2em 1.5em; }
 header h1 { font-size: 24px; margin: 0 0 8px; }
 header p { color: var(--color-gray2); margin: 0 0 18px; }
-.interview-tabs :deep(.el-tabs__item) { font-weight: 600; }
+.ats-tabs :deep(.el-tabs__header) { margin-bottom: 15px;}
+.ats-tabs :deep(.el-tabs__item) { font-size:12px; font-weight: 600;}
 .interview-list { display: grid; gap: 14px; }
 .interview-card { display: flex; align-items: center; gap: 30px; padding: 20px; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--el-color-white); }
 .date-tile { flex: 0 0 90px; display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 8px; background: var(--rp-surface-muted); color: var(--rp-dark-green); }
