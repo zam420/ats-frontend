@@ -41,21 +41,6 @@ export const ROUTER_CV_MANAGEMENT_SCHEDULE_INTERVIEW = 'cvManagement/scheduleInt
 export const ROUTER_TALENT_POOL = 'talentPool'
 export const ROUTER_TALENT_POOL_DETAIL = 'talentPool/detail'
 
-// Interviewer
-export const ROUTER_INTERVIEWER = 'interviewer'
-
-// Interviewer -> Resume Review
-export const ROUTER_INTERVIEWER_RESUME_REVIEW = 'interviewer/resumeReview'
-
-// Interviewer -> My Review
-export const ROUTER_INTERVIEWER_MY_REVIEW = 'interviewer/myInterview'
-export const ROUTER_INTERVIEWER_MY_REVIEW_CREATE = 'interviewer/myInterview/create'
-export const ROUTER_INTERVIEWER_MY_REVIEW_EDIT = 'interviewer/myInterview/edit'
-export const ROUTER_INTERVIEWER_MY_REVIEW_DETAIL = 'interviewer/myInterview/detail'
-
-// Interviewer -> Test Review
-export const ROUTER_INTERVIEWER_TEST_REVIEW = 'interviewer/testReview'
-
 //Settings
 export const ROUTER_SETTINGS = 'settings'
 

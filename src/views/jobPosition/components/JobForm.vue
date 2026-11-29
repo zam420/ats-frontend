@@ -111,9 +111,6 @@
           :round-types="evaluationPlanRoundTypes"
         />
       </el-tab-pane>
-      <el-tab-pane :label="$t('jobPosition.evaluationFeedback')" name="feedback">
-        <p class="tab-subtitle">{{ $t('jobPosition.feedbackTabSubtitle') }}</p>
-      </el-tab-pane>
     </el-tabs>
     <el-dialog v-model="templateDialogOpen" :title="$t('jobPosition.loadFromTemplates')" width="500px"
       :show-close="!templateLoading" :close-on-click-modal="!templateLoading" :close-on-press-escape="!templateLoading">

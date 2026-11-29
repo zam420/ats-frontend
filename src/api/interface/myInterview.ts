@@ -1,35 +1,8 @@
 declare namespace MyInterview {
-  interface SearchParam {
-    time_type: number
-  }
   interface Interviewer {
     email: string
     id: number
     name: string
-  }
-
-  interface InterviewInfo {
-    applying_position_id: number
-    applying_position_title: string
-    candidate_name: string
-    candidate_resume_id: number
-    feedback_id: null
-    interview_candidate_id: number
-    interview_time_from: string
-    interview_time_to: string
-    interviewers: Interviewer[]
-    is_online: number
-    round_id: number
-    status: number
-    status_name: string
-    interview_time: string
-    interview_mode: string
-    read_only: boolean
-    interviewerNames: string
-    interview_type: string
-    round_type: number
-    interview_round_id: number
-    applying_position_locations: Form.FormSelect[]
   }
 
   interface DetailInfo {
@@ -62,9 +35,5 @@ declare namespace MyInterview {
     job_title?: string
   }
 
-  interface FeedbackResult {
-    id: number
-    updated_at: string
-  }
 }
 export default MyInterview

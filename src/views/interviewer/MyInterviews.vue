@@ -80,7 +80,7 @@ const interviewTime = (item: MyInterview) => {
 }
 const openCandidate = (item: MyInterview, evaluation: boolean) => {
   void router.push({ name: ROUTER_CANDIDATE_DETAIL, params: { jobId: item.job_id, candidateId: item.candidate_id },
-    query: { from: 'interviews', tab: evaluation ? 'evaluations' : 'overview' } })
+    query: { from: 'interviews', tab: evaluation ? 'evaluations' : 'overview', ...(evaluation ? { feedbackRound: item.round_id } : {}) } })
 }
 const load = async () => {
   loading.value = true
@@ -134,7 +134,7 @@ header p { color: var(--color-gray2); margin: 0 0 18px; }
 .round-details .status-awaiting-feedback { color: #b48201; }
 .round-details .status-cancelled { color: var(--el-color-gray2); }
 .interview-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.interview-actions :deep(.el-button + .el-button) { margin-left: 0; }
+.interview-actions :deep(.el-button + .el-button) { margin-left: 0 !important; width:140px; }
 @media (max-width: 650px) {
   .interview-card { flex-wrap: wrap; gap: 12px; padding: 14px; }
   .date-tile { flex-basis: 60px; }

@@ -1,3 +1,9 @@
+import type { CandidateEvaluations } from '@/api/modules/candidatePipeline'
+
+export const canSubmitRoundFeedback = (round: CandidateEvaluations['rounds'][number], userId: string) =>
+  round.status === 3 && round.can_enter_feedback && !!round.interviewers?.includes(userId)
+  && !round.submitted_feedback.some(item => item.interviewer_id === userId)
+
 export interface EvaluationProgress {
   completed_rounds: number
   total_rounds: number

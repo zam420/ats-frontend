@@ -1,11 +1,22 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { evaluationColor, evaluationEnumKey, evaluationPercentage, evaluationResultColor } from '../src/views/jobPosition/evaluationProgress.ts'
+import { canSubmitRoundFeedback, evaluationColor, evaluationEnumKey, evaluationPercentage, evaluationResultColor } from '../src/views/jobPosition/evaluationProgress.ts'
 import en from '../src/language/modules/en.ts'
 import zh from '../src/language/modules/zh.ts'
 
 const progress = (strong_yes, yes, no, strong_no, completed_rounds = 0, total_rounds = 4) =>
   ({ strong_yes, yes, no, strong_no, completed_rounds, total_rounds })
+
+test('feedback is available only for an assigned interviewer with unsubmitted feedback', () => {
+  const round = { status: 3, can_enter_feedback: true, interviewers: ['me', 'other'], submitted_feedback: [] }
+  assert.equal(canSubmitRoundFeedback(round, 'me'), true)
+  assert.equal(canSubmitRoundFeedback({ ...round, submitted_feedback: [{ interviewer_id: 'other' }] }, 'me'), true)
+  assert.equal(canSubmitRoundFeedback({ ...round, submitted_feedback: [{ interviewer_id: 'me' }] }, 'me'), false)
+  assert.equal(canSubmitRoundFeedback({ ...round, can_enter_feedback: false }, 'me'), false)
+  assert.equal(canSubmitRoundFeedback({ ...round, status: 6 }, 'me'), false)
+  assert.equal(canSubmitRoundFeedback(round, 'unassigned'), false)
+  assert.equal(canSubmitRoundFeedback({ ...round, interviewers: null }, 'me'), false)
+})
 
 test('backend result names resolve to translated hire labels', () => {
   for (const [name, english, chinese] of [

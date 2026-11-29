@@ -37,15 +37,11 @@ export enum UserPermissionEnum {
   SQTS = 'sqts', // screening questions form search
   SQTA = 'sqta', // screening questions form tenant admin
   SQTSA = 'sqtsa', // screening questions form system admin
-  IM = 'im', // interviewer menu
   ITVS = 'itvs', // assigned interview search
-  RSM = 'rsm', // resume review menu
-  MIM = 'mim', // my review menu
   CRFS = 'crfs', // interviewer search
   CRES = 'cres', // cv email records
   RDFT = 'rdft', // cv feedback tab
   RDHT = 'rdht', // cv historical operations tab
-  WTRM = 'wtrm', // test review menu
   UMM = 'umm', // user management
   CLNM = 'clnm', // tenant management menu
   CLNC = 'clnc', // tenant create

@@ -31,18 +31,9 @@
                   <div>{{ `${$t('emailTemplate.interviewTime')}: ${item?.interviewTime ?? ''}` }}</div>
                   <div>|</div>
                   <div>{{ `${$t('cv.operator')}: ${item?.operator ?? ''}` }}</div>
-                  <template v-if="activeNames?.includes(item.feedBackId as number) && state.canFeedBack">
-                    <span class="operation-icon pdf-not-show" v-if="!item?.isEdit" @click.stop="changeToEditMode(item, true, jobItem.value)">
-                      <i class="iconfont icon-edit text-primary-gradient"></i>
-                    </span>
-                    <div class="btn-panel pdf-not-show" v-else>
-                      <ElButton @click.stop="changeToEditMode(item, false, jobItem.value)">{{ $t('button.cancel') }}</ElButton>
-                      <ElButton class="btn-primary-gradient" @click.stop="save(index, item)">{{ $t('button.save') }}</ElButton>
-                    </div>
-                  </template>
                 </div>
               </template>
-              <EspEditTable :columns="item.columns" :ref="(el: HTMLElement) => { setItemRef(el, index) }" />
+              <EspEditTable :columns="item.columns" />
             </el-collapse-item>
           </el-collapse>
           <template v-else>
@@ -124,7 +115,6 @@
 <script setup lang="ts" name="InterviewFeedback">
 import MyInterview from '@/api/interface/myInterview'
 import { getInterviewFeedbacks, getScreenFeedbacks, getTestFeedbacks } from '@/api/modules/cv'
-import { submitInterviewFeedback } from '@/api/modules/myInterview'
 import { FILE_BLOB_DOWNLOAD } from '@/config'
 import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import { AbilityEvaluation } from '@/enums/abilityEvaluationEnum'
@@ -133,11 +123,10 @@ import { InterviewSessionEnum, InterviewSession } from '@/enums/interviewSession
 import { InterviewMode, FeedbackResult } from '@/enums/myInterviewStatusEnum'
 import { useLocale } from '@/hooks/useLocale'
 import { usePDF } from '@/hooks/usePDF'
-import { getObjectURL, isEmpty, getSuffix, getFirstLetterUpperCase } from '@/utils'
+import { getObjectURL, getSuffix, getFirstLetterUpperCase } from '@/utils'
 import mittBus from '@/utils/mittBus'
-import { HR_INTERVIEW_FEEDBACK_TABLE, INDIA_INTERVIEW_FEEDBACK_TABLE, PROFESSIONAL_CEO_INTERVIEW_FEEDBACK_TABLE } from '@/views/interviewer/myInterview/data'
+import { HR_INTERVIEW_FEEDBACK_TABLE, INDIA_INTERVIEW_FEEDBACK_TABLE, PROFESSIONAL_CEO_INTERVIEW_FEEDBACK_TABLE } from '../data/interviewFeedback'
 import { cloneDeep } from 'lodash'
-import { CandidateStatusEnum } from '@/enums/candidateStatusEnum'
 import { FeedBackTypeEnum } from '@/enums/feedBackTypeEnum'
 import { OverallTechRating } from '@/enums/overallTechRatingEnum'
 import { TestInterviewStatus } from '@/enums/testInterviewStatusEnum'
@@ -152,7 +141,6 @@ interface Interview {
   interviewId?: number
   result?: number
   feedBackId?: number
-  isEdit: boolean
   columns: EditTable.TableColumns[]
   operator?: string
 }
@@ -161,14 +149,12 @@ interface StateProps {
   candidateName: string
   applyJob: string
   applyJobId: number
-  canFeedBack: boolean
   canShowScheduleInterview: boolean
   canShowTestFeedback: boolean
   canShowScreenFeedback: boolean
   interviewMap?: Record<number, Interview[]>
   testFeedback?: Record<number, CV.TestFeedback[]>
   screenFeedback?: Record<number, CV.ScreenFeedback[]>
-  candidateResumeId: number
   applyJobList: Form.FormSelect[]
 }
 const url = ref<string>('')
@@ -179,33 +165,23 @@ const state = reactive<StateProps>({
   candidateName: '',
   applyJob: '',
   applyJobId: 0,
-  canFeedBack: true,
   canShowScheduleInterview: true,
   canShowTestFeedback: true,
   canShowScreenFeedback: true,
   interviewMap: {},
   testFeedback: {},
   screenFeedback: {},
-  candidateResumeId: 0,
   applyJobList: []
 })
-const tableRefs = ref<any>([])
 const { htmlToPDF } = usePDF()
-const setItemRef = (el: HTMLElement, index: number) => {
-  if (el) {
-    tableRefs.value[index] = el
-  }
-}
 // 接收父组件传过来的参数
-const acceptParams = async (resumeId: number, applyJobId: number, applyJob: string, candidateName: string, status: number, canShowScheduleInterview: boolean, canShowTestFeedback: boolean, canShowScreenFeedback: boolean) => {
-  state.canFeedBack = status !== CandidateStatusEnum.OFFER_MANAGEMENT && status !== CandidateStatusEnum.ONBOARD && canShowScheduleInterview
+const acceptParams = async (resumeId: number, applyJobId: number, applyJob: string, candidateName: string, canShowScheduleInterview: boolean, canShowTestFeedback: boolean, canShowScreenFeedback: boolean) => {
   state.canShowScheduleInterview = canShowScheduleInterview
   state.canShowTestFeedback = canShowTestFeedback
   state.canShowScreenFeedback = canShowScreenFeedback
   state.applyJob = applyJob
   state.applyJobId = applyJobId
   state.candidateName = candidateName
-  state.candidateResumeId = resumeId
   const interviewFeedbacks = canShowScheduleInterview ? await getInterviewFeedbacks(resumeId) : { result: [] }
   // 获取test feedback的数据
   const testFeedbacks = canShowTestFeedback ? await getTestFeedbacks(resumeId) : { result: [] }
@@ -229,7 +205,6 @@ const dealFeedbackDatas = (interviewFeedbackList: MyInterview.DetailInfo[], test
       result: detail?.interview_result,
       feedBackId: detail?.feedback_id,
       operator: detail?.operator_name ?? '',
-      isEdit: false,
       columns: detail.round_type === InterviewSessionEnum.HR ? cloneDeep(HR_INTERVIEW_FEEDBACK_TABLE) : cloneDeep(PROFESSIONAL_CEO_INTERVIEW_FEEDBACK_TABLE)
     }
     if (index === 0) {
@@ -332,112 +307,7 @@ const dealFeedbackDatas = (interviewFeedbackList: MyInterview.DetailInfo[], test
   }
 }
 
-const changeToEditMode = (item: any, isEdit: boolean, applyJob: number) => {
-  item.isEdit = isEdit
-  state.interviewMap?.[applyJob]?.forEach((interview: any) => {
-    if (interview.interviewId === item.interviewId) {
-      interview?.columns?.forEach((data: any) => {
-        if (!isEdit) {
-          data.type = FormItemTypeEnum.TEXT
-        }
-        data.isHide = !isEdit && data.value === '' && !data.columns && data.prop !== 'interviewer'
-        switch(data.prop) {
-          case 'interview_result':
-          case 'overall_tech_rating':
-            data.type = isEdit ? FormItemTypeEnum.RADIO : FormItemTypeEnum.TEXT
-            break
-          default:
-            data.type = isEdit ? FormItemTypeEnum.TEXTAREA : FormItemTypeEnum.TEXT
-            break
-        }
-        if (data.columns) {
-          data.columns.forEach((col: any) => {
-            col.type = isEdit ? FormItemTypeEnum.SELECT : FormItemTypeEnum.TEXT
-          })
-        }
-      })
-    }
-  })
-}
-
-// 从form重获取值
-const getObjectByForms = (forms: EditTable.TableColumns[]) => {
-  const obj: Record<string, any> = {} as Record<string, any>
-  forms.forEach((item: EditTable.TableColumns) => {
-    if (item.isParam) {
-      const prop = item.prop as string
-      if ((item.value || item.value === 0) && !isEmpty(item.prop)) {
-        obj[prop] = item.value
-      }
-    }
-    item?.columns?.forEach((col: EditTable.TableColumns) => {
-      if (col.isParam) {
-        const prop = col.prop as string
-        if ((col.value || col.value === 0) && !isEmpty(col.prop)) {
-          obj[prop] = col.value
-        }
-      }
-    })
-  })
-  return obj
-}
-// 保存
-const save = (index: number, item: Interview) => {
-  const validate = tableRefs.value[index]?.validateTable()
-  if (validate) {
-    const param: MyInterview.DetailInfo = getObjectByForms(tableRefs.value[index]?.getTableData())
-    param.interview_round_id = item.interviewId
-    param.candidate_resume_id = state.candidateResumeId
-    param.feedback_id = item.feedBackId
-    submitInterviewFeedback(param).then(res => {
-      if (res?.success) {
-        ElMessage.success({ message: $t('message.saveSuc') })
-        // 恢复非编辑状态，并且重新设置表格的值
-        item.isEdit = false
-        item.result = param?.interview_result
-        item.columns.forEach(data => {
-          data.type = FormItemTypeEnum.TEXT
-          switch(data.prop) {
-            case 'interviewer':
-            data.text = res?.result?.updated_at ?? ''
-            break
-            case 'interview_result':
-              data.value = param?.[data.prop] ?? ''
-              data.text = FeedbackResult?.[data.value]?.name
-              data.class = FeedbackResult?.[data.value]?.status
-              break
-            case 'overall_tech_rating':
-              data.value = param?.[data.prop] ?? ''
-              data.text = OverallTechRating?.[data.value!]?.name
-            break
-            default:
-              data.value = param?.[data.prop as keyof MyInterview.DetailInfo] as string | number ?? ''
-              data.text = data.value
-              data.isHide = data.value === '' && !data.columns
-              break
-          }
-          if (data.text && isString(data.text) && data.text?.includes('\n')) {
-            data.text = data.text.split('\n')
-          }
-          if (data.columns) {
-            data.columns.forEach(col => {
-              col.value = param?.[col.prop as keyof MyInterview.DetailInfo] as string | number ?? ''
-              col.text = AbilityEvaluation?.[col.value!]?.name
-              col.type = FormItemTypeEnum.TEXT
-            })
-          }
-        })
-      }
-    })
-  }
-}
-
 const download = (isPrint: boolean, applyJob: number, jobIndex: number) => {
-  const noEditData = state.interviewMap?.[applyJob]?.every(obj => !obj.isEdit)
-  if (!noEditData) {
-    ElMessage.warning({ message: $t('message.downLimit') })
-    return
-  }
   const actives: number[] = []
   state.interviewMap?.[applyJob]?.forEach((data) => {
     actives.push(data.feedBackId as number)

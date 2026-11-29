@@ -59,7 +59,7 @@
               </div>
               <div class="feedback-action">
                 <el-link v-if="round.status > 1 && item.feedback" href="#" type="primary" :underline="false" :disabled="feedbackLoading" @click.prevent="openFeedback(round, item.id)">{{ $t('candidatePipeline.viewFeedback') }}</el-link>
-                <el-button v-else-if="round.status === 3 && round.can_enter_feedback && item.id === evaluations.current_user_id" class="btn-primary-gradient" size="small" :disabled="saving || feedbackLoading" @click="openFeedback(round)">{{ $t('candidatePipeline.submitFeedback') }}</el-button>
+                <el-button v-else-if="item.id === evaluations.current_user_id && canSubmitRoundFeedback(round, item.id)" class="btn-primary-gradient" size="small" :disabled="saving || feedbackLoading" @click="openFeedback(round)">{{ $t('candidatePipeline.submitFeedback') }}</el-button>
               </div>
               <span v-if="round.status > 1 && item.feedback && item.feedback.result !== null && item.feedback.result_name !== null" class="result-tag result-tag-interviewer" :class="{ 'light-result': item.feedback.result >= 2 }" :style="{ backgroundColor: evaluationResultColor(item.feedback.result) }">{{ $t(evaluationEnumKey(item.feedback.result_name)) }}</span>
             </div>
@@ -79,7 +79,7 @@
       <p>{{ $t('candidatePipeline.evaluationLoadError') }}</p>
       <el-button :disabled="loading" @click="load">{{ $t('candidatePipeline.retryEvaluations') }}</el-button>
     </div>
-    <el-dialog v-model="feedbackOpen" align-center :title="$t('candidatePipeline.feedbackTitle', { name: feedbackRoundName })" width="min(560px, 90vw)"
+    <el-dialog v-model="feedbackOpen" align-center append-to-body :title="$t('candidatePipeline.feedbackTitle', { name: feedbackRoundName })" width="min(560px, 90vw)"
       :close-on-click-modal="!saving" :close-on-press-escape="!saving" :show-close="!saving">
       <dl v-if="feedbackReadOnly" v-loading="feedbackLoading" class="feedback-view">
         <dt>{{ $t('candidatePipeline.feedbackResult') }}</dt>
@@ -160,11 +160,12 @@ import {
 import type { CandidateEvaluations, EvaluationResult } from '@/api/modules/candidatePipeline'
 import type { ResultData } from '@/api/interface'
 import { useLocale } from '@/hooks/useLocale'
-import { evaluationEnumKey, evaluationColor, evaluationPercentage, evaluationResultColor } from '../evaluationProgress'
+import { canSubmitRoundFeedback, evaluationEnumKey, evaluationColor, evaluationPercentage, evaluationResultColor } from '../evaluationProgress'
 
 type Round = CandidateEvaluations['rounds'][number]
 type Result = EvaluationResult
-const props = defineProps<{ candidateId: string }>()
+const props = defineProps<{ candidateId: string; feedbackRoundId?: string }>()
+const emit = defineEmits<{ (event: 'feedback-request-handled'): void }>()
 const { $t } = useLocale()
 const evaluations = ref<CandidateEvaluations>()
 const loading = ref(false)
@@ -331,6 +332,22 @@ const openFeedback = async (round: Round, interviewerId?: string) => {
     if (!disposed) feedbackLoading.value = false
   }
 }
+let handledFeedbackRoundId: string | undefined
+watch([() => props.feedbackRoundId, evaluations, feedbackLoading, saving], ([roundId, data, feedbackBusy, savingFeedback]) => {
+  if (!roundId) {
+    handledFeedbackRoundId = undefined
+    return
+  }
+  if (!data || feedbackBusy || savingFeedback || handledFeedbackRoundId === roundId) return
+  handledFeedbackRoundId = roundId
+  emit('feedback-request-handled')
+  const round = data.rounds.find(item => item.id === roundId)
+  if (!data.initialized || !round || !canSubmitRoundFeedback(round, data.current_user_id)) {
+    ElMessage.warning($t('candidatePipeline.feedbackUnavailable'))
+    return
+  }
+  void openFeedback(round)
+}, { immediate: true })
 const submitFeedback = async (submit: boolean) => {
   if (saving.value || feedbackLoading.value || !feedbackRoundId.value) return
   if (submit && feedback.result === null) { ElMessage.error($t('candidatePipeline.feedbackResultRequired')); return }

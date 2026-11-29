@@ -76,5 +76,5 @@ export const LIEPIN_URL: string = 'https://jump.liepin.com/pc/mailclick?params='
 export const LIEPIN_LPT_URL: string = 'https://lpt.liepin.com/cvview/showresumedetail'
 
 // 需要从邮箱外部跳转进来的路径
-export const JUMP_FROM_EMAIL: string[] = ['ROUTER_CV_MANAGEMENT_DETAIL', 'ROUTER_INTERVIEWER_MY_REVIEW', 'ROUTER_INTERVIEWER_RESUME_REVIEW', 'ROUTER_INTERVIEWER_TEST_REVIEW']
+export const JUMP_FROM_EMAIL: string[] = ['ROUTER_CV_MANAGEMENT_DETAIL']
 

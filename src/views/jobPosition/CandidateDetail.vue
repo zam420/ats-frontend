@@ -40,7 +40,8 @@
         </dl>
       </el-tab-pane>
       <el-tab-pane name="evaluations" :label="$t('candidatePipeline.evaluations')" lazy>
-        <CandidateEvaluations :key="`${jobId}-${candidateId}`" :candidate-id="candidateId" />
+        <CandidateEvaluations :key="`${jobId}-${candidateId}`" :candidate-id="candidateId"
+          :feedback-round-id="feedbackRoundId" @feedback-request-handled="clearFeedbackRequest" />
       </el-tab-pane>
       <el-tab-pane v-if="false" name="notes" :label="$t('candidatePipeline.notes')" />
     </el-tabs>
@@ -80,6 +81,12 @@ const filteredApplicants = computed(() => {
 })
 const jobId = computed(() => typeof route.params.jobId === 'string' ? route.params.jobId : '')
 const candidateId = computed(() => typeof route.params.candidateId === 'string' ? route.params.candidateId : '')
+const feedbackRoundId = computed(() => typeof route.query.feedbackRound === 'string' ? route.query.feedbackRound : undefined)
+const clearFeedbackRequest = () => {
+  const query = { ...route.query }
+  delete query.feedbackRound
+  void router.replace({ query }).catch(error => console.error('Failed to clear feedback request', error))
+}
 interface Applicant { id: string; name: string; closeLabel: string }
 const applicants = ref<Applicant[]>([])
 let version = 0

@@ -120,7 +120,6 @@
       </el-tab-pane>
     </el-tabs>
     <EspDuplication ref="espDuplicationRef" />
-    <EspDialogForm ref="espDialogFormRef" />
   </div>
 </template>
 <script setup lang="ts" name="EspResumeDetail">
@@ -142,17 +141,10 @@ import WrittenTestScore from './components/WrittenTestScore.vue'
 import NotesEditor from './components/NotesEditor.vue'
 import { ApplicationInfo } from './interface'
 import { UserPermissionEnum } from '@/enums/userPermission'
-import { InterviewerStatusEnum } from '@/enums/interviewerEnum'
-import { FEEDBACK_FORM } from '@/views/interviewer/resumeReview/data'
-import { cloneDeep } from 'lodash-es'
-import { ROUTER_INTERVIEWER, ROUTER_INTERVIEWER_TEST_REVIEW } from '@/router/routerName'
-import { postInterviewerFeedbackForward, submitTestFeedback } from '@/api/modules/interviewer'
 import { getFirstLetterUpperCase, isHasPermission, getLinks } from '@/utils'
 import { useGlobalStore } from '@/store/modules/global'
 import { deleteComment } from '@/api/modules/cv'
 import { UserRoleEnum } from '@/enums/userRoleEnum'
-import { TEST_FEEDBACK_FORM } from '@/views/interviewer/testReview/data'
-import { TestInterviewStatusEnum } from '@/enums/testInterviewStatusEnum'
 const globalStore = useGlobalStore()
 interface DetailProps {
   id?: number
@@ -197,7 +189,6 @@ const defaultValue: DetailProps = {
 const forwardId = route?.query?.forward_id ?? ''
 const examForwardId = route?.query?.exam_forward_id ?? ''
 const isView = route?.query?.isView === 'true' ? true : false
-const espDialogFormRef = ref()
 const isShowNoteEditor = ref<boolean>(false)
 const detailData = ref<DetailProps>({
   ...defaultValue
@@ -298,7 +289,6 @@ const handleChange = () => {
           detailData.value.cvInfo?.applying_position,
           detailData.value.cvInfo?.applying_position_title,
           detailData.value.cvInfo?.name,
-          detailData.value.cvInfo?.status,
           detailData.value.cvInfo?.has_access_to_itv_feedback,
           detailData.value.cvInfo?.has_access_to_test_feedback,
           detailData.value.cvInfo?.has_access_to_screening_feedback,
@@ -327,66 +317,6 @@ const handleChange = () => {
     default:
       break
   }
-}
-
-// 反馈结果
-const feedBack = (result: number) => {
-  const feedbackData = cloneDeep(FEEDBACK_FORM).map(item => {
-    if (item.prop === 'resume_forward_ids') {
-      item.value = [forwardId]
-    } else if (item.prop === 'feedback') {
-      item.value = result
-    }
-    return item
-  })
-  let title = $t('interviewer.resumeFeedback')
-  if (result === InterviewerStatusEnum.HOLD) {
-    title = $t('interviewer.resumeFeedbackHold')
-  }
-  if (result === InterviewerStatusEnum.UNSUITABLE) {
-    title = $t('interviewer.resumeFeedbackUn')
-  }
-  espDialogFormRef.value &&
-    espDialogFormRef.value.acceptParams({
-      title: title,
-      isView: false,
-      apiUrl: postInterviewerFeedbackForward,
-      formData: feedbackData,
-      size: 'middle',
-      getTableList: () => {
-        router.replace({
-          path: `/${ROUTER_INTERVIEWER}`
-        })
-      }
-    })
-}
-
-
-// 笔试反馈结果
-const testFeedBack = (result: number) => {
-  const feedbackData = cloneDeep(TEST_FEEDBACK_FORM).map(item => {
-    if (item.prop === 'forward_ids') {
-      item.value = [Number(examForwardId)]
-    } else if (item.prop === 'status') {
-      item.value = result
-    }
-    return item
-  })
-  let title = result === TestInterviewStatusEnum.UNSUITABLE ? $t('interviewer.testFeedbackUn') : $t('interviewer.testFeedback')
-  espDialogFormRef.value &&
-    espDialogFormRef.value.acceptParams({
-      title: title,
-      isView: false,
-      apiUrl: submitTestFeedback,
-      formData: feedbackData,
-      size: 'middle',
-      message: $t('message.feedbackSuc'),
-      getTableList: () => {
-        router.replace({
-          path: `/${ROUTER_INTERVIEWER_TEST_REVIEW}`
-        })
-      }
-    })
 }
 
 const addNotes = () => {
@@ -432,9 +362,7 @@ const refreshNotes = (data: CV.Notes) => {
   notes.value.unshift(data)
 }
 defineExpose({
-  acceptParams,
-  feedBack,
-  testFeedBack
+  acceptParams
 })
 </script>
 <style scoped lang="less">

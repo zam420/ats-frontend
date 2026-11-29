@@ -1,85 +1,10 @@
 import { useLocale } from '@/hooks/useLocale'
-import { TableColumnTypeEnum } from '@/enums/tableColumnTypeEnum'
-import { TableColumnFixedEnum } from '@/enums/tableColumnFixedEnum'
 import { FormItemTypeEnum } from '@/enums/formItemTypeEnum'
-import { MyInterviewQueryTypeEnum, MyInterviewStatus, FeedbackResult } from '@/enums/myInterviewStatusEnum'
+import { FeedbackResult } from '@/enums/myInterviewStatusEnum'
 import { enumItem2arr } from '@/utils'
 import { AbilityEvaluation } from '@/enums/abilityEvaluationEnum'
 import { OverallTechRating } from '@/enums/overallTechRatingEnum'
 const { $t } = useLocale()
-
-export const INTERVIEWER_TABLE: Table.ColumnProps[] = [
-  {
-    columnType: TableColumnTypeEnum.OPERATION,
-    label: $t('table.operate'),
-    width: 80,
-    fixed: TableColumnFixedEnum.LEFT,
-    isShow: true
-  },
-  {
-    prop: 'candidate_name',
-    label: $t('interviewer.candidate'),
-    slotName: 'link',
-    filter: false
-  },
-  {
-    prop: 'applying_position_title',
-    label: $t('interviewer.jobPosition'),
-    filter: false
-  },
-  {
-    prop: 'interview_time',
-    label: $t('emailTemplate.interviewTime'),
-    filter: false,
-    width: 160
-  },
-  {
-    prop: 'interviewerNames',
-    label: $t('emailTemplate.interviewer'),
-    filter: false,
-    width: 200
-  },
-  {
-    prop: 'interview_mode',
-    label: $t('interviewer.interviewMode'),
-    filter: false
-  },
-  {
-    prop: 'interview_type',
-    label: $t('interviewer.interviewType'),
-    filter: false
-  },
-  {
-    prop: 'status',
-    label: $t('interviewer.status'),
-    status: MyInterviewStatus,
-    width: 150,
-    filter: false
-  },
-  {
-    prop: 'recruiter_name',
-    label: $t('interviewer.recruiterName'),
-    filter: false
-  }
-]
-
-export const TAB_LIST: Form.FormSelect[] = [
-  {
-    label: $t('interviewer.todayInterview'),
-    value: MyInterviewQueryTypeEnum.TODAY,
-    count: 0
-  },
-  {
-    label: $t('interviewer.awaitingInterview'),
-    value: MyInterviewQueryTypeEnum.AWAITING_INTERVIEW,
-    count: 0
-  },
-  {
-    label: $t('interviewer.interviewHistory'),
-    value: MyInterviewQueryTypeEnum.HISTORY,
-    count: 0
-  }
-]
 
 export const HR_INTERVIEW_FEEDBACK_TABLE: EditTable.TableColumns[] = [
   { 

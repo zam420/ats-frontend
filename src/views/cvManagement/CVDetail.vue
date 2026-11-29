@@ -3,45 +3,10 @@
     <div class="cv-detail-wrap">
       <EspResumeDetail ref="espResumeDetailRef" />
     </div>
-    <!-- 转发简历反馈按钮 -->
-    <div class="resume-opt-panel" v-if="Number(status) !== InterviewerStatusEnum.SUITABLE && Number(status) !== InterviewerStatusEnum.UNSUITABLE && isHasPermission(UserPermissionEnum.CRFS) && forwardId">
-      <ElButton
-        :icon="CircleCheck"
-        @click="feedBack(InterviewerStatusEnum.SUITABLE)"
-        class="btn-primary-gradient"
-        >{{ $t('interviewer.feedbackFit') }}</ElButton>
-      <ElButton
-        :icon="CircleClose"
-        @click="feedBack(InterviewerStatusEnum.UNSUITABLE)"
-        class="btn-primary-gradient"
-        >{{ $t('interviewer.feedbackUnfit') }}</ElButton>
-      <ElButton
-        :icon="Remove"
-        @click="feedBack(InterviewerStatusEnum.HOLD)"
-        :class="{ 'btn-primary-gradient': false, 'btn-primary': true, 'btn-light': true }"
-        >{{ $t('interviewer.hold') }}</ElButton>
-    </div>
-    <!-- 转发笔试反馈按钮 -->
-    <div class="resume-opt-panel" v-if="Number(status) !== TestInterviewStatusEnum.SUITABLE && Number(status) !== TestInterviewStatusEnum.UNSUITABLE && isHasPermission(UserPermissionEnum.CRFS) && examForwardId">
-      <ElButton
-        :icon="CircleCheck"
-        @click="testFeedBack(TestInterviewStatusEnum.SUITABLE)"
-        class="btn-primary-gradient"
-        >{{ $t('interviewer.feedbackFit') }}</ElButton>
-      <ElButton
-        :icon="CircleClose"
-        @click="testFeedBack(TestInterviewStatusEnum.UNSUITABLE)"
-        class="btn-primary-gradient"
-        >{{ $t('interviewer.feedbackUnfit') }}</ElButton>
-    </div>
   </EspMain>
 </template>
 <script setup lang="ts" name="CVDetail">
 import CV from '@/api/interface/cv'
-import { CircleClose, CircleCheck, Remove } from '@element-plus/icons-vue'
-import { InterviewerStatusEnum } from '@/enums/interviewerEnum'
-import { UserPermissionEnum } from '@/enums/userPermission'
-import { TestInterviewStatusEnum } from '@/enums/testInterviewStatusEnum'
 import { deleteCV, getCVDetail, viewCandidateResumeRecord } from '@/api/modules/cv' //duplicationInfoList
 import {
   ROUTER_CV_MANAGEMENT,
@@ -70,7 +35,6 @@ import { useLocale } from '@/hooks/useLocale'
 import { CandidateStatus } from '@/enums/candidateStatusEnum'
 import { isString } from '@/utils/is'
 import { ApplicationInfo } from '@/components/EspResumeDetail/interface'
-import { isHasPermission } from '@/utils'
 interface ParamsProps {
   baseForm: Form.DetailItem[]
   jobIntentionForm: Form.DetailItem[]
@@ -92,10 +56,6 @@ const route = useRoute()
 const router = useRouter()
 const { $t } = useLocale()
 const espResumeDetailRef = ref()
-const status = route?.query?.status ?? ''
-// feedback相关
-const forwardId = route?.query?.forward_id ?? ''
-const examForwardId = route?.query?.exam_forward_id ?? ''
 
 const state = reactive<ParamsProps>({
   baseForm: cloneDeep(CV_BASIC_DETAIL),
@@ -404,13 +364,6 @@ const showEdit = () => {
   })
 }
 
-const feedBack = (result: number) => {
-  espResumeDetailRef.value.feedBack(result)
-}
-
-const testFeedBack = (result: number) => {
-  espResumeDetailRef.value.testFeedBack(result)
-}
 onMounted(() => {
   initData()
 })
@@ -431,14 +384,6 @@ onUnmounted(() => {
     flex-basis: auto;
     overflow: auto;
     padding: 2.3em 2em 0.5rem 2em;
-  }
-  .resume-opt-panel {
-    box-sizing: border-box;
-    display: flex;
-    justify-content: end;
-    padding: 1rem 2.5rem 1rem 2rem;
-    background-color: var(--el-bg-color);
-    box-shadow: 0px 0px 8px 0px var(--el-color-primary-light-9);
   }
 }
 .basic-info-wrap {
