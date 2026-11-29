@@ -29,7 +29,7 @@
                 <span v-if="round.result !== null && round.result_name !== null" class="result-tag" :class="{ 'light-result': round.result >= 2 }" :style="{ backgroundColor: evaluationResultColor(round.result) }">{{ $t(evaluationEnumKey(round.result_name)) }}</span>
               </div>
               <p>
-                <span class="round-status-label">{{ $t(evaluationEnumKey(round.status_name)) }}</span><template v-if="statusDate(round)">:</template>
+                <span class="round-status-label">{{ $t(evaluationEnumKey(round.status_name)) }}</span><template v-if="statusDate(round)">: </template>
                 <span v-if="statusDate(round)" class="date-with-icon">
                   <el-icon v-if="round.status === 1"><Calendar /></el-icon> {{ formatStatusDate(round) }}
                 </span>

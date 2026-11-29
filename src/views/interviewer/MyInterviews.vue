@@ -22,13 +22,18 @@
               <span>{{ datePart(interview.scheduled_at, 'weekday') }}</span>
               <small>{{ datePart(interview.scheduled_at, 'year') }}</small>
             </div>
-            <div class="avatar" aria-hidden="true">{{ initials(interview.candidate_name) }}</div>
+            <!-- <div class="avatar" aria-hidden="true">{{ initials(interview.candidate_name) }}</div> -->
             <div class="interview-details">
               <h2>{{ interview.candidate_name }}</h2>
-              <p class="round-name">{{ interview.round_name }}</p>
               <p><el-icon><Briefcase /></el-icon>{{ interview.job_title }}</p>
-              <p><el-icon><Clock /></el-icon>{{ interviewTime(interview) }}</p>
-              <p class="status">{{ $t(evaluationEnumKey(interview.status_name)) }}</p>
+              <p class="interview-time">
+                <span><el-icon><Clock /></el-icon>{{ interviewTime(interview) }}</span>
+                <span v-if="interview.duration_minutes !== null"><el-icon><Timer /></el-icon>{{ $t('myInterviews.duration', { count: interview.duration_minutes }) }}</span>
+              </p>
+            </div>
+            <div class="round-details">
+              <p class="round-name">{{ interview.round_name }}</p>
+              <p class="status" :class="{ 'status-awaiting-feedback': interview.status === 3, 'status-cancelled': interview.status === 6 }">{{ $t(evaluationEnumKey(interview.status_name)) }}</p>
             </div>
             <div class="interview-actions">
               <el-button @click="openCandidate(interview, false)">{{ $t('myInterviews.viewCandidate') }}</el-button>
@@ -42,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { Briefcase, Clock } from '@element-plus/icons-vue'
+import { Briefcase, Clock, Timer } from '@element-plus/icons-vue'
 import { getAssignedInterviews, type MyInterview } from '@/api/modules/candidatePipeline'
 import { getSelectedLocale } from '@/language/locale'
 import { ROUTER_CANDIDATE_DETAIL } from '@/router/routerName'
@@ -71,7 +76,7 @@ const interviewTime = (item: MyInterview) => {
   const start = new Date(item.scheduled_at)
   if (item.duration_minutes === null) return time(start)
   const end = new Date(start.getTime() + item.duration_minutes * 60000)
-  return `${time(start)} – ${time(end)} (${$t('myInterviews.duration', { count: item.duration_minutes })})`
+  return `${time(start)} – ${time(end)}`
 }
 const openCandidate = (item: MyInterview, evaluation: boolean) => {
   void router.push({ name: ROUTER_CANDIDATE_DETAIL, params: { jobId: item.job_id, candidateId: item.candidate_id },
@@ -112,16 +117,21 @@ header h1 { font-size: 24px; margin: 0 0 8px; }
 header p { color: var(--color-gray2); margin: 0 0 18px; }
 .interview-tabs :deep(.el-tabs__item) { font-weight: 600; }
 .interview-list { display: grid; gap: 14px; }
-.interview-card { display: flex; align-items: flex-start; gap: 20px; padding: 20px; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--el-color-white); }
-.date-tile { flex: 0 0 72px; display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 8px; background: var(--rp-surface-muted); color: var(--rp-dark-green); }
+.interview-card { display: flex; align-items: center; gap: 30px; padding: 20px; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--el-color-white); }
+.date-tile { flex: 0 0 90px; display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 8px; background: var(--rp-surface-muted); color: var(--rp-dark-green); }
 .date-tile strong { font-size: 28px; line-height: 1.1; }
 .date-tile small { color: var(--color-gray2); }
 .avatar { flex: 0 0 54px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: var(--el-color-primary-light-8); color: var(--rp-dark-green); font-weight: 600; }
-.interview-details { flex: 1; min-width: 0; }
+.interview-details { flex: 0 1 370px; }
 .interview-details h2 { font-size: 18px; margin: 0 0 4px; overflow-wrap: anywhere; }
-.interview-details p { display: flex; align-items: center; gap: 8px; margin: 6px 0; overflow-wrap: anywhere; }
-.interview-details .round-name { color: var(--color-gray2); }
-.interview-details .status { color: var(--el-color-primary); font-size: 12px; font-weight: 600; }
+.interview-details p, .round-details p { display: flex; align-items: center; gap: 8px; margin: 6px 0; overflow-wrap: anywhere; font-weight:500; }
+.interview-time { flex-wrap: wrap; }
+.interview-time span { display: inline-flex; align-items: center; gap: 8px; }
+.round-details { flex: 0 1 350px; }
+.round-details .round-name { color: var(--el-color-primary); font-weight: 600; font-size: 15px; }
+.round-details .status { color: #166534; font-size: 12px; font-weight: 600; }
+.round-details .status-awaiting-feedback { color: #b48201; }
+.round-details .status-cancelled { color: var(--el-color-gray2); }
 .interview-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .interview-actions :deep(.el-button + .el-button) { margin-left: 0; }
 @media (max-width: 650px) {
@@ -129,6 +139,7 @@ header p { color: var(--color-gray2); margin: 0 0 18px; }
   .date-tile { flex-basis: 60px; }
   .avatar { flex-basis: 40px; width: 40px; height: 40px; }
   .interview-details { flex-basis: calc(100% - 124px); }
+  .round-details { flex-basis: 100%; }
   .interview-actions { width: 100%; flex-direction: row; justify-content: flex-end; flex-wrap: wrap; }
 }
 </style>

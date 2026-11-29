@@ -112,7 +112,7 @@ export interface MyInterview {
   status_name: string
   feedback_submitted: boolean
 }
-export const getAssignedInterviews = () => http.get<MyInterview[]>('/api/my-interviews')
+export const getAssignedInterviews = () => http.get<MyInterview[]>('/api/interviews')
 export interface EvaluationFeedback {
   result: EvaluationResult | null
   result_name: string | null
