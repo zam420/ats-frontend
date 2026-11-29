@@ -4,7 +4,7 @@
       <EspStatus :type="statusType">{{ statusText }}</EspStatus>
     </template>
     <template #right>
-      <ElButton v-if="!readOnly" :disabled="!jobReady || saving" @click="preview">{{ $t('jobPosition.previewButton') }}</ElButton>
+      <ElButton :disabled="!jobReady || saving" @click="preview">{{ $t('jobPosition.previewButton') }}</ElButton>
       <ElButton v-if="!readOnly && isEdit && (state.status === 'DRAFT' || state.status === JobStatusEnum.Draft)" :disabled="!jobReady || templateLoading || saving" @click="confirmStatusChange('publish')">{{ $t('jobPosition.publishJob') }}</ElButton>
       <ElButton v-if="!readOnly && isEdit && (state.status === 'OPEN' || state.status === JobStatusEnum.Published)" :disabled="!jobReady || templateLoading || saving" @click="confirmStatusChange('close')">{{ $t('jobPosition.closeJob') }}</ElButton>
       <ElButton :disabled="saving" @click="goBack">{{ $t(readOnly ? 'button.back' : 'button.cancel') }}</ElButton>
@@ -152,7 +152,7 @@ import { useLocale } from '@/hooks/useLocale'
 import { OPEN_DIALOG } from '@/config'
 import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import mittBus from '@/utils/mittBus'
-import { ROUTER_JOB_POSITION, ROUTER_JOB_POSITION_CREATE_PREVIEW, ROUTER_JOB_POSITION_EDIT_PREVIEW } from '@/router/routerName'
+import { ROUTER_JOB_POSITION, ROUTER_JOB_POSITION_CREATE_PREVIEW, ROUTER_JOB_POSITION_EDIT_PREVIEW, ROUTER_JOB_POSITION_LIST_PREVIEW } from '@/router/routerName'
 import { isArray } from '@/utils/is'
 import { FormItemTypeEnum } from '@/enums/formItemTypeEnum'
 import { jobRichTextToHtml } from '../jobRichText'
@@ -368,7 +368,26 @@ const previewFieldLabels = (prop: string): string[] => {
   })
 }
 
+const openSavedPreview = () => {
+  const id = route.params.id
+  if (typeof id !== 'string') {
+    ElMessage.error($t('jobPosition.previewOpenError'))
+    return
+  }
+  const href = router.resolve(`/${ROUTER_JOB_POSITION_LIST_PREVIEW}/${encodeURIComponent(id)}`).href
+  const page = window.open(href, '_blank')
+  if (!page) {
+    ElMessage.error($t('jobPosition.previewOpenError'))
+    return
+  }
+  page.opener = null
+}
+
 const preview = () => {
+  if (props.readOnly) {
+    openSavedPreview()
+    return
+  }
   let employmentType: string
   let workArrangement: string
   let workLocation: string[]
