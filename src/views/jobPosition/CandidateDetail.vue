@@ -31,15 +31,17 @@
           <div><dt>{{ $t('candidatePipeline.appliedOnColumn') }}</dt><dd>{{ formatDate(application.created_at) }}</dd></div>
           <div><dt>{{ $t('candidatePipeline.resume') }}</dt><dd><el-link href="#" type="primary" :disabled="downloading" :aria-busy="downloading" @click.prevent="download">{{ application.resume_name }}</el-link></dd></div>
         </dl>
-        <h2 class="answersTitle">{{ $t('candidatePipeline.screeningAnswers') }}</h2>
+        <CandidateResumePreview v-if="activeTab === 'overview'" :key="candidateId"
+          :candidate-id="candidateId" :filename="application.resume_name" />
+      </el-tab-pane>
+      <el-tab-pane v-if="canViewAnswers" name="screening" :label="$t('candidatePipeline.screeningAnswers')">
         <p v-if="!application.answers.length">{{ $t('candidatePipeline.noAnswers') }}</p>
         <dl v-else class="answers">
           <div v-for="(answer, index) in application.answers" :key="index">
-            <dt>{{ answer.question }}</dt><dd>{{ answer.values.length ? answer.values.join(', ') : '-' }}</dd>
+            <dt class="ql-editor job-rich-text answer-question" v-html="jobRichTextToHtml(answer.question)"></dt>
+            <dd>{{ answer.values.length ? answer.values.join(', ') : '-' }}</dd>
           </div>
         </dl>
-        <CandidateResumePreview v-if="activeTab === 'overview'" :key="candidateId"
-          :candidate-id="candidateId" :filename="application.resume_name" />
       </el-tab-pane>
       <el-tab-pane name="evaluations" :label="$t('candidatePipeline.evaluations')" lazy>
         <CandidateEvaluations :key="`${jobId}-${candidateId}`" :candidate-id="candidateId"
@@ -65,11 +67,15 @@ import { isHasPermission } from '@/utils'
 import { useLocale } from '@/hooks/useLocale'
 import CandidateEvaluations from './components/CandidateEvaluations.vue'
 import CandidateResumePreview from './components/CandidateResumePreview.vue'
+import { jobRichTextToHtml } from './jobRichText'
+import './jobRichText.less'
+import '@vueup/vue-quill/dist/vue-quill.snow.css'
 
 const route = useRoute()
 const router = useRouter()
 const { $t } = useLocale()
 const activeTab = ref('overview')
+const canViewAnswers = computed(() => isHasPermission(UserPermissionEnum.JPA) || isHasPermission(UserPermissionEnum.JPC))
 const application = ref<CandidateApplication>()
 const downloading = ref(false)
 const menuOpen = ref(false)
@@ -141,10 +147,10 @@ watch([jobId, candidateId], async ([job, candidate]) => {
   const current = ++version
   application.value = undefined
   const savedTab = window.history.state?.candidateDetailTab
-  activeTab.value = route.query.tab === 'evaluations' ? 'evaluations'
-    : route.query.tab === 'overview' ? 'overview'
-    : savedTab === 'overview' || savedTab === 'evaluations'
-    ? savedTab : window.history.state?.candidateEvaluationTab === true ? 'evaluations' : 'overview'
+  const tabs = ['overview', 'evaluations', ...(canViewAnswers.value ? ['screening'] : [])]
+  const requestedTab = tabs.includes(route.query.tab as string) ? route.query.tab as string : undefined
+  activeTab.value = requestedTab
+    ?? (tabs.includes(savedTab) ? savedTab : window.history.state?.candidateEvaluationTab === true ? 'evaluations' : 'overview')
   if (!job || !candidate) return
   if (route.query.from !== 'interviews' && isHasPermission(UserPermissionEnum.JPS)) void loadApplicants(job)
   else { applicantsJob = ''; applicants.value = [] }
@@ -202,9 +208,8 @@ h2 { font-size: 16px; }
 dt { color: var(--color-gray); margin-bottom: 5px; font-weight: 500;}
 dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 // .answers > div { margin: 16px 0; padding: 14px; border: 1px solid #e3edf7; border-radius: 6px; }
-.answers { margin-top: 16px}
 .answers > div { padding: 16px 14px; }
-.answersTitle { margin-top: 16px;  }
+.answers dt.answer-question { height: auto; overflow: visible; padding: 0; margin-bottom: 5px; overflow-wrap: anywhere; }
 </style>
 <style lang="less">
 .dropdown-search { display: flex; width: auto; min-width: 160px; box-sizing: border-box; margin: 6px 10px; }
