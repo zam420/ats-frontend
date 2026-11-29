@@ -131,6 +131,10 @@ export const getCandidateList = (jobId: string) =>
   http.get<CandidateListItem[]>(`api/candidate/list/${encodeURIComponent(jobId)}`)
 export const getCandidateResume = (candidateId: string) =>
   http.getFile(`api/candidate/${encodeURIComponent(candidateId)}/resume`)
+export const getCandidateResumeDocPreview = (candidateId: string) =>
+  http.get<string>(`api/candidate/${encodeURIComponent(candidateId)}/resume/doc-preview`, undefined, { noLoading: true, preserveHtml: true })
+export const getCandidateResumePreview = (candidateId: string) =>
+  http.getFile(`api/candidate/${encodeURIComponent(candidateId)}/resume`, undefined, { noLoading: true })
 const evaluationsUrl = (candidateId: string) => `api/evaluation/${encodeURIComponent(candidateId)}`
 const roundUrl = (candidateId: string, roundId: string) =>
   `${evaluationsUrl(candidateId)}/rounds/${encodeURIComponent(roundId)}`

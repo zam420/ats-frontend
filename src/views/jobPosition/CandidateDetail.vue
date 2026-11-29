@@ -38,6 +38,8 @@
             <dt>{{ answer.question }}</dt><dd>{{ answer.values.length ? answer.values.join(', ') : '-' }}</dd>
           </div>
         </dl>
+        <CandidateResumePreview v-if="activeTab === 'overview'" :key="candidateId"
+          :candidate-id="candidateId" :filename="application.resume_name" />
       </el-tab-pane>
       <el-tab-pane name="evaluations" :label="$t('candidatePipeline.evaluations')" lazy>
         <CandidateEvaluations :key="`${jobId}-${candidateId}`" :candidate-id="candidateId"
@@ -62,6 +64,7 @@ import { UserPermissionEnum } from '@/enums/userPermission'
 import { isHasPermission } from '@/utils'
 import { useLocale } from '@/hooks/useLocale'
 import CandidateEvaluations from './components/CandidateEvaluations.vue'
+import CandidateResumePreview from './components/CandidateResumePreview.vue'
 
 const route = useRoute()
 const router = useRouter()
