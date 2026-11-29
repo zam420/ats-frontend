@@ -12,7 +12,7 @@
           <div class="job-title-row">
             <h1 class="job-title">{{ preview.title }}</h1>
             <el-button
-              v-if="preview.screeningDisplayMode === 'description'"
+              v-if="preview.screeningDisplayMode === 'description' && !descriptionOnly"
               type="primary"
               @click="scrollToApplication"
             >
@@ -28,7 +28,11 @@
         <div class="job-fact"><span>{{ $t('jobPosition.workLocation') }}:</span> <WorkLocationSummary :locations="preview.workLocation" /></div>
       </div>
       <p class="posted-date">{{ $t('jobPosition.previewPostedDate') }}: {{ postedDate }}</p>
-      <template v-if="preview.screeningDisplayMode === 'description'">
+      <template v-if="descriptionOnly">
+        <hr class="description-divider" />
+        <div class="ql-editor job-rich-text preview-description" v-html="description"></div>
+      </template>
+      <template v-else-if="preview.screeningDisplayMode === 'description'">
         <hr class="description-divider" />
         <div class="ql-editor job-rich-text preview-description" v-html="description"></div>
         <ApplicantInformationPreview ref="applicantRef" />
@@ -72,7 +76,7 @@ import './jobRichText.less'
 import type { ApplicationData } from '@/api/modules/jobs'
 import { useLocale } from '@/hooks/useLocale'
 
-const props = defineProps<{ embedded?: boolean; previewData?: JobPreview; companyName?: string; companyLogoUrl?: string; publishedAt?: string | null; submitting?: boolean }>()
+const props = defineProps<{ embedded?: boolean; descriptionOnly?: boolean; previewData?: JobPreview; companyName?: string; companyLogoUrl?: string; publishedAt?: string | null; submitting?: boolean }>()
 const emit = defineEmits<{ (event: 'submit', data: ApplicationData, resume: File): void }>()
 const { $t } = useLocale()
 const applicantRef = ref<InstanceType<typeof ApplicantInformationPreview>>()

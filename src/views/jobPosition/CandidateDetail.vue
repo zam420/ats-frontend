@@ -43,6 +43,9 @@
           </div>
         </dl>
       </el-tab-pane>
+      <el-tab-pane name="jobDescription" :label="$t('jobPosition.jobDescription')" lazy>
+        <CandidateJobDescription :key="candidateId" :candidate-id="candidateId" />
+      </el-tab-pane>
       <el-tab-pane name="evaluations" :label="$t('candidatePipeline.evaluations')" lazy>
         <CandidateEvaluations :key="`${jobId}-${candidateId}`" :candidate-id="candidateId"
           :feedback-round-id="feedbackRoundId" @feedback-request-handled="clearFeedbackRequest" />
@@ -67,6 +70,7 @@ import { isHasPermission } from '@/utils'
 import { useLocale } from '@/hooks/useLocale'
 import CandidateEvaluations from './components/CandidateEvaluations.vue'
 import CandidateResumePreview from './components/CandidateResumePreview.vue'
+import CandidateJobDescription from './components/CandidateJobDescription.vue'
 import { jobRichTextToHtml } from './jobRichText'
 import './jobRichText.less'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
@@ -147,7 +151,7 @@ watch([jobId, candidateId], async ([job, candidate]) => {
   const current = ++version
   application.value = undefined
   const savedTab = window.history.state?.candidateDetailTab
-  const tabs = ['overview', 'evaluations', ...(canViewAnswers.value ? ['screening'] : [])]
+  const tabs = ['overview', 'jobDescription', 'evaluations', ...(canViewAnswers.value ? ['screening'] : [])]
   const requestedTab = tabs.includes(route.query.tab as string) ? route.query.tab as string : undefined
   activeTab.value = requestedTab
     ?? (tabs.includes(savedTab) ? savedTab : window.history.state?.candidateEvaluationTab === true ? 'evaluations' : 'overview')

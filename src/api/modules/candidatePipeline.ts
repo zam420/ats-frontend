@@ -69,6 +69,16 @@ export interface CandidateApplication {
   created_at: string
   answers: { question: string; values: string[] }[]
 }
+export interface CandidateJobDescription {
+  title: string
+  description: string
+  employment_type: string
+  work_arrangement: string
+  work_location: number[]
+  published_at: string | null
+  company_name: string
+  company_logo_url: string | null
+}
 export interface CandidateEvaluations {
   initialized: boolean
   decision: 0 | 1 | null
@@ -131,6 +141,8 @@ export const getCandidateList = (jobId: string) =>
   http.get<CandidateListItem[]>(`api/candidate/list/${encodeURIComponent(jobId)}`)
 export const getCandidateResume = (candidateId: string) =>
   http.getFile(`api/candidate/${encodeURIComponent(candidateId)}/resume`)
+export const getCandidateJobDescription = (candidateId: string) =>
+  http.get<CandidateJobDescription>(`api/candidate/${encodeURIComponent(candidateId)}/job`, undefined, { noLoading: true, preserveHtml: true })
 export const getCandidateResumeDocPreview = (candidateId: string) =>
   http.get<string>(`api/candidate/${encodeURIComponent(candidateId)}/resume/doc-preview`, undefined, { noLoading: true, preserveHtml: true })
 export const getCandidateResumePreview = (candidateId: string) =>
