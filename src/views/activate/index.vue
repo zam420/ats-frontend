@@ -1,5 +1,5 @@
 <template>
-  <AuthShell :title="$t('auth.activateTitle')">
+  <AuthShell :title="$t('auth.activateTitle')" center-content>
     <form novalidate @submit.prevent="submit">
       <p class="rp-hint">{{ $t('auth.activateHint', { email: globalStore.email }) }}</p>
       <label class="rp-field" :class="{ 'is-invalid': error }">

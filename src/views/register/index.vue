@@ -1,5 +1,5 @@
 <template>
-  <AuthShell :title="$t('auth.registerTitle')">
+  <AuthShell :title="$t('auth.registerTitle')" center-content>
     <form novalidate @submit.prevent="submit">
       <label class="rp-field" :class="{ 'is-invalid': errors.email }">
         <span class="rp-field__label">{{ $t('auth.email') }}</span>

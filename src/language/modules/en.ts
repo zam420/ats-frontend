@@ -137,8 +137,7 @@ export default {
     tenantManagement: 'Tenant Management',
     interviewProcess: 'Evaluation Plans',
     recruitmentPipeline: 'Recruitment Pipelines',
-    emailTemplate: 'Email Template',
-    tagManagement: 'Tag Management'
+    emailTemplate: 'Email Template'
   },
   tabs: {
     more: 'More',

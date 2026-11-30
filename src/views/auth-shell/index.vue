@@ -9,14 +9,18 @@
         </svg>
       </div>
 
-      <div class="rp-login__form">
+      <div class="rp-login__form" :class="{ 'rp-login__form--centered': centerContent }">
         <div class="rp-login__brand">
           <img :src="logoMark" alt="Remote People" />
           <span>{{ $t('auth.brandAts') }}</span>
         </div>
-        <h1>{{ title }}</h1>
-        <p v-if="subtitle" class="rp-login__subtitle">{{ subtitle }}</p>
-        <slot />
+        <div class="rp-login-content">
+          <h1>{{ title }}</h1>
+          <p v-if="subtitle" class="rp-login__subtitle">{{ subtitle }}</p>
+          <slot />
+        </div>
+        
+        
       </div>
     </div>
 
@@ -53,7 +57,7 @@ import logoMark from '@/assets/brand/rp-mark.svg'
 import flagUsa from '@/assets/brand/flag-usa.svg'
 import { getSelectedLocale } from '@/language/locale'
 
-defineProps<{ title: string; subtitle?: string }>()
+defineProps<{ title: string; subtitle?: string; centerContent?: boolean }>()
 const locale = getSelectedLocale()
 
 // Decorative candidate pipeline shown on the right-hand panel

@@ -1,5 +1,5 @@
 ﻿<template>
-  <AuthShell :title="$t('auth.loginWelcome')" :subtitle="$t('auth.loginSubtitle')">
+  <AuthShell :title="$t('auth.loginWelcome')" :subtitle="$t('auth.loginSubtitle')" center-content>
       <form @submit.prevent="submit">
 
         <label class="rp-field">

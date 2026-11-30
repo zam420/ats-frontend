@@ -50,6 +50,14 @@
   &__form {
     width: 400px;
     max-width: 100%;
+    &--centered {
+      display: flex;
+      flex-direction: column;
+      .rp-login-content {
+        display: flow-root;
+        margin: auto 0;
+      }
+    }
   }
   &__brand {
     display: flex;
@@ -67,7 +75,7 @@
     }
   }
   h1 {
-    margin: 24px 0 0;
+    margin: 0 0;
     font-family: var(--font-family-heading);
     font-weight: 500;
     font-size: 28px;

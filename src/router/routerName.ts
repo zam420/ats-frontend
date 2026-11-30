@@ -45,22 +45,22 @@ export const ROUTER_TALENT_POOL_DETAIL = 'talentPool/detail'
 export const ROUTER_SETTINGS = 'settings'
 
 //Settings -> User Management
-export const ROUTER_SETTINGS_USER_MANAGEMENT = 'settings/userManagement'
+export const ROUTER_SETTINGS_USER_MANAGEMENT = 'settings/users'
 export const ROUTER_SETTINGS_TENANT_MANAGEMENT = 'settings/tenantManagement'
 
 //Settings -> Evaluation Plan
-export const ROUTER_SETTINGS_EVALUATION_PLAN = 'settings/evaluationplan'
-export const ROUTER_SETTINGS_EVALUATION_PLAN_CREATE = 'settings/evaluationplan/create'
-export const ROUTER_SETTINGS_EVALUATION_PLAN_EDIT = 'settings/evaluationplan/edit'
-export const ROUTER_SETTINGS_EVALUATION_PLAN_VIEW = 'settings/evaluationplan/view'
-export const ROUTER_SETTINGS_EVALUATION_PLAN_DETAIL = '/settings/evaluationplan'
+export const ROUTER_SETTINGS_EVALUATION_PLAN = 'settings/evaluationplans'
+export const ROUTER_SETTINGS_EVALUATION_PLAN_CREATE = 'settings/evaluationplans/create'
+export const ROUTER_SETTINGS_EVALUATION_PLAN_EDIT = 'settings/evaluationplans/edit'
+export const ROUTER_SETTINGS_EVALUATION_PLAN_VIEW = 'settings/evaluationplans/view'
+export const ROUTER_SETTINGS_EVALUATION_PLAN_DETAIL = '/settings/evaluationplans'
 
 //Settings -> Recruitment Pipeline
-export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE = 'settings/recruitmentpipeline'
-export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_CREATE = 'settings/recruitmentpipeline/create'
-export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_EDIT = 'settings/recruitmentpipeline/edit'
-export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_VIEW = 'settings/recruitmentpipeline/view'
-export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_DETAIL = '/settings/recruitmentpipeline'
+export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE = 'settings/recruitmentpipelines'
+export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_CREATE = 'settings/recruitmentpipelines/create'
+export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_EDIT = 'settings/recruitmentpipelines/edit'
+export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_VIEW = 'settings/recruitmentpipelines/view'
+export const ROUTER_SETTINGS_RECRUITMENT_PIPELINE_DETAIL = '/settings/recruitmentpipelines'
 
 export const ROUTER_SETTINGS_SCREENING_FORMS = 'settings/screeningquestionsforms'
 export const ROUTER_SETTINGS_SCREENING_FORMS_CREATE = 'settings/screeningquestionsforms/create'
@@ -68,10 +68,7 @@ export const ROUTER_SETTINGS_SCREENING_FORMS_EDIT = 'settings/screeningquestions
 export const ROUTER_SETTINGS_SCREENING_FORMS_VIEW = 'settings/screeningquestionsforms/view'
 
 //Settings -> Email Template
-export const ROUTER_SETTINGS_EMAIL_TEMPLATE = 'settings/emailTemplate'
-export const ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE = 'settings/emailTemplate/create'
-export const ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT = 'settings/emailTemplate/edit'
-export const ROUTER_SETTINGS_EMAIL_TEMPLATE_DETAIL = '/settings/emailTemplate/detail'
-
-//Settings -> Tag Management
-export const ROUTER_SETTINGS_TAG_MANAGEMENT = 'settings/tagManagement'
+export const ROUTER_SETTINGS_EMAIL_TEMPLATE = 'settings/emailtemplates'
+export const ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE = 'settings/emailtemplates/create'
+export const ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT = 'settings/emailtemplates/edit'
+export const ROUTER_SETTINGS_EMAIL_TEMPLATE_DETAIL = '/settings/emailtemplates/detail'
