@@ -36,7 +36,7 @@
         </el-tooltip>
       </template>
       <template #role="{ row }">
-        {{ row.role ? (UserRoleSource[row.role]?.name ?? row.role) : '' }}
+        {{ roleNames[row.role] ?? '' }}
       </template>
       <template #join_date="{ row }">
         {{ formatJoinDate(row.join_date) }}
@@ -109,7 +109,7 @@
   </EspMain>
 </template>
 <script setup lang="ts" name="UserManagement">
-import { USERLIST_TABLE, getUserStatusLabel, rolesList } from './data'
+import { USERLIST_TABLE, getUserStatusLabel } from './data'
 import type { FormInstance } from 'element-plus'
 import { InfoFilled, Lock, Unlock } from '@element-plus/icons-vue'
 import { cloneDeep } from 'lodash-es'
@@ -121,10 +121,9 @@ import { ProjectStatus } from '@/enums/projectStatusEnum'
 import { useGlobalStore } from '@/store/modules/global'
 import { DATE_TIME_FORMAT_24HOUR } from '@/config'
 import User from '@/api/interface/user'
-import { getUserManagementTenants, inviteUser, lockUser, resendInvitation, unlockUser, updateUserManagement } from '@/api/modules/user'
+import { getUserRoleOptions, getUserManagementTenants, inviteUser, lockUser, resendInvitation, unlockUser, updateUserManagement } from '@/api/modules/user'
 import { getCurrentTenant } from '@/api/modules/tenant'
 import type { UserManagementTenant } from '@/api/modules/user'
-import { UserRoleSource } from '@/enums/userRoleEnum'
 
 const { $t } = useLocale()
 const espTable = ref()
@@ -143,7 +142,11 @@ const lockTarget = ref<User.ManagementUser | null>(null)
 const lockReason = ref('')
 const inviteFormRef = ref<FormInstance>()
 const inviteForm = reactive({ firstName: '', lastName: '', email: '', role: '' })
-const inviteRoles = computed(() => rolesList.filter(role => role.value !== 'cdt' && (role.value !== 'sa' || isTenantAdmin.value)))
+const roleOptions = ref<Form.FormSelect[]>([])
+const roleIds = ref<Record<string, number>>({})
+const roleNames = ref<Record<number, string>>({})
+const roleCodes = ref<Record<number, string>>({})
+const inviteRoles = computed(() => roleOptions.value.filter(role => role.value !== 'cdt' && (role.value !== 'sa' || isTenantAdmin.value)))
 const initParam = ref<Record<string, any>>({ type: 0 })
 const requestList = (params: Record<string, unknown>) => getUserManagementList({
   pageNum: params.page_num,
@@ -170,6 +173,16 @@ const state = reactive<StateObj>({
 
 onMounted(async () => {
   state.userTableData[0].isShow = true
+  try {
+    const response = await getUserRoleOptions()
+    if (!response.success || !response.result) throw new Error('Invalid role list')
+    roleIds.value = Object.fromEntries(response.result.map(role => [role.code, role.id]))
+    roleNames.value = Object.fromEntries(response.result.map(role => [role.id, role.name]))
+    roleCodes.value = Object.fromEntries(response.result.map(role => [role.id, role.code]))
+    roleOptions.value = response.result.map(role => ({ label: role.name, value: role.code }))
+  } catch (error) {
+    console.error('Failed to load roles for user management', error)
+  }
   if (isTenantAdmin.value) {
     try {
       const response = await getUserManagementTenants()
@@ -234,7 +247,7 @@ const showEdit = (row: User.ManagementUser) => {
     firstName: row.first_name ?? '',
     lastName: row.last_name ?? '',
     email: row.email,
-    role: row.role && inviteRoles.value.some(role => role.value === row.role) ? row.role : ''
+    role: row.role != null && inviteRoles.value.some(role => role.value === roleCodes.value[row.role as number]) ? roleCodes.value[row.role] : ''
   })
   inviteVisible.value = true
   nextTick(() => inviteFormRef.value?.clearValidate())
@@ -258,8 +271,8 @@ const submitUserForm = async () => {
       last_name: inviteForm.lastName.trim()
     }
     const response = editingUser.value
-      ? await updateUserManagement({ ...user, id: editingUser.value.id, role: inviteForm.role })
-      : await inviteUser({ ...user, email: inviteForm.email.trim(), role: inviteForm.role, tenant_id: isTenantAdmin.value ? invitationTenant.value : undefined })
+      ? await updateUserManagement({ ...user, id: editingUser.value.id, role: roleIds.value[inviteForm.role] })
+      : await inviteUser({ ...user, email: inviteForm.email.trim(), role: roleIds.value[inviteForm.role], tenant_id: isTenantAdmin.value ? invitationTenant.value : undefined })
     if (!response.success) throw new Error('User operation failed')
     inviteVisible.value = false
     ElMessage.success($t(editingUser.value ? 'userManagement.editSuccess' : 'userManagement.invitationSent'))

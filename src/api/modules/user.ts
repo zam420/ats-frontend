@@ -27,7 +27,7 @@ export interface UpdateUserManagementRequest {
   id: string
   first_name: string
   last_name: string
-  role: string
+  role: number
 }
 
 export const updateUserManagement = (data: UpdateUserManagementRequest) => {
@@ -39,13 +39,22 @@ export interface UserManagementTenant {
   name: string
 }
 
+export interface UserRoleOption {
+  id: number
+  name: string
+  code: string
+  description: string | null
+}
+
+export const getUserRoleOptions = () => http.get<UserRoleOption[]>('/api/user/filters')
+
 export const getUserManagementTenants = () => http.get<UserManagementTenant[]>('/api/tenant/list')
 
 export interface InviteUserRequest {
   first_name: string
   last_name: string
   email: string
-  role: string
+  role: number
   tenant_id?: string
 }
 

@@ -25,7 +25,7 @@ declare namespace User {
     first_name: string | null
     last_name: string | null
     email: string
-    role: string | null
+    role: number | null
     join_date: string | null
     invitation_pending: boolean
     locked: boolean
