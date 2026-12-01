@@ -1,5 +1,5 @@
 <template>
-  <AuthShell :title="$t('auth.forgotPasswordTitle')">
+  <AuthShell :title="$t('auth.forgotPasswordTitle')" center-content>
     <!-- Step 1: request a reset code -->
     <form v-if="step === 1" novalidate @submit.prevent="requestCode">
       <p class="rp-hint">{{ $t('auth.forgotPasswordHint') }}</p>
@@ -55,6 +55,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { forgotPasswordApi, resetPasswordApi } from '@/api/modules/auth'
+import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import AuthShell from '@/views/auth-shell/index.vue'
 
 const { t } = useI18n()
@@ -92,8 +93,9 @@ const validateReset = () => {
 }
 
 const requestCode = async () => {
-  if (!validateEmail()) return
+  if (loading.value || !validateEmail()) return
   loading.value = true
+  showFullScreenLoading()
   try {
     await forgotPasswordApi(form.email.trim())
     step.value = 2
@@ -101,13 +103,15 @@ const requestCode = async () => {
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.resetPasswordFailed'))
   } finally {
+    tryHideFullScreenLoading()
     loading.value = false
   }
 }
 
 const reset = async () => {
-  if (!validateReset()) return
+  if (loading.value || !validateReset()) return
   loading.value = true
+  showFullScreenLoading()
   try {
     await resetPasswordApi({
       email: form.email.trim(),
@@ -119,6 +123,7 @@ const reset = async () => {
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.resetPasswordFailed'))
   } finally {
+    tryHideFullScreenLoading()
     loading.value = false
   }
 }

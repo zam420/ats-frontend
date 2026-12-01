@@ -20,6 +20,8 @@
       :activeTab="TAB_OWNED"
       statusKey="tab"
       :is-front-pagination="false"
+      :horizontal-overflow-tooltip="true"
+      :always-tooltip-columns="['round_sequence']"
       @tab-change="onTabChange"
     >
       <template #name="{ row }">

@@ -2,6 +2,7 @@ import http from '@/api'
 import { TableHeadersParam, TableHeaders, ResultEnumInfo, ButtonConfig } from '../interface'
 import { ContentTypeEnum } from '@/enums/httpEnum'
 import User from '../interface/user'
+import type { ResPage } from '../interface'
 
 // * 设置自定义表头
 export const setTableHeader = (param: TableHeadersParam) => {
@@ -92,8 +93,29 @@ export const getUserList = (type: number) => {
 }
 
 // userManagement --> 获取用户列表
-export const getUserManagementList = () => {
-  return http.get<User.UserInfo[]>('/api/user/listUser', { type: 0 })
+export const getUserManagementList = (params: Record<string, unknown>) => {
+  const { status, ...query } = params
+  let endpoint: string
+  switch (status) {
+    case undefined:
+    case '':
+    case 'all':
+      endpoint = 'all'
+      break
+    case 0:
+    case '0':
+      endpoint = 'active'
+      break
+    case 1:
+    case '1':
+      endpoint = 'inactive'
+      break
+    case 'locked':
+      return http.get<ResPage<User.ManagementUser>>('/api/user/list/locked', query)
+    default:
+      throw new Error(`Invalid user status tab: ${String(status)}`)
+  }
+  return http.get<ResPage<User.ManagementUser>>(`/api/user/list/${endpoint}`, query)
 }
 
 // clearall notification

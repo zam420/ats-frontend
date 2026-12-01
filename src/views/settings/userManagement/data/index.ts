@@ -1,140 +1,73 @@
 import { useLocale } from '@/hooks/useLocale'
 import { TableColumnTypeEnum } from '@/enums/tableColumnTypeEnum'
 import { TableColumnFixedEnum } from '@/enums/tableColumnFixedEnum'
-import { FormItemTypeEnum } from '@/enums/formItemTypeEnum'
-import { ProjectStatus } from '@/enums/projectStatusEnum'
 import { UserRoleEnum } from '@/enums/userRoleEnum'
+import { FormItemTypeEnum } from '@/enums/formItemTypeEnum'
+import type User from '@/api/interface/user'
 const { $t } = useLocale()
+
+export const getUserStatusLabel = (user: Pick<User.ManagementUser, 'locked' | 'invitation_pending' | 'deactivated'>) => {
+  if (user.locked) return 'userManagement.locked'
+  if (user.invitation_pending) return 'userManagement.invitationPending'
+  return user.deactivated ? 'projectStatusEnum.inactive' : 'projectStatusEnum.active'
+}
+
+export const rolesList: Form.FormSelect[] = [
+  { value: UserRoleEnum.SA, label: 'System Admin' },
+  { value: UserRoleEnum.HRA, label: 'HR Admin' },
+  { value: UserRoleEnum.REC, label: 'Recruiter' },
+  { value: UserRoleEnum.HM, label: 'Hiring Manager' },
+  { value: UserRoleEnum.ITV, label: 'Interviewer' },
+  { value: UserRoleEnum.CDT, label: 'Candidate' }
+]
 
 export const USERLIST_TABLE: Table.ColumnProps[] = [
   // 选择框单元格
   {
     columnType: TableColumnTypeEnum.OPERATION,
     label: $t('table.operate'),
-    width: 120,
+    width: 84,
     fixed: TableColumnFixedEnum.LEFT
   },
   {
     prop: 'name',
     label: $t('userManagement.userName'),
-    sortable: false
+    minWidth: 180,
+    hideTooltip: true
   },
   {
     prop: 'email',
     label: $t('userManagement.userEmail'),
-    sortable: false
+    minWidth: 220,
+    hideTooltip: true
   },
   {
-    prop: 'roles',
+    prop: 'role',
     label: $t('userManagement.role'),
-    filter: false,
-    sortable: false
+    width: 125,
+    hideTooltip: true,
+    type: FormItemTypeEnum.SELECT,
+    options: rolesList
   },
   {
-    prop: 'status',
+    prop: 'user_status',
+    slotName: 'status',
     label: $t('userManagement.status'),
-    status: ProjectStatus,
-    filter: false,
-    sortable: false
+    width: 150,
+    hideTooltip: true,
+    type: FormItemTypeEnum.SELECT,
+    options: [
+      { value: 'active', label: $t('projectStatusEnum.active') },
+      { value: 'inactive', label: $t('projectStatusEnum.inactive') },
+      { value: 'invitation_pending', label: $t('userManagement.invitationPending') },
+      { value: 'locked', label: $t('userManagement.locked') }
+    ]
   },
   {
     prop: 'join_date',
     label: $t('userManagement.joinDate'),
-    filter: false,
-    sortable: false
-  }
-]
-
-export const rolesList: Form.FormSelect[] = [
-  {
-    value: UserRoleEnum.SA,
-    label: 'System Admin'
-  },
-  {
-    value: UserRoleEnum.HRA,
-    label: 'HR Admin'
-  },
-  {
-    value: UserRoleEnum.REC,
-    label: 'Recruiter'
-  },
-  {
-    value: UserRoleEnum.HM,
-    label: 'Hiring Manager'
-  },
-  {
-    value: UserRoleEnum.ITV,
-    label: 'Interviewer'
-  },
-  {
-    value: UserRoleEnum.CDT,
-    label: 'Candidate'
-  }
-]
-
-export const CREATE_USER_FORM: Form.FormItem[] = [
-  {
-    prop: 'type',
-    label: '',
-    value: 0,
-    isHide: true
-  },
-  {
-    prop: 'name',
-    label: $t('userManagement.userName'),
-    col: 24,
-    required: true
-  },
-  {
-    prop: 'email',
-    label: $t('userManagement.userEmail'),
-    col: 24,
-    required: true
-  },
-  {
-    prop: 'roles',
-    label: $t('userManagement.role'),
-    col: 24,
-    required: true,
-    type: FormItemTypeEnum.MULTIPLE_SELECT,
-    options: rolesList,
-    clearable: true,
-    maxTag: 5
-  }
-]
-
-export const USER_FORM: Form.FormItem[] = [
-  {
-    prop: 'id',
-    label: '',
-    isHide: true
-  },
-  {
-    prop: 'type',
-    label: '',
-    value: 0,
-    isHide: true
-  },
-  {
-    prop: 'name',
-    label: $t('userManagement.userName'),
-    col: 24,
-    required: true
-  },
-  {
-    prop: 'email',
-    label: $t('userManagement.userEmail'),
-    col: 24,
-    required: true
-  },
-  {
-    prop: 'roles',
-    label: $t('userManagement.role'),
-    col: 24,
-    required: true,
-    type: FormItemTypeEnum.MULTIPLE_SELECT,
-    options: rolesList,
-    clearable: true,
-    maxTag: 5
+    width: 170,
+    hideTooltip: true,
+    type: FormItemTypeEnum.DATE
   }
 ]

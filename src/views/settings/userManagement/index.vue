@@ -1,207 +1,349 @@
 <template>
   <EspMain :title="$t('title.userManagement')">
+    <div v-if="isTenantAdmin" class="company-selector">
+      <label for="user-management-company">{{ $t('userManagement.selectTenant') }}</label>
+      <el-select id="user-management-company" v-model="selectedTenant" :disabled="inviteVisible || lockDialogVisible"
+        :placeholder="$t('userManagement.selectTenant')" filterable>
+        <el-option v-for="tenant in tenants" :key="tenant.id" :label="tenant.name" :value="tenant.id" />
+      </el-select>
+    </div>
     <EspTable
+      v-if="!isTenantAdmin || selectedTenant"
+      :key="selectedTenant"
       ref="espTable"
       :columns="state.userTableData"
       :is-set-col="false"
       :page-search="true"
       :tabs="tabs"
-      :request-api="getUserManagementList"
+      :request-api="requestList"
       :initParam="initParam"
-      :formatTable="initListData"
       :selectable="activeSelected"
-      :isFrontPagination="true"
+      :isFrontPagination="false"
+      row-key="id"
     >
       <template #header>
         <ElButton @click="showCreate" class="btn-primary-gradient">{{
-          $t('button.create')
+          $t('userManagement.invite')
         }}</ElButton>
       </template>
-      <!-- 表格操作 -->
-      <!-- <template #operation="scope">
-        <span
-          class="operate-base"
-          :class="{ 'operate-base-disable': scope.row.status === ProjectStatusEnum.INACTIVE }"
-          @click="inactive(scope.row.id, scope.row.status)"
-          >{{ $t('button.inactive') }}</span
-        >
-      </template> -->
-      <template #operation="{ row }">
-        <el-tooltip :content="$t('opt.edit')" placement="top">
-          <span
-            class="operation-icon"
-            :class="row.status === ProjectStatusEnum.ACTIVE ? '' : 'disabled'"
-          >
-            <i @click="showEdit(row)" class="iconfont icon-edit text-primary-gradient"></i>
-          </span>
-        </el-tooltip>
-        <el-tooltip
-          :content="row.status === ProjectStatusEnum.ACTIVE ? $t('opt.inActive') : $t('opt.active')"
-          placement="top"
-        >
-          <span class="operation-icon">
-            <i
-              @click="inactive(row.id, row.status)"
-              class="iconfont text-primary-gradient"
-              :class="row.status === ProjectStatusEnum.ACTIVE ? 'icon-inactive' : 'icon-active'"
-            ></i>
-          </span>
+      <template #status="{ row }">
+        {{ $t(getUserStatusLabel(row)) }}
+        <el-tooltip v-if="row.locked && row.lock_reason?.trim()" :content="`${$t('userManagement.lockReasonLabel')}: ${row.lock_reason}`"
+          placement="top" popper-class="user-lock-reason-tooltip">
+          <button type="button" class="lock-reason-icon" :aria-label="$t('userManagement.lockReasonLabel')">
+            <el-icon><InfoFilled /></el-icon>
+          </button>
         </el-tooltip>
       </template>
+      <template #role="{ row }">
+        {{ row.role ? (UserRoleSource[row.role]?.name ?? row.role) : '' }}
+      </template>
+      <template #join_date="{ row }">
+        {{ formatJoinDate(row.join_date) }}
+      </template>
+      <template #operation="{ row }">
+        <div class="user-operations">
+          <el-tooltip :content="$t('opt.edit')" placement="top">
+            <button type="button" class="user-operation" :aria-label="$t('opt.edit')"
+              :disabled="row.deactivated && !row.invitation_pending" @click="showEdit(row)">
+              <i class="iconfont icon-edit text-primary-gradient"></i>
+            </button>
+          </el-tooltip>
+          <el-tooltip :content="row.locked ? $t('userManagement.unlock') : $t('userManagement.lock')" placement="top">
+            <button type="button" class="user-operation"
+              :aria-label="row.locked ? $t('userManagement.unlock') : $t('userManagement.lock')"
+              @click="showLockDialog(row)">
+              <el-icon class="text-primary-gradient"><Unlock v-if="row.locked" /><Lock v-else /></el-icon>
+            </button>
+          </el-tooltip>
+          <el-tooltip v-if="row.invitation_pending && row.deactivated && !row.locked"
+            :content="$t('userManagement.resend')" placement="top">
+            <button type="button" class="user-operation" :aria-label="$t('userManagement.resend')"
+              :disabled="resending" @click="resend(row)">
+              <i class="iconfont icon-send text-primary-gradient"></i>
+            </button>
+          </el-tooltip>
+        </div>
+      </template>
     </EspTable>
-    <EspDialogForm ref="espDialogFormRef" />
+    <el-dialog v-model="lockDialogVisible" :title="$t(lockTarget?.locked ? 'userManagement.unlock' : 'userManagement.lock')"
+      width="520px" :close-on-click-modal="!locking" :show-close="!locking" :close-on-press-escape="!locking">
+      <p>{{ $t(lockTarget?.locked ? 'userManagement.unlockConfirm' : 'userManagement.lockConfirm', { name: lockTarget?.name }) }}</p>
+      <el-form v-if="!lockTarget?.locked" label-position="top">
+        <el-form-item :label="$t('userManagement.lockReason')">
+          <el-input v-model="lockReason" type="textarea" maxlength="500" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="locking" @click="lockDialogVisible = false">{{ $t('button.cancel') }}</el-button>
+        <el-button class="btn-primary-gradient" :loading="locking" @click="submitLock">{{ $t('button.confirm') }}</el-button>
+      </template>
+    </el-dialog>
+    <el-dialog v-model="inviteVisible" :title="$t(editingUser ? 'userManagement.editTitle' : 'userManagement.inviteTitle')"
+      width="520px" :close-on-click-modal="!submitting" :show-close="!submitting" :close-on-press-escape="!submitting">
+      <el-form ref="inviteFormRef" :model="inviteForm" label-position="top" @submit.prevent="submitUserForm">
+        <el-form-item :label="$t('userManagement.firstName')" prop="firstName"
+          :rules="[{ required: true, whitespace: true, min: 2, max: 50, message: $t('form.required'), trigger: 'blur' }]">
+          <el-input v-model="inviteForm.firstName" maxlength="50" />
+        </el-form-item>
+        <el-form-item :label="$t('userManagement.lastName')" prop="lastName"
+          :rules="[{ required: true, whitespace: true, min: 2, max: 50, message: $t('form.required'), trigger: 'blur' }]">
+          <el-input v-model="inviteForm.lastName" maxlength="50" />
+        </el-form-item>
+        <el-form-item :label="$t('userManagement.userEmail')" prop="email"
+          :rules="[{ required: true, type: 'email', message: $t('auth.emailInvalid'), trigger: 'blur' }]">
+          <el-input v-model="inviteForm.email" maxlength="100" :disabled="!!editingUser" />
+        </el-form-item>
+        <el-form-item :label="$t('userManagement.role')" prop="role"
+          :rules="[{ required: true, message: $t('form.required'), trigger: 'change' }]">
+          <el-select v-model="inviteForm.role" style="width: 100%">
+            <el-option v-for="role in inviteRoles" :key="role.value" :label="role.label" :value="role.value" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="submitting" @click="inviteVisible = false">{{ $t('button.cancel') }}</el-button>
+        <el-button class="btn-primary-gradient" :loading="submitting" @click="submitUserForm">{{ $t('button.confirm') }}</el-button>
+      </template>
+    </el-dialog>
   </EspMain>
 </template>
 <script setup lang="ts" name="UserManagement">
-import { USERLIST_TABLE, USER_FORM, CREATE_USER_FORM, rolesList } from './data'
+import { USERLIST_TABLE, getUserStatusLabel, rolesList } from './data'
+import type { FormInstance } from 'element-plus'
+import { InfoFilled, Lock, Unlock } from '@element-plus/icons-vue'
 import { cloneDeep } from 'lodash-es'
+import moment from 'moment'
 import { useLocale } from '@/hooks/useLocale'
 import { getUserManagementList } from '@/api/modules/common'
 import { getTableTabs } from '@/utils'
-import { ProjectStatus, ProjectStatusEnum } from '@/enums/projectStatusEnum'
+import { ProjectStatus } from '@/enums/projectStatusEnum'
 import { useGlobalStore } from '@/store/modules/global'
-import mittBus from '@/utils/mittBus'
-import { OPEN_DIALOG } from '@/config'
+import { DATE_TIME_FORMAT_24HOUR } from '@/config'
 import User from '@/api/interface/user'
-import { changeUserStatus, createUserManagement } from '@/api/modules/user'
-import { ResultEnum } from '@/enums/httpEnum'
+import { getUserManagementTenants, inviteUser, lockUser, resendInvitation, unlockUser, updateUserManagement } from '@/api/modules/user'
+import { getCurrentTenant } from '@/api/modules/tenant'
+import type { UserManagementTenant } from '@/api/modules/user'
 import { UserRoleSource } from '@/enums/userRoleEnum'
 
-// 是否有按钮操作权限
-const hasPermission = ref(false)
 const { $t } = useLocale()
 const espTable = ref()
-const espDialogFormRef = ref()
 const globalStore = useGlobalStore()
+const isTenantAdmin = computed(() => globalStore.permissions.includes('clnsa'))
+const selectedTenant = ref('')
+const tenants = ref<UserManagementTenant[]>([])
+const inviteVisible = ref(false)
+const invitationTenant = ref('')
+const submitting = ref(false)
+const editingUser = ref<User.ManagementUser | null>(null)
+const resending = ref(false)
+const lockDialogVisible = ref(false)
+const locking = ref(false)
+const lockTarget = ref<User.ManagementUser | null>(null)
+const lockReason = ref('')
+const inviteFormRef = ref<FormInstance>()
+const inviteForm = reactive({ firstName: '', lastName: '', email: '', role: '' })
+const inviteRoles = computed(() => rolesList.filter(role => role.value !== 'cdt' && (role.value !== 'sa' || isTenantAdmin.value)))
 const initParam = ref<Record<string, any>>({ type: 0 })
+const requestList = (params: Record<string, unknown>) => getUserManagementList({
+  pageNum: params.page_num,
+  pageSize: params.page_size,
+  status: params.status,
+  name: params.name,
+  email: params.email,
+  role: params.role,
+  userStatus: params.user_status,
+  joinDate: params.join_date,
+  orderBy: params.order_by,
+  isAsc: params.order === undefined ? undefined : params.order === 1,
+  ...(isTenantAdmin.value ? { tenantId: selectedTenant.value } : {})
+})
 
-const tabs = ref<Form.FormSelect[]>(getTableTabs(ProjectStatus))
+const tabs = ref<Form.FormSelect[]>([...getTableTabs(ProjectStatus), { label: $t('userManagement.locked'), value: 'locked' }])
 // 列表表单
 interface StateObj {
   userTableData: Table.ColumnProps[]
-  id: number
-  status: number
 }
 const state = reactive<StateObj>({
-  userTableData: cloneDeep(USERLIST_TABLE),
-  id: 0,
-  status: 0
+  userTableData: cloneDeep(USERLIST_TABLE)
 })
 
-onMounted(() => {
-  console.log('globalStore.permissions: ', globalStore.permissions)
-  if (globalStore.permissions.includes('rpe')) {
-    hasPermission.value = true
-    state.userTableData[0].isShow = true
-  }
-})
-
-const inactive = (id: number, status: number) => {
-  console.log('id: ', id)
-  if (id) {
-    state.id = id
-    state.status = status === 0 ? 1 : 0
-    mittBus.emit(OPEN_DIALOG, {
-      title: $t('userManagement.userManagementTitle'),
-      content: $t('userManagement.userManagementMsg'),
-      center: 'center',
-      size: 'small',
-      confirm: messageConfirm
-    })
-  }
-}
-
-const messageConfirm = () => {
-  console.log('id: ', state.id)
-  let data: User.UserInactive = { id: state.id, status: state.status }
-  changeUserStatus(data)
-    .then(res => {
-      if (res?.code === ResultEnum.SUCCESS) {
-        ElMessage.success({ message: $t('message.inactiveSuc') })
-      } else {
-        console.log('res?.message: ', res?.message)
-        ElMessage.error({ message: res?.message })
-      }
-      refreshTable()
-    })
-    .catch(res => {
-      console.log('res?.message: ', res)
-    })
-}
-
-const initListData = (tables: User.UserInfo[]) => {
-  tables.map(item => {
-    let adminArrs = item.roles ?? []
-    const names: string[] = []
-    adminArrs.forEach(item => {
-      if (UserRoleSource[item].value === item) {
-        names.push(UserRoleSource[item].name)
-      }
-    })
-    item.roles = names
-    return item
-  })
-  return tables
-}
-const activeSelected = (row: any) => {
-  return row.status === 0
-}
-// 打开编辑页面
-const showEdit = (row: User.UserInfo) => {
-  console.log('row: ', row)
-  const rowObj = cloneDeep(row)
-  const roles = cloneDeep(rowObj.roles) as string[]
-  const roleArr: number[] = []
-  rolesList.forEach(role => {
-    if (roles.includes(role.label)) {
-      roleArr.push(role.value)
+onMounted(async () => {
+  state.userTableData[0].isShow = true
+  if (isTenantAdmin.value) {
+    try {
+      const response = await getUserManagementTenants()
+      if (!response.success || !response.result) throw new Error('Invalid tenant list')
+      tenants.value = response.result
+    } catch (error) {
+      console.error('Failed to load tenants for user management', error)
+      ElMessage.error($t('userManagement.tenantLoadError'))
+      return
     }
-  })
-  rowObj.roles = roleArr
+    try {
+      const response = await getCurrentTenant()
+      const currentTenantId = response.result?.id
+      if (!response.success || !currentTenantId || !tenants.value.some(tenant => tenant.id === currentTenantId)) {
+        throw new Error('Current tenant is not available in the company list')
+      }
+      if (!selectedTenant.value) selectedTenant.value = currentTenantId
+    } catch (error) {
+      console.error('Failed to select current tenant for user management', error)
+      ElMessage.error($t('userManagement.currentTenantLoadError'))
+    }
+  }
+})
 
-  espDialogFormRef.value &&
-    espDialogFormRef.value.acceptParams({
-      title: $t('title.createUser'),
-      isView: false,
-      apiUrl: createUserManagement,
-      formData: cloneDeep(USER_FORM),
-      rowData: rowObj,
-      size: 'small',
-      getTableList: refreshTable
-    })
+const showLockDialog = (row: User.ManagementUser) => {
+  lockTarget.value = row
+  lockReason.value = ''
+  lockDialogVisible.value = true
+}
+
+const submitLock = async () => {
+  if (locking.value || !lockTarget.value) return
+  const target = lockTarget.value
+  locking.value = true
+  try {
+    const response = target.locked
+      ? await unlockUser(target.id)
+      : await lockUser({ id: target.id, reason: lockReason.value.trim() || undefined })
+    if (!response.success) throw new Error('User lock operation failed')
+    lockDialogVisible.value = false
+    ElMessage.success($t(target.locked ? 'userManagement.unlockSuccess' : 'userManagement.lockSuccess'))
+    refreshTable()
+  } catch (error) {
+    console.error('Failed to change user lock state', error)
+    ElMessage.error($t('userManagement.lockFailed'))
+  } finally {
+    locking.value = false
+  }
+}
+
+const formatJoinDate = (date: string | null) => {
+  if (!date) return ''
+  const parsed = moment(date, moment.ISO_8601, true)
+  return parsed.isValid() ? parsed.format(DATE_TIME_FORMAT_24HOUR) : date
+}
+const activeSelected = (row: User.ManagementUser) => {
+  return !row.deactivated || row.invitation_pending
+}
+const showEdit = (row: User.ManagementUser) => {
+  editingUser.value = row
+  Object.assign(inviteForm, {
+    firstName: row.first_name ?? '',
+    lastName: row.last_name ?? '',
+    email: row.email,
+    role: row.role && inviteRoles.value.some(role => role.value === row.role) ? row.role : ''
+  })
+  inviteVisible.value = true
+  nextTick(() => inviteFormRef.value?.clearValidate())
 }
 
 const showCreate = () => {
-  espDialogFormRef.value &&
-    espDialogFormRef.value.acceptParams({
-      title: $t('title.createUser'),
-      isView: false,
-      apiUrl: createUserManagement,
-      formData: cloneDeep(CREATE_USER_FORM),
-      size: 'small',
-      getTableList: refreshTable
-    })
+  editingUser.value = null
+  invitationTenant.value = selectedTenant.value
+  Object.assign(inviteForm, { firstName: '', lastName: '', email: '', role: '' })
+  inviteVisible.value = true
+  nextTick(() => inviteFormRef.value?.clearValidate())
+}
+const submitUserForm = async () => {
+  if (submitting.value || !inviteFormRef.value) return
+  const valid = await inviteFormRef.value.validate().catch(() => false)
+  if (!valid) return
+  submitting.value = true
+  try {
+    const user = {
+      first_name: inviteForm.firstName.trim(),
+      last_name: inviteForm.lastName.trim()
+    }
+    const response = editingUser.value
+      ? await updateUserManagement({ ...user, id: editingUser.value.id, role: inviteForm.role })
+      : await inviteUser({ ...user, email: inviteForm.email.trim(), role: inviteForm.role, tenant_id: isTenantAdmin.value ? invitationTenant.value : undefined })
+    if (!response.success) throw new Error('User operation failed')
+    inviteVisible.value = false
+    ElMessage.success($t(editingUser.value ? 'userManagement.editSuccess' : 'userManagement.invitationSent'))
+    refreshTable()
+  } catch (error) {
+    console.error('Failed to save user', error)
+    ElMessage.error($t(editingUser.value ? 'userManagement.editFailed' : 'userManagement.invitationFailed'))
+  } finally {
+    submitting.value = false
+  }
+}
+const resend = async (row: User.ManagementUser) => {
+  if (resending.value) return
+  resending.value = true
+  try {
+    const response = await resendInvitation(row.id)
+    if (!response.success) throw new Error('Invitation resend failed')
+    ElMessage.success($t('userManagement.invitationSent'))
+  } catch (error) {
+    console.error('Failed to resend invitation', error)
+    ElMessage.error($t('userManagement.invitationFailed'))
+  } finally {
+    resending.value = false
+  }
 }
 const refreshTable = () => {
-  espTable.value.refresh(null, true)
+  espTable.value.changeSearch({}, {}, true)
   espTable.value.clearSelection()
 }
 nextTick(() => {})
 </script>
 <style lang="less" scoped>
-.operate-base {
-  font-size: var(--el-font-size-base);
-  font-weight: bold;
-  color: var(--el-color-primary);
-  line-height: 19px;
+.company-selector {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.company-selector .el-select {
+  width: 280px;
+  max-width: 100%;
+}
+:deep(.el-table__header th:first-child),
+:deep(.el-table__body td:first-child) {
+  padding-left: 4px;
+}
+.user-operations {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lock-reason-icon {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--el-color-info);
+  cursor: inherit;
+}
+:global(.user-lock-reason-tooltip) {
+  max-width: 400px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.user-operation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
+  font: inherit;
 }
-.operate-base:hover {
-  color: var(--el-color-primary-light-2);
+.user-operation i {
+  font-size: 1.2em;
 }
-.operate-base-disable {
-  color: var(--color-gray3);
-  pointer-events: none;
+.user-operation:disabled {
+  cursor: not-allowed;
+  opacity: .3;
 }
 &:deep(.el-dialog__body) {
   text-align: center;

@@ -69,6 +69,8 @@
             style="min-width: 100%"
             @selection-change="selectionChange"
             @sort-change="sortTable"
+            @cell-mouse-enter="handleTooltipEnter"
+            @cell-mouse-leave="hideTooltip"
           >
             <template
               v-for="item of tableColumns"
@@ -131,11 +133,11 @@
                 :min-width="item.minWidth"
                 :sortable="item.sortable === false ? item.sortable : (item.sortable !== true && tableTotalData.length > 0 ? 'custom' : false)"
                 :sort-orders="['descending', 'ascending']"
-                :show-overflow-tooltip="!item.edit && !item.hideTooltip"
+                :show-overflow-tooltip="!horizontalOverflowTooltip && !item.edit && !item.hideTooltip"
                 :resizable="true"
                 :fixed="item.fixed"
                 :sort-by="item?.key"
-                :class-name="item?.class ?? ''"
+                :class-name="[item?.class ?? '', horizontalOverflowTooltip && !item.edit && !item.hideTooltip ? 'horizontal-tooltip-cell' : '', alwaysTooltipColumns.includes(item.prop) ? 'always-tooltip-cell' : ''].join(' ')"
               >
                 <!-- 自定义 header -->
                 <template #header="{ column, $index }">
@@ -242,6 +244,8 @@
               </div>
             </template>
           </el-table>
+          <el-tooltip v-if="horizontalOverflowTooltip" :virtual-ref="tooltipTarget" virtual-triggering
+            :visible="tooltipVisible" :content="tooltipText" placement="top" />
           <div class="table-footer">
             <slot name="footer" :ids="selectedListIds" :is-selected="isSelected"></slot>
           </div>
@@ -328,6 +332,8 @@ interface EspTableProps {
   hideColButton?: boolean // 是否显示默认自定义列按钮-区分于isSetCol这里是是否展示默认的
   refreshCallback?: any // 刷新数据回调方法
   activeTab?: string // 顶部选中的tab
+  horizontalOverflowTooltip?: boolean
+  alwaysTooltipColumns?: string[]
 }
 
 interface ConfigMap {
@@ -355,8 +361,25 @@ const props = withDefaults(defineProps<EspTableProps>(), {
   statusKey: 'status',
   isCustomHeader: false,
   tabNeedFresh: false,
-  activeTab: ''
+  activeTab: '',
+  alwaysTooltipColumns: () => []
 })
+
+const tooltipTarget = shallowRef<HTMLElement>()
+const tooltipText = ref('')
+const tooltipVisible = ref(false)
+const handleTooltipEnter = (_row: unknown, _column: unknown, cell: HTMLElement) => {
+  if (!props.horizontalOverflowTooltip || !cell.classList.contains('horizontal-tooltip-cell')) return
+  const content = cell.querySelector<HTMLElement>('.cell')
+  if (content && (cell.classList.contains('always-tooltip-cell') || content.scrollWidth > content.clientWidth)) {
+    tooltipTarget.value = cell
+    tooltipText.value = content.innerText
+    tooltipVisible.value = true
+  }
+}
+const hideTooltip = () => {
+  tooltipVisible.value = false
+}
 
 // 表格筛选
 const colFilterRef = ref()

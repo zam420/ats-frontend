@@ -49,7 +49,43 @@ checked again before a cached response is reused. Because authentication uses a
 bearer token, fetch the logo with the Authorization header rather than relying
 on a bare image URL.
 
+## Company user invitations
+
+Set `ATS_INVITATION_FRONTEND_BASE_URL` to the trusted public HTTPS URL of the
+frontend (HTTP is allowed only for localhost/127.0.0.1). Configure backend SMTP
+before inviting users. Apply `java_backend/src/main/resources/sql/user_invitation.sql`
+when schema auto-update is disabled. Invitations expire after 72 hours; an
+administrator can resend one from Settings > User Management. Existing email
+addresses cannot be invited. Each invitation assigns one role. User-management
+requests and responses use user and tenant public IDs; deploy the frontend and
+backend together when updating this API.
+If the earlier invitation migration already added `invitation_email`, apply
+`java_backend/src/main/resources/sql/remove_user_invitation_email.sql` once to
+remove that obsolete column. Do not apply it to a new installation.
+
+For user locking, apply `java_backend/src/main/resources/sql/user_lock_reason.sql`
+before deploying the backend. Locking does not change activation status.
+Existing access tokens remain usable until they expire; login and refresh check
+the current lock state. Unlocking clears the lock details.
+The Users status column shows Locked, Invitation pending, Inactive, or Active
+in that priority order. The Active and Inactive tabs filter by activation state,
+so pending invitations appear under Inactive until accepted.
+The Locked tab uses `GET /api/users/list/locked`.
+Users can filter by name, email, role, displayed status and join date, and sort
+each of those columns. Filtering and sorting apply across all pages and remain
+in effect when switching tabs.
+When a locked user has a lock reason, the Users table shows it on the status
+info icon.
+Editing a user uses the invitation form and saves one selected role. If the
+user has multiple roles, the administrator must choose which one to keep. Email
+addresses cannot be changed in the edit dialog.
+
 ## Job position preview
+
+The Jobs table filters each column from its header; Publish Date offers the
+same relative periods previously available in the Filters panel. Sorting is
+available for all columns except Operations and Work Location, and is applied
+before pagination.
 
 The create/edit form opens the preview in a new tab using a snapshot of the
 unsaved title, description, employment type, work arrangement and work

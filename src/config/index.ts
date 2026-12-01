@@ -16,7 +16,7 @@ export const OPEN_EMAIL_PREVIEW = 'open_email_preview'
 export const FILE_BLOB_DOWNLOAD = 'file_blob_download'
 
 // 路由白名单地址（必须是本地存在的路由 staticRouter.ts 中）
-export const ROUTER_WHITE_LIST: string[] = ['/500', '/404', '/403', '/login', '/register', '/forgot-password']
+export const ROUTER_WHITE_LIST: string[] = ['/500', '/404', '/403', '/login', '/register', '/forgot-password', '/accept-invitation']
 
 // 表格默认 Page Sizes
 export const PAGE_SIZES: number[] = [100, 200, 300, 500]

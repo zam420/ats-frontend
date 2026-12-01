@@ -82,6 +82,17 @@ const postNoResult = async (url: string, data: object): Promise<void> => {
 
 export const forgotPasswordApi = (email: string) => postNoResult('/api/auth/forgotPassword', { email })
 
+export const validateInvitationApi = async (token: string): Promise<string> => {
+  const res = await authHttp.post('/api/auth/invitation/validate', { token })
+  if (!res.data?.success || typeof res.data.result !== 'string') throw new Error('Invalid invitation response')
+  return res.data.result
+}
+
+export const acceptInvitationApi = async (token: string, password: string): Promise<void> => {
+  const res = await authHttp.post('/api/auth/invitation/accept', { token, password })
+  if (!res.data?.success) throw new Error('Invalid invitation response')
+}
+
 export const resetPasswordApi = (data: ResetPasswordReq) =>
   postNoResult('/api/auth/resetPassword', {
     email: data.email,

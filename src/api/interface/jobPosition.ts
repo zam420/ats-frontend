@@ -49,6 +49,7 @@ declare namespace JobPosition {
     owner_id: string | null
     owner_name: string | null
     application_count: number
+    published_at: string | null
   }
   interface JobPositionDetail {
     id: string | number

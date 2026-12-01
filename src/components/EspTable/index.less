@@ -49,6 +49,11 @@
       }
     }
   }
+  &:deep(.horizontal-tooltip-cell .cell) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .table-header {
     padding: .8em 0 1em;
     .fja(space-between, flex-end);

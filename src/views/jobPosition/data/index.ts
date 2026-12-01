@@ -31,57 +31,65 @@ export const JOB_POSITION_TABLE: Table.ColumnProps[] = [
     prop: 'title',
     label: $t('jobPosition.jobTitle'),
     link: ROUTER_JOB_POSITION_DETAIL,
-    width: 280,
-    sortable: false,
-    filter: false
+    width: 250,
+    hideTooltip: true
   },
   {
     prop: 'application_count',
     label: $t('candidatePipeline.applications'),
-    width: 100,
-    sortable: false,
-    filter: false,
+    width: 130,
+    hideTooltip: true,
+    type: FormItemTypeEnum.NUMBER
   },
   {
     prop: 'employment_type_name',
     label: $t('jobPosition.employmentType'),
-    width: 100,
-    sortable: false,
-    filter: false
+    width: 155,
+    hideTooltip: true,
+    type: FormItemTypeEnum.MULTIPLE_SELECT
   },
   {
     prop: 'work_arrangement_type_name',
     label: $t('jobPosition.workArrangement'),
-    width: 110,
-    sortable: false,
-    filter: false
+    width: 160,
+    hideTooltip: true,
+    type: FormItemTypeEnum.MULTIPLE_SELECT
   },
   {
     prop: 'experience_level_type_name',
     label: $t('jobPosition.experienceLevel'),
-    width: 110,
-    sortable: false,
-    filter: false
+    width: 150,
+    hideTooltip: true,
+    type: FormItemTypeEnum.MULTIPLE_SELECT
   },
   {
     prop: 'work_location',
     label: $t('jobPosition.workLocation'),
-    width: '110px',
+    width: 180,
     sortable: false,
-    filter: false
+    hideTooltip: true,
+    type: FormItemTypeEnum.MULTIPLE_SELECT,
+    options: Object.values(WorkLocation).map(location => ({ value: location.value, label: location.name }))
   },
   {
     prop: 'status',
     label: $t('jobPosition.status'),
-    width: '60px',
-    filter: false,
-    sortable: false,
+    width: 100,
+    hideTooltip: true,
+    type: FormItemTypeEnum.MULTIPLE_SELECT
+  },
+  {
+    prop: 'published_at',
+    label: $t('jobPosition.publishDate'),
+    width: 160,
+    hideTooltip: true,
+    type: FormItemTypeEnum.SELECT
   },
   {
     prop: 'owner_name',
     label: $t('jobPosition.owner'),
-    sortable: false,
-    filter: false
+    width: 180,
+    hideTooltip: true
   },
 ]
 

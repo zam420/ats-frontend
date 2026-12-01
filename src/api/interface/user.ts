@@ -10,6 +10,7 @@ declare namespace User {
     roles: string[] | number[]
     status: number
     type: number
+    invitation_pending?: boolean
   }
 
   interface EmailUser {
@@ -18,9 +19,18 @@ declare namespace User {
     email: string
   }
 
-  interface UserInactive {
-    id: number
-    status: number
+  interface ManagementUser {
+    id: string
+    name: string
+    first_name: string | null
+    last_name: string | null
+    email: string
+    role: string | null
+    join_date: string | null
+    invitation_pending: boolean
+    locked: boolean
+    deactivated: boolean
+    lock_reason: string | null
   }
 
   interface UserSetting {

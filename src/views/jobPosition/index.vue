@@ -1,18 +1,6 @@
 <template>
   <EspMain :title="$t('title.jobPosition')">
     <template #right>
-      <el-popover :visible="filterOpen" placement="bottom-end" width="min(900px, calc(100vw - 32px))"
-        :popper-style="{ padding: '20px' }">
-        <template #reference>
-          <span ref="filterTrigger" class="filter-trigger" @mouseenter="filterOpen = true" @focusin="filterOpen = true" @click="filterOpen = true">
-            <el-button :aria-expanded="filterOpen">{{ $t('jobPosition.filter') }}</el-button>
-          </span>
-        </template>
-        <div ref="filterContent">
-          <JobSearchFilters class="filter-popover-form" :model-value="searchForm" :fields="jobFields" :show-status="true"
-            within-popover @search="searchJobs" @reset="resetSearch" />
-        </div>
-      </el-popover>
       <EspButton :permission="UserPermissionEnum.JPC" @click="createJob">
         {{ $t('button.create') }}
       </EspButton>
@@ -20,7 +8,7 @@
     <EspTable
       ref="espTable"
       :request-api="loadJobPositions"
-      :columns="JOB_POSITION_TABLE"
+      :columns="jobColumns"
       :is-front-pagination="false"
       :is-set-col="false"
       :is-custom-header="true"
@@ -28,7 +16,18 @@
       :initParam="{}"
     >
       <template #title="{ row }">
-        <router-link class="job-title-link" :to="jobTitleUrl(row)">{{ row.title }}</router-link>
+        <el-tooltip :content="row.title" :visible="overflowTooltip?.id === row.id && overflowTooltip?.column === 'title'"
+          placement="top">
+          <router-link class="job-title-link job-cell-text" :to="jobTitleUrl(row)"
+            @mouseenter="showOverflowTooltip($event, row.id, 'title')" @mouseleave="overflowTooltip = null">{{ row.title }}</router-link>
+        </el-tooltip>
+      </template>
+      <template #work_location="{ row }">
+        <el-tooltip :content="row.work_location" :visible="overflowTooltip?.id === row.id && overflowTooltip?.column === 'work_location'"
+          placement="top">
+          <span class="job-cell-text" @mouseenter="showOverflowTooltip($event, row.id, 'work_location')"
+            @mouseleave="overflowTooltip = null">{{ row.work_location }}</span>
+        </el-tooltip>
       </template>
       <template #application_count="{ row }">
         <router-link v-if="typeof row.id === 'string' && row.id.trim()" class="job-title-link" :to="{ name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: row.id } }">
@@ -40,6 +39,9 @@
           <span class="status-dot" :class="statusColors[row.status]"></span>
           {{ row.status_name }}
         </div>
+      </template>
+      <template #published_at="{ row }">
+        {{ row.published_at ? moment(row.published_at).format(DATE_TIME_FORMAT_24HOUR) : '-' }}
       </template>
       <template #operation="{ row }">
         <el-tooltip :content="$t('jobPosition.previewButton')" placement="top">
@@ -65,7 +67,6 @@
 </template>
 <script setup lang="ts" name="JobPositionTable">
 import { JOB_POSITION_TABLE } from './data'
-import JobSearchFilters from './components/JobSearchFilters.vue'
 import { ROUTER_JOB_POSITION_CREATE, ROUTER_JOB_POSITION_EDIT, ROUTER_JOB_POSITION_VIEW, ROUTER_JOB_POSITION_LIST_PREVIEW, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerName'
 import { View } from '@element-plus/icons-vue'
 import { useLocale } from '@/hooks/useLocale'
@@ -75,7 +76,8 @@ import { WorkLocation } from '@/enums/workLocationEnum'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { useGlobalStore } from '@/store/modules/global'
 import mittBus from '@/utils/mittBus'
-import { OPEN_DIALOG } from '@/config'
+import { DATE_TIME_FORMAT_24HOUR, OPEN_DIALOG } from '@/config'
+import moment from 'moment'
 
 const router = useRouter()
 const { $t } = useLocale()
@@ -83,50 +85,11 @@ const globalStore = useGlobalStore()
 
 const espTable = ref()
 const deleting = ref(false)
-const filterOpen = ref(false)
-const filterTrigger = ref<HTMLElement>()
-const filterContent = ref<HTMLElement>()
-const closeFilterOnOutsideClick = (event: MouseEvent) => {
-  if (!filterOpen.value || !(event.target instanceof Node)) return
-  const popup = filterContent.value?.closest('.el-popover')
-  if (!popup?.contains(event.target) && !filterTrigger.value?.contains(event.target)) {
-    filterOpen.value = false
-  }
+const overflowTooltip = ref<{ id: string; column: 'title' | 'work_location' } | null>(null)
+const showOverflowTooltip = (event: MouseEvent, id: string, column: 'title' | 'work_location') => {
+  const element = event.currentTarget
+  overflowTooltip.value = element instanceof HTMLElement && element.scrollWidth > element.clientWidth ? { id, column } : null
 }
-onMounted(() => document.addEventListener('click', closeFilterOnOutsideClick))
-onBeforeUnmount(() => document.removeEventListener('click', closeFilterOnOutsideClick))
-const emptySearch = () => ({
-  title: '',
-  workLocations: [] as number[],
-  employmentTypes: [] as (number | string)[],
-  workArrangementTypes: [] as (number | string)[],
-  experienceLevelTypes: [] as (number | string)[],
-  jobStatuses: [] as number[],
-  jobPostedDateType: undefined as number | undefined
-})
-const searchForm = reactive(emptySearch())
-const appliedSearch = ref<ReturnType<typeof emptySearch> | undefined>()
-
-const searchJobs = () => {
-  filterOpen.value = false
-  const title = searchForm.title.trim()
-  appliedSearch.value = {
-    title,
-    workLocations: [...searchForm.workLocations],
-    employmentTypes: [...searchForm.employmentTypes],
-    workArrangementTypes: [...searchForm.workArrangementTypes],
-    experienceLevelTypes: [...searchForm.experienceLevelTypes],
-    jobStatuses: [...searchForm.jobStatuses],
-    jobPostedDateType: searchForm.jobPostedDateType
-  }
-  espTable.value?.search({}, true)
-}
-const resetSearch = () => {
-  Object.assign(searchForm, emptySearch())
-  appliedSearch.value = undefined
-  espTable.value?.search({}, true)
-}
-
 const statusColors: Record<string, string> = {
   0: 'warning',
   1: 'success',
@@ -150,6 +113,19 @@ const jobTitleUrl = (row: JobPosition.JobPositionListItem) => {
 }
 let fieldsPromise: Promise<JobPosition.JobFieldsData> | undefined
 const jobFields = ref<JobPosition.JobFieldsData>()
+const jobColumns = computed(() => {
+  const options: Record<string, JobPosition.FieldOption[] | undefined> = {
+    employment_type_name: jobFields.value?.employment_types,
+    work_arrangement_type_name: jobFields.value?.work_arrangement_types,
+    experience_level_type_name: jobFields.value?.experience_level_types,
+    status: jobFields.value?.job_status,
+    published_at: jobFields.value?.job_posted_date_types
+  }
+  return JOB_POSITION_TABLE.map(column => {
+    const values = column.prop ? options[column.prop] : undefined
+    return values ? { ...column, options: values.map(option => ({ value: option.id, label: option.name })) } : column
+  })
+})
 const loadJobPositions = async (params: Record<string, unknown>) => {
   if (!fieldsPromise) {
     fieldsPromise = getJobFieldsData().then(res => {
@@ -167,7 +143,15 @@ const loadJobPositions = async (params: Record<string, unknown>) => {
   const query = {
     pageNum: page_num,
     pageSize: page_size,
-    ...appliedSearch.value,
+    title: params.title,
+    applicationCount: params.application_count,
+    employmentTypes: params.employment_type_name,
+    workArrangementTypes: params.work_arrangement_type_name,
+    experienceLevelTypes: params.experience_level_type_name,
+    workLocations: params.work_location,
+    jobStatuses: params.status,
+    jobPostedDateType: params.published_at,
+    ownerName: params.owner_name,
     ...(order_by ? { orderBy: order_by, isAsc: order === 1 } : {})
   }
   const [positions, fields] = await Promise.all([getJobPositionList(query), fieldsPromise])
@@ -245,15 +229,6 @@ const showDelete = (row: JobPosition.JobPositionListItem) => {
 
 </script>
 <style lang="less" scoped>
-.filter-trigger { margin-right: 12px; }
-.filter-popover-form.job-search {
-  margin-bottom: 0;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 24px;
-}
-@media (max-width: 700px) {
-  .filter-popover-form.job-search { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-}
 .preview-icon {
   appearance: none;
   display: inline-flex;
@@ -272,6 +247,12 @@ const showDelete = (row: JobPosition.JobPositionListItem) => {
   color: var(--el-color-primary);
   cursor: pointer;
   &:hover { text-decoration: underline; }
+}
+.job-cell-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .job-status {
   display: inline-flex;

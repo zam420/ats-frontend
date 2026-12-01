@@ -6,6 +6,12 @@ import { useGlobalStore } from '@/store/modules/global'
  */
 export const staticRouter: RouteRecordRaw[] = [
   {
+    path: '/accept-invitation',
+    name: 'accept-invitation',
+    component: () => import('@/views/accept-invitation/index.vue'),
+    meta: { title: 'Accept Invitation', isHide: true }
+  },
+  {
     path: ROUTER_LOGIN,
     name: 'login',
     component: () => import('@/views/login/index.vue'),

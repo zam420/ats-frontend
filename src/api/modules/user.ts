@@ -20,14 +20,38 @@ export const getInnerUserList = () => {
   return http.get<User.EmailUser[]>('/api/user/listInnerUser')
 }
 
-// Change user status
-export const changeUserStatus = (data: User.UserInactive) => {
-  return http.post<boolean>('/api/user/changeUserStatus', data)
+export const lockUser = (data: { id: string; reason?: string }) => http.post<boolean>('/api/user/lock', data)
+export const unlockUser = (id: string) => http.post<boolean>('/api/user/unlock', { id })
+
+export interface UpdateUserManagementRequest {
+  id: string
+  first_name: string
+  last_name: string
+  role: string
 }
 
-export const createUserManagement = (data: User.UserInfo) => {
-  return http.post<boolean>('/api/user/saveUser', data)
+export const updateUserManagement = (data: UpdateUserManagementRequest) => {
+  return http.post<{ id: string }>('/api/user/update', data)
 }
+
+export interface UserManagementTenant {
+  id: string
+  name: string
+}
+
+export const getUserManagementTenants = () => http.get<UserManagementTenant[]>('/api/tenant/list')
+
+export interface InviteUserRequest {
+  first_name: string
+  last_name: string
+  email: string
+  role: string
+  tenant_id?: string
+}
+
+export const inviteUser = (data: InviteUserRequest) => http.post<boolean>('/api/auth/invite', data)
+export const resendInvitation = (id: string) =>
+  http.post<boolean>(`/api/auth/invite/${encodeURIComponent(id)}/resend`, {})
 
 // 获取用户配置的筛选
 export const getUserSettings = (type: number) => {
