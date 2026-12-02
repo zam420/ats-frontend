@@ -5,6 +5,7 @@ export interface Tenant {
   id: string
   name: string
   description: string | null
+  job_board_path: string | null
   owner_id: string
   has_logo: boolean
   has_header_logo: boolean
@@ -15,6 +16,7 @@ export interface TenantRequest {
   id?: string
   name: string
   description: string
+  job_board_path: string
 }
 
 export const getTenants = (params: Record<string, unknown>) =>

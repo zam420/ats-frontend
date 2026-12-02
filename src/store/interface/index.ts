@@ -3,7 +3,7 @@ import CV from '@/api/interface/cv'
 
 export type AssemblySizeType = 'large' | 'default' | 'small'
 
-export type LanguageType = 'zh_CN' | 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES'
+export type LanguageType = 'zh_CN' | 'en_US' | 'fr_FR' | 'de_DE' | 'es_ES' | 'pt_PT' 
 
 /* GlobalStore */
 export interface GlobalState {

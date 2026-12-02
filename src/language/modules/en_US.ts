@@ -136,6 +136,8 @@ export default {
     saveError: 'Could not save the tenant.',
     organizationName: 'Organization Name',
     description: 'Description',
+    jobBoardPath: 'Job board URL path',
+    invalidJobBoardPath: 'Use up to 50 lowercase letters, digits or hyphens.',
     logo: 'Logo',
     logoHint: 'JPG, PNG or SVG, up to 1 MB and 200 x 200 pixels.',
     invalidLogo: 'Choose a valid JPG, PNG or SVG logo up to 1 MB and 200 x 200 pixels.',

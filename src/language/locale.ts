@@ -1,6 +1,6 @@
 import type { LanguageType } from '@/store/interface'
 
-export type AppLocale = 'en-US' | 'zh-CN' | 'fr-FR' | 'de-DE' | 'es-ES'
+export type AppLocale = 'en-US' | 'zh-CN' | 'fr-FR' | 'de-DE' | 'es-ES' | 'pt-PT'
 
 const readSelectedLocale = (): AppLocale => {
   const locale = localStorage.getItem('locale')
@@ -12,6 +12,8 @@ const readSelectedLocale = (): AppLocale => {
       return 'fr-FR'
     case 'de-DE':
       return 'de-DE'
+    case 'pt-PT':
+      return 'pt-PT'
     case 'es-ES':
       return 'es-ES'
     default:
@@ -35,6 +37,8 @@ export const getLanguage = (locale: AppLocale): LanguageType => {
       return 'de_DE'
     case 'es-ES':
       return 'es_ES'
+    case 'pt-PT':
+      return 'pt_PT'
     default:
       return 'en_US'
   }

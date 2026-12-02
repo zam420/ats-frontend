@@ -17,6 +17,15 @@
           <el-form-item :label="$t('tenantManagement.description')">
             <el-input v-model="form.description" type="textarea" maxlength="300" rows="8" show-word-limit />
           </el-form-item>
+          <el-form-item :label="$t('tenantManagement.jobBoardPath')" prop="job_board_path"
+            :rules="[
+              { required: true, message: $t('form.required'), trigger: 'blur' },
+              { pattern: /^[a-z0-9-]{1,50}$/, message: $t('tenantManagement.invalidJobBoardPath'), trigger: 'blur' }
+            ]">
+            <el-input v-model="form.job_board_path" maxlength="50">
+              <template #prepend>{{ jobBoardHost }}</template>
+            </el-input>
+          </el-form-item>
         </el-form>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.logosAndBanner')" name="images">
@@ -58,7 +67,8 @@ const activeTab = ref('profile')
 const ready = ref(!isEdit)
 const formRef = ref<FormInstance>()
 const saving = ref(false)
-const form = reactive<TenantRequest>({ name: '', description: '' })
+const form = reactive<TenantRequest>({ name: '', description: '', job_board_path: '' })
+const jobBoardHost = `${window.location.host}/`
 type ImageKey = 'headerLogo' | 'logo' | 'banner'
 const imageFields: { key: ImageKey; label: string; description: string; hint: string; endpoint: 'logo' | 'header-logo' | 'banner'; minWidth: number; maxWidth: number; minHeight: number; maxHeight: number; maxBytes: number; square: boolean }[] = [
   { key: 'headerLogo', label: 'tenantManagement.headerLogo', description: 'tenantManagement.headerLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'header-logo', minWidth: 60, maxWidth: 140, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
@@ -79,7 +89,7 @@ onMounted(async () => {
     const res = await getTenant(id)
     if (!res?.success || !res.result) throw new Error('Invalid tenant response')
     if (disposed) return
-    Object.assign(form, { id: res.result.id, name: res.result.name, description: res.result.description ?? '' })
+    Object.assign(form, { id: res.result.id, name: res.result.name, description: res.result.description ?? '', job_board_path: res.result.job_board_path ?? '' })
     ready.value = true
     const present: Record<ImageKey, boolean> = {
       logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner

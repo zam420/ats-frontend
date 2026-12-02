@@ -136,6 +136,8 @@ export default {
     saveError: 'Der Mandant konnte nicht gespeichert werden.',
     organizationName: 'Name der Organisation',
     description: 'Beschreibung',
+    jobBoardPath: 'URL-Pfad der Stellenbörse',
+    invalidJobBoardPath: 'Verwenden Sie höchstens 50 Kleinbuchstaben, Ziffern oder Bindestriche.',
     logo: 'Logo',
     logoHint: 'JPG, PNG oder SVG, bis zu 1 MB und 200 x 200 Pixel.',
     invalidLogo: 'Wählen Sie ein gültiges JPG-, PNG- oder SVG-Logo mit maximal 1 MB und 200 x 200 Pixeln.',

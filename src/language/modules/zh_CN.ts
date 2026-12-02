@@ -136,6 +136,8 @@ auth: {
     saveError: '无法保存租户。',
     organizationName: '组织名称',
     description: '描述',
+    jobBoardPath: '招聘网站 URL 路径',
+    invalidJobBoardPath: '最多使用 50 个小写字母、数字或连字符。',
     logo: '徽标',
     logoHint: 'JPG、PNG 或 SVG 格式，最大 1 MB，尺寸为 200 x 200 像素。',
     invalidLogo: '请选择有效的 JPG、PNG 或 SVG 格式徽标，大小不超过 1 MB，尺寸为 200 x 200 像素。',

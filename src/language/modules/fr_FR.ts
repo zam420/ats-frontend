@@ -136,6 +136,8 @@ export default {
     saveError: 'Impossible d’enregistrer l’organisation.',
     organizationName: 'Nom de l’organisation',
     description: 'Description',
+    jobBoardPath: 'Chemin URL du site d’offres d’emploi',
+    invalidJobBoardPath: 'Utilisez au maximum 50 lettres minuscules, chiffres ou traits d’union.',
     logo: 'Logo',
     logoHint: 'JPG, PNG ou SVG, jusqu’à 1 Mo et 200 x 200 pixels.',
     invalidLogo: 'Choisissez un logo JPG, PNG ou SVG valide jusqu’à 1 Mo et 200 x 200 pixels.',

@@ -6,6 +6,7 @@ import en from './modules/en_US'
 import de from './modules/de_DE'
 import fr from './modules/fr_FR'
 import es from './modules/es_ES'
+import pt from './modules/pt_PT'
 
 const i18n = createI18n({
   legacy: false,
@@ -17,6 +18,7 @@ const i18n = createI18n({
     de_DE: de,
     fr_FR: fr,
     es_ES: es,
+    pt_PT: pt,
   }
 })
 export default i18n

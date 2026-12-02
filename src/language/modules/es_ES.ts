@@ -136,6 +136,8 @@ export default {
     saveError: 'No se pudo guardar la organización.',
     organizationName: 'Nombre de la organización',
     description: 'Descripción',
+    jobBoardPath: 'Ruta URL del portal de empleo',
+    invalidJobBoardPath: 'Usa hasta 50 letras minúsculas, números o guiones.',
     logo: 'Logotipo',
     logoHint: 'JPG, PNG o SVG, hasta 1 MB y 200 x 200 píxeles.',
     invalidLogo: 'Elige un logotipo JPG, PNG o SVG válido de hasta 1 MB y 200 x 200 píxeles.',
