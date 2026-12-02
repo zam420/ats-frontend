@@ -36,7 +36,10 @@ const locale = ref(getSelectedLocale())
 
 const languageList: { label: string; value: AppLocale }[] = [
   { label: 'United States - English', value: 'en-US' },
-  { label: '简体中文(中国大陆)', value: 'zh-CN' }
+  { label: '简体中文(中国大陆)', value: 'zh-CN' },
+  { label: 'Français (France)', value: 'fr-FR' },
+  { label: 'Deutsch (Deutschland)', value: 'de-DE' },
+  { label: 'Español (España)', value: 'es-ES' }
 ]
 const currentLabel = computed(() => languageList.find(item => item.value === locale.value)?.label)
 

@@ -1,15 +1,22 @@
 import { createI18n } from 'vue-i18n'
-import zh from './modules/zh'
-import en from './modules/en'
 import { getLanguage, getSelectedLocale } from './locale'
+
+import zh from './modules/zh_CN'
+import en from './modules/en_US'
+import de from './modules/de_DE'
+import fr from './modules/fr_FR'
+import es from './modules/es_ES'
 
 const i18n = createI18n({
   legacy: false,
   locale: getLanguage(getSelectedLocale()),
   globalInjection: true,
   messages: {
-    zh,
-    en
+    zh_CN: zh,
+    en_US: en,
+    de_DE: de,
+    fr_FR: fr,
+    es_ES: es,
   }
 })
 export default i18n

@@ -7,6 +7,8 @@ export interface Tenant {
   description: string | null
   owner_id: string
   has_logo: boolean
+  has_header_logo: boolean
+  has_banner: boolean
 }
 
 export interface TenantRequest {
@@ -27,13 +29,15 @@ export const getCurrentTenant = () =>
 export const getCurrentTenantLogo = () =>
   http.getFile<never>('/api/tenant/current/logo', undefined, { noLoading: true })
 
-export const getTenantLogo = (id: string) =>
-  http.getFile<never>(`/api/tenant/${encodeURIComponent(id)}/logo`, undefined, { noLoading: true })
+export const getTenantImage = (id: string, type: 'logo' | 'header-logo' | 'banner') =>
+  http.getFile<never>(`/api/tenant/${encodeURIComponent(id)}/${type}`, undefined, { noLoading: true })
 
-export const saveTenant = (data: TenantRequest, logo: File | null) => {
+export const saveTenant = (data: TenantRequest, images: { logo: File | null; headerLogo: File | null; banner: File | null }) => {
   const form = new FormData()
   form.append('tenant', new Blob([JSON.stringify(data)], { type: 'application/json' }))
-  if (logo) form.append('logo', logo)
+  for (const [key, file] of Object.entries(images)) {
+    if (file) form.append(key, file)
+  }
   return http.post<{ id: string }>(`/api/tenant/${data.id ? 'update' : 'create'}`, form)
 }
 

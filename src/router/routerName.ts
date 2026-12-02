@@ -46,7 +46,9 @@ export const ROUTER_SETTINGS = 'settings'
 
 //Settings -> User Management
 export const ROUTER_SETTINGS_USER_MANAGEMENT = 'settings/users'
-export const ROUTER_SETTINGS_TENANT_MANAGEMENT = 'settings/tenantManagement'
+export const ROUTER_SETTINGS_TENANT_MANAGEMENT = 'settings/tenants'
+export const ROUTER_SETTINGS_TENANT_CREATE = 'settings/tenants/create'
+export const ROUTER_SETTINGS_TENANT_EDIT = 'settings/tenants/edit'
 
 //Settings -> Evaluation Plan
 export const ROUTER_SETTINGS_EVALUATION_PLAN = 'settings/evaluationplans'
