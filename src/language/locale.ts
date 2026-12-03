@@ -21,9 +21,14 @@ const readSelectedLocale = (): AppLocale => {
   }
 }
 
-const selectedLocale = readSelectedLocale()
+let selectedLocale = readSelectedLocale()
 
 export const getSelectedLocale = (): AppLocale => selectedLocale
+
+export const setSelectedLocale = (locale: AppLocale) => {
+  localStorage.setItem('locale', locale)
+  selectedLocale = locale
+}
 
 export const getLanguage = (locale: AppLocale): LanguageType => {
   switch (locale) {

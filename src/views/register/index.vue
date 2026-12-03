@@ -29,22 +29,24 @@
       <button type="submit" class="rp-btn" :disabled="loading">{{ $t('auth.register') }}</button>
       <div class="rp-center">
         {{ $t('auth.haveAccount') }}
-        <router-link class="rp-link" to="/login">{{ $t('auth.login') }}</router-link>
+        <router-link class="rp-link" :to="authLocation(route, 'login')">{{ $t('auth.login') }}</router-link>
       </div>
     </form>
   </AuthShell>
 </template>
 
 <script setup lang="ts" name="register">
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { registerApi } from '@/api/modules/auth'
 import { useGlobalStore } from '@/store/modules/global'
 import AuthShell from '@/views/auth-shell/index.vue'
+import { authLocation } from '@/router/authRoutes'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const globalStore = useGlobalStore()
 
 const loading = ref(false)
@@ -83,7 +85,7 @@ const submit = async () => {
       password: form.password
     })
     await globalStore.login(res)
-    router.replace('/')
+    router.replace(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.registerFailed'))
   } finally {

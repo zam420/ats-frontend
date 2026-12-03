@@ -54,7 +54,7 @@
             </span>
             {{ $t('auth.rememberMe') }}
           </label>
-          <router-link class="rp-link" :to="`/${ROUTER_FORGOT_PASSWORD}`">
+          <router-link class="rp-link" :to="authLocation(route, 'forgot-password')">
             {{ $t('auth.forgotPasswordLink') }}
           </router-link>
         </div>
@@ -67,7 +67,7 @@
 
         <div class="rp-login__signup">
           {{ $t('auth.noAccount') }}
-          <router-link class="rp-link" :to="`/${ROUTER_REGISTER}`">{{ $t('auth.signUpNow') }}</router-link>
+          <router-link class="rp-link" :to="authLocation(route, 'register')">{{ $t('auth.signUpNow') }}</router-link>
         </div>
       </form>
   </AuthShell>
@@ -79,7 +79,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { loginApi } from '@/api/modules/auth'
 import { useGlobalStore } from '@/store/modules/global'
-import { ROUTER_FORGOT_PASSWORD, ROUTER_REGISTER } from '@/router/routerName'
+import { authLocation } from '@/router/authRoutes'
 import AuthShell from '@/views/auth-shell/index.vue'
 
 const REMEMBER_KEY = 'rememberedEmail'

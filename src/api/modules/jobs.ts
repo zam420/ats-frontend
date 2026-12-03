@@ -1,5 +1,6 @@
 import http from '@/api'
-import type { ResPage } from '@/api/interface'
+import axios from 'axios'
+import type { ResPage, ResultData } from '@/api/interface'
 import type JobPosition from '@/api/interface/jobPosition'
 import type { ScreeningQuestion } from '@/api/interface/screeningQuestionsForm'
 
@@ -56,8 +57,15 @@ export const resolveJobLogoUrl = (url: string) =>
   new URL(url, new URL(import.meta.env.VITE_API_URL || '/', window.location.origin)).href
 
 const publicBoardUrl = (path: string) => `/api/public/job-boards/${encodeURIComponent(path)}`
-export interface PublicJobBoard { name: string; header_logo_url: string | null; banner_url: string | null; favicon_url: string | null; subscription_tier: 'CORE' | 'PLUS' | 'PRO' }
+export interface PublicJobBoard { name: string; header_logo_url: string | null; banner_url: string | null; favicon_url: string | null; subscription_tier: 'CORE' | 'PLUS' | 'PRO'; menubar_logo_url: string | null; login_sidebar_url: string | null }
 export const getPublicBoard = (path: string) => http.get<PublicJobBoard>(publicBoardUrl(path))
+export const getPublicBoardForAuth = async (path: string) => {
+  const response = await axios.get<ResultData<PublicJobBoard>>(publicBoardUrl(path), {
+    baseURL: import.meta.env.VITE_API_URL as string,
+    timeout: 10000
+  })
+  return response.data
+}
 export const getPublicBoardFilters = (path: string) => http.get<JobPosition.JobSearchFields>(`${publicBoardUrl(path)}/filters`)
 export const getPublicBoardJobs = (path: string, params: object) =>
   http.get<ResPage<CandidateJobSummary>>(`${publicBoardUrl(path)}/jobs`, params, { preserveHtml: true })

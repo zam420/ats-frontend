@@ -24,13 +24,18 @@
 </template>
 <script setup lang="ts" name="Language">
 import { useLocale } from '@/hooks/useLocale'
-import { getSelectedLocale, isCreateOrEditRoute, type AppLocale } from '@/language/locale'
+import { getLanguage, getSelectedLocale, isCreateOrEditRoute, setSelectedLocale, type AppLocale } from '@/language/locale'
 import { OPEN_DIALOG } from '@/config'
 import mittBus from '@/utils/mittBus'
 import { ElDropdownItem, ElDropdownMenu } from 'element-plus'
+import { useGlobalStore } from '@/store/modules/global'
 
-withDefaults(defineProps<{ collapsed?: boolean }>(), { collapsed: false })
-const { $t } = useLocale()
+const props = withDefaults(defineProps<{ collapsed?: boolean; reloadOnChange?: boolean }>(), {
+  collapsed: false,
+  reloadOnChange: true
+})
+const { $t, changeLanguage } = useLocale()
+const globalStore = useGlobalStore()
 const route = useRoute()
 const locale = ref(getSelectedLocale())
 
@@ -46,8 +51,16 @@ const currentLabel = computed(() => languageList.find(item => item.value === loc
 
 const applyLocale = (value: AppLocale) => {
   try {
-    localStorage.setItem('locale', value)
-    window.location.reload()
+    setSelectedLocale(value)
+    if (props.reloadOnChange) {
+      window.location.reload()
+    } else {
+      locale.value = value
+      const language = getLanguage(value)
+      globalStore.updateLanguage(language)
+      changeLanguage(language)
+      document.documentElement.lang = value
+    }
   } catch (error) {
     console.error('Failed to change language', error)
     ElMessage.error($t('header.languageChangeError'))

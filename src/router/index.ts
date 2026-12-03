@@ -7,6 +7,7 @@ import { ROUTER_404, ROUTER_ACTIVATE, ROUTER_CANDIDATE_DETAIL, ROUTER_LOGIN, ROU
 import { useMenuStore } from '@/store/modules/menu'
 import { isHasPermission } from '@/utils'
 import { UserPermissionEnum } from '@/enums/userPermission'
+import { authLocation } from './authRoutes'
 
 // * 导入所有router
 const metaRouters = import.meta.glob('./modules/*.ts', { eager: true })
@@ -62,12 +63,12 @@ const canAccessRoute = (to: RouteLocationNormalized, permission: string) =>
   isHasPermission(permission) || (to.name === ROUTER_CANDIDATE_DETAIL && isHasPermission(UserPermissionEnum.ITVS))
 
 // Goes to the login page, remembering the current page so login can bring the user back to it
-export const redirectToLogin = () => {
+export const redirectToLogin = (loginPath = ROUTER_LOGIN) => {
   const current = router.currentRoute.value
-  if (current.path === ROUTER_LOGIN) return
+  if (current.path === loginPath) return
   const target = current.fullPath
   router.replace({
-    path: ROUTER_LOGIN,
+    path: loginPath,
     query: target && target !== '/' ? { redirect: target } : undefined
   })
 }
@@ -94,11 +95,16 @@ router.beforeEach(async (to, from, next) => {
   // 2.动态设置标题
   const title = import.meta.env.VITE_GLOB_APP_TITLE
   document.title = to.meta.title ? `${to.meta.title} - ${title}` : title
+  const isActivation = to.path === `/${ROUTER_ACTIVATE}` || to.name === 'tenant-activate'
+  if (isActivation) {
+    if (!globalStore.accessToken) return redirect(authLocation(to, 'login'))
+    return globalStore.activationRequired ? next() : redirect('/')
+  }
   // 4.判断访问页面是否在路由白名单地址(静态路由)中，如果存在直接放行
   if (to.meta.public || ROUTER_WHITE_LIST.includes(to.path)) {
     // Already signed in: skip the login/register pages
-    if ((to.path === ROUTER_LOGIN || to.path === `/${ROUTER_REGISTER}`) && globalStore.accessToken) {
-      return redirect(globalStore.activationRequired ? `/${ROUTER_ACTIVATE}` : '/')
+    if ((to.path === ROUTER_LOGIN || to.name === 'tenant-login' || to.path === `/${ROUTER_REGISTER}` || to.name === 'tenant-register') && globalStore.accessToken) {
+      return redirect(globalStore.activationRequired ? authLocation(to, 'activate') : '/')
     }
     return next()
   }
@@ -111,12 +117,8 @@ router.beforeEach(async (to, from, next) => {
     })
   }
   // Unactivated accounts can only see the activation page
-  const activatePath = `/${ROUTER_ACTIVATE}`
   if (globalStore.activationRequired) {
-    return to.path === activatePath ? next() : redirect(activatePath)
-  }
-  if (to.path === activatePath) {
-    return redirect('/')
+    return redirect(authLocation(from, 'activate'))
   }
   if (menuStore.menuList.length === 0) {
     try {

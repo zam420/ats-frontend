@@ -39,14 +39,17 @@ import { useGlobalStore } from '@/store/modules/global'
 import { useLocale } from '@/hooks/useLocale'
 import { ROUTER_APPLICATIONS, ROUTER_APPLICATIONS_DETAIL } from '@/router/routerName'
 
-defineProps<{ boardPath?: string; logoUrl?: string; name?: string }>()
+const props = defineProps<{ boardPath?: string; logoUrl?: string; name?: string }>()
 const store = useGlobalStore()
 const router = useRouter()
 const route = useRoute()
 const { $t } = useLocale()
 const isApplications = computed(() => route.name === ROUTER_APPLICATIONS || route.name === ROUTER_APPLICATIONS_DETAIL)
 const signedIn = computed(() => !!store.accessToken && !store.activationRequired)
-const navigate = (path: string) => router.push(signedIn.value ? path : { path: '/login', query: { redirect: path } })
+const navigate = (path: string) => router.push(signedIn.value ? path : {
+  path: props.boardPath ? `/${encodeURIComponent(props.boardPath)}/login` : '/login',
+  query: { redirect: path }
+})
 const navigateJobs = () => {
   if (signedIn.value) void navigate('/jobs')
 }

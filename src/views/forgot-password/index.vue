@@ -45,21 +45,23 @@
     </form>
 
     <div class="rp-center">
-      <router-link class="rp-link" to="/login">{{ $t('auth.backToLogin') }}</router-link>
+      <router-link class="rp-link" :to="authLocation(route, 'login')">{{ $t('auth.backToLogin') }}</router-link>
     </div>
   </AuthShell>
 </template>
 
 <script setup lang="ts" name="forgotPassword">
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { forgotPasswordApi, resetPasswordApi } from '@/api/modules/auth'
 import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import AuthShell from '@/views/auth-shell/index.vue'
+import { authLocation } from '@/router/authRoutes'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 
 const loading = ref(false)
 const step = ref(1)
@@ -119,7 +121,7 @@ const reset = async () => {
       newPassword: form.newPassword
     })
     ElMessage.success(t('auth.resetPasswordSuccess'))
-    router.replace('/login')
+    router.replace(authLocation(route, 'login'))
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.resetPasswordFailed'))
   } finally {

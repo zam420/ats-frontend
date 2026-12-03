@@ -8,7 +8,7 @@
     </div>
     <div v-else-if="state === 'accepted'">
       <p class="rp-hint" role="status">{{ $t('auth.invitationAccepted') }}</p>
-      <div class="rp-center"><router-link class="rp-link" to="/login">{{ $t('auth.backToLogin') }}</router-link></div>
+      <div class="rp-center"><router-link class="rp-link" :to="authLocation(route, 'login')">{{ $t('auth.backToLogin') }}</router-link></div>
     </div>
     <form v-else @submit.prevent="submit">
       <label class="rp-field">
@@ -31,13 +31,16 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import axios from 'axios'
 import { acceptInvitationApi, validateInvitationApi } from '@/api/modules/auth'
 import { useGlobalStore } from '@/store/modules/global'
 import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import AuthShell from '@/views/auth-shell/index.vue'
+import { authLocation } from '@/router/authRoutes'
 
 const { t } = useI18n()
+const route = useRoute()
 const store = useGlobalStore()
 const state = ref<'loading' | 'invalid' | 'unavailable' | 'ready' | 'accepted'>('loading')
 const email = ref('')

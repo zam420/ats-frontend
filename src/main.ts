@@ -31,8 +31,8 @@ Object.keys(Icons).forEach(key => {
 app.use(ElementPlus).use(pinia).use(I18n).use(router).mount('#app')
 
 // Another tab ended the session: drop the credentials here too and go to the login page
-onLogoutBroadcast(() => {
+onLogoutBroadcast(loginPath => {
   useGlobalStore().clearUserInfo()
   useMenuStore().setMenuList([])
-  redirectToLogin()
+  redirectToLogin(loginPath)
 })

@@ -6,6 +6,36 @@ import { useGlobalStore } from '@/store/modules/global'
  */
 export const staticRouter: RouteRecordRaw[] = [
   {
+    path: '/:boardPath/login',
+    name: 'tenant-login',
+    component: () => import('@/views/login/index.vue'),
+    meta: { title: 'Login', public: true, tenantAuth: true, isHide: true }
+  },
+  {
+    path: '/:boardPath/register',
+    name: 'tenant-register',
+    component: () => import('@/views/register/index.vue'),
+    meta: { title: 'Register', public: true, tenantAuth: true, isHide: true }
+  },
+  {
+    path: '/:boardPath/forgot-password',
+    name: 'tenant-forgot-password',
+    component: () => import('@/views/forgot-password/index.vue'),
+    meta: { title: 'Forgot Password', public: true, tenantAuth: true, isHide: true }
+  },
+  {
+    path: '/:boardPath/activate',
+    name: 'tenant-activate',
+    component: () => import('@/views/activate/index.vue'),
+    meta: { title: 'Activate Account', public: true, tenantAuth: true, isHide: true }
+  },
+  {
+    path: '/:boardPath/accept-invitation',
+    name: 'tenant-accept-invitation',
+    component: () => import('@/views/accept-invitation/index.vue'),
+    meta: { title: 'Accept Invitation', public: true, tenantAuth: true, isHide: true }
+  },
+  {
     path: '/:boardPath/jobs',
     name: 'public-job-board',
     component: () => import('@/views/publicJobBoard/index.vue'),

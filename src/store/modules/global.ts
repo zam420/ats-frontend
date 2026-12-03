@@ -2,12 +2,14 @@ import { defineStore } from 'pinia'
 import { AssemblySizeType, GlobalState, LanguageType } from '@/store/interface'
 import piniaPersistConfig from '@/config/piniaPersist'
 import { getUserInfoApi } from '@/api/modules/user'
-import { logoutApi, refreshApi } from '@/api/modules/auth'
+import { getTenantLoginPath, logoutApi, refreshApi } from '@/api/modules/auth'
 import router, { routerArray } from '@/router'
-import { ROUTER_LOGIN } from '@/router/routerName'
+import { authPath } from '@/router/authRoutes'
 import { useMenuStore } from './menu'
 import { getShowMenuList } from '@/utils'
 import { broadcastLogout } from '@/utils/authChannel'
+import { ElMessage } from 'element-plus'
+import i18n from '@/language'
 
 export const useGlobalStore = defineStore({
   id: 'globalStore',
@@ -99,15 +101,25 @@ export const useGlobalStore = defineStore({
     },
     // logout
     async logOut() {
+      let boardPath: string | null = null
+      if (this.accessToken) {
+        try {
+          boardPath = await getTenantLoginPath(this.accessToken)
+        } catch (e) {
+          console.error('Failed to resolve tenant login page on logout', e)
+          ElMessage.warning(i18n.global.t('auth.logoutTenantUnavailable'))
+        }
+      }
+      const loginPath = authPath(boardPath, 'login')
       try {
         await logoutApi()
       } catch (e) {
         console.log(e)
       }
       this.clearUserInfo()
-      broadcastLogout()
+      broadcastLogout(loginPath)
       useMenuStore().setMenuList([])
-      router.replace(ROUTER_LOGIN)
+      router.replace(loginPath)
     },
     // Get user information
     getUserInfo() {

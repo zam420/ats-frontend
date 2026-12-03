@@ -17,9 +17,8 @@
           <el-form-item :label="$t('tenantManagement.description')">
             <el-input v-model="form.description" type="textarea" maxlength="300" rows="8" show-word-limit />
           </el-form-item>
-          <el-form-item :label="$t('tenantManagement.subscriptionTier')">
-            <span v-if="isBrand">{{ tierLabel(form.subscription_tier) }}</span>
-            <el-select v-else v-model="form.subscription_tier" class="subscription-tier">
+          <el-form-item :label="isBrand ? `${$t('tenantManagement.subscriptionTier')}: ${tierLabel(form.subscription_tier)}` : $t('tenantManagement.subscriptionTier')">
+            <el-select v-if="!isBrand" v-model="form.subscription_tier" class="subscription-tier">
               <el-option v-for="tier in tiers" :key="tier" :label="tierLabel(tier)" :value="tier" />
             </el-select>
           </el-form-item>
@@ -173,7 +172,7 @@ const imageFields: { key: ImageKey; label: string; description: string; hint: st
   { key: 'banner', label: 'tenantManagement.banner', description: 'tenantManagement.bannerDescription', hint: 'tenantManagement.bannerHint', endpoint: 'banner', minWidth: 1400, maxWidth: 1500, minHeight: 300, maxHeight: 500, maxBytes: 1536 * 1024, square: false },
   { key: 'favicon', label: 'tenantManagement.favicon', description: 'tenantManagement.faviconDescription', hint: 'tenantManagement.faviconHint', endpoint: 'favicon', minWidth: 1, maxWidth: 100, minHeight: 1, maxHeight: 100, maxBytes: 256 * 1024, square: true },
   { key: 'menubarLogo', label: 'tenantManagement.menubarLogo', description: 'tenantManagement.menubarLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'menubar-logo', minWidth: 60, maxWidth: 150, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
-  { key: 'loginSidebar', label: 'tenantManagement.loginSidebar', description: 'tenantManagement.loginSidebarDescription', hint: 'tenantManagement.loginSidebarHint', endpoint: 'login-sidebar', minWidth: 740, maxWidth: 760, minHeight: 800, maxHeight: 850, maxBytes: 2 * 1024 * 1024, square: false }
+  { key: 'loginSidebar', label: 'tenantManagement.loginSidebar', description: 'tenantManagement.loginSidebarDescription', hint: 'tenantManagement.loginSidebarHint', endpoint: 'login-sidebar', minWidth: 700, maxWidth: 800, minHeight: 800, maxHeight: 900, maxBytes: 2 * 1024 * 1024, square: false }
 ]
 interface ImageState { file: File | null; originalUrl: string; newUrl: string; version: number; validating: boolean; removed: boolean; hasOriginal: boolean }
 const newImageState = (): ImageState => ({ file: null, originalUrl: '', newUrl: '', version: 0, validating: false, removed: false, hasOriginal: false })
