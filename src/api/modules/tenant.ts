@@ -1,6 +1,14 @@
 import http from '@/api'
 import type { ResPage } from '@/api/interface'
 
+export type SubscriptionTier = 'CORE' | 'PLUS' | 'PRO'
+export interface SidebarBranding {
+  subscription_tier: SubscriptionTier
+  header_logo_url: string | null
+  favicon_url: string | null
+}
+type TenantImage = 'logo' | 'header-logo' | 'banner' | 'favicon' | 'menubar-logo' | 'login-sidebar'
+
 export interface Tenant {
   id: string
   name: string
@@ -10,6 +18,11 @@ export interface Tenant {
   has_logo: boolean
   has_header_logo: boolean
   has_banner: boolean
+  subscription_tier: SubscriptionTier
+  has_favicon: boolean
+  has_menubar_logo: boolean
+  customize_sidebar: boolean
+  has_login_sidebar: boolean
   smtp_settings: Omit<TenantSmtpSettings, 'password'> & { has_password: boolean } | null
 }
 
@@ -26,6 +39,11 @@ export interface TenantRequest {
   name: string
   description: string
   job_board_path: string | null
+  subscription_tier?: SubscriptionTier
+  remove_favicon?: boolean
+  remove_menubar_logo?: boolean
+  remove_login_sidebar?: boolean
+  customize_sidebar?: boolean
   smtp_settings?: TenantSmtpSettings
 }
 
@@ -38,19 +56,22 @@ export const getTenant = (id: string) =>
 export const getCurrentBrand = () =>
   http.get<Tenant>('/api/brand')
 
+export const getCurrentSidebarBranding = () =>
+  http.get<SidebarBranding>('/api/tenant/current/sidebar-branding', undefined, { noLoading: true })
+
 export const getCurrentTenant = () =>
   http.get<Tenant>('/api/brand')
 
 export const getCurrentTenantLogo = () =>
   http.getFile<never>('/api/tenant/current/logo', undefined, { noLoading: true })
 
-export const getTenantImage = (id: string, type: 'logo' | 'header-logo' | 'banner') =>
+export const getTenantImage = (id: string, type: TenantImage) =>
   http.getFile<never>(`/api/tenant/${encodeURIComponent(id)}/${type}`, undefined, { noLoading: true })
 
-export const getCurrentBrandImage = (type: 'logo' | 'header-logo' | 'banner') =>
+export const getCurrentBrandImage = (type: TenantImage) =>
   http.getFile<never>(`/api/brand/image/${type}`, undefined, { noLoading: true })
 
-export const saveTenant = (data: TenantRequest, images: { logo: File | null; headerLogo: File | null; banner: File | null }, currentBrand = false) => {
+export const saveTenant = (data: TenantRequest, images: { logo: File | null; headerLogo: File | null; banner: File | null; favicon: File | null; menubarLogo: File | null; loginSidebar: File | null }, currentBrand = false) => {
   const form = new FormData()
   form.append('tenant', new Blob([JSON.stringify(data)], { type: 'application/json' }))
   for (const [key, file] of Object.entries(images)) {

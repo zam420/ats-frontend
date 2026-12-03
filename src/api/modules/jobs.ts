@@ -56,7 +56,7 @@ export const resolveJobLogoUrl = (url: string) =>
   new URL(url, new URL(import.meta.env.VITE_API_URL || '/', window.location.origin)).href
 
 const publicBoardUrl = (path: string) => `/api/public/job-boards/${encodeURIComponent(path)}`
-export interface PublicJobBoard { name: string; header_logo_url: string | null; banner_url: string | null }
+export interface PublicJobBoard { name: string; header_logo_url: string | null; banner_url: string | null; favicon_url: string | null; subscription_tier: 'CORE' | 'PLUS' | 'PRO' }
 export const getPublicBoard = (path: string) => http.get<PublicJobBoard>(publicBoardUrl(path))
 export const getPublicBoardFilters = (path: string) => http.get<JobPosition.JobSearchFields>(`${publicBoardUrl(path)}/filters`)
 export const getPublicBoardJobs = (path: string, params: object) =>

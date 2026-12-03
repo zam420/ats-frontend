@@ -17,6 +17,12 @@
           <el-form-item :label="$t('tenantManagement.description')">
             <el-input v-model="form.description" type="textarea" maxlength="300" rows="8" show-word-limit />
           </el-form-item>
+          <el-form-item :label="$t('tenantManagement.subscriptionTier')">
+            <span v-if="isBrand">{{ tierLabel(form.subscription_tier) }}</span>
+            <el-select v-else v-model="form.subscription_tier" class="subscription-tier">
+              <el-option v-for="tier in tiers" :key="tier" :label="tierLabel(tier)" :value="tier" />
+            </el-select>
+          </el-form-item>
         </el-form>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.logosAndBanner')" name="images">
@@ -43,12 +49,30 @@
               </el-input>
             </el-form-item>
           </el-form>
-          <TenantImageField v-for="image in imageFields.filter(item => item.key !== 'logo')" :key="image.key"
+          <TenantImageField v-for="image in imageFields.filter(item => item.key === 'headerLogo' || item.key === 'banner')" :key="image.key"
             :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
             :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
             :required="boardEnabled" :disabled="!boardEnabled || !ready || saving"
             :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
         </section>
+      </el-tab-pane>
+      <el-tab-pane v-if="form.subscription_tier !== 'CORE'" :label="$t('tenantManagement.advancedJobBoardSetup')" name="advanced">
+        <section class="board-section">
+          <div class="board-heading">
+            <el-checkbox v-model="customizeSidebar" :disabled="!ready || saving">{{ $t('tenantManagement.customizeSidebar') }}</el-checkbox>
+          </div>
+          <TenantImageField v-for="image in imageFields.filter(item => item.key === 'favicon' || item.key === 'menubarLogo')"
+            :key="image.key" :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
+            :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl || (image.key === 'menubarLogo' && autoMenubarFile ? images.headerLogo.newUrl || images.headerLogo.originalUrl : '')" :file="images[image.key].file"
+            :has-original="images[image.key].hasOriginal && !images[image.key].removed" clearable
+            :required="customizeSidebar" :disabled="!customizeSidebar || !ready || saving"
+            :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+        </section>
+        <TenantImageField v-for="image in imageFields.filter(item => item.key === 'loginSidebar')"
+          :key="image.key" :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
+          :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
+          :has-original="images[image.key].hasOriginal && !images[image.key].removed" clearable
+          :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.emailSetup')" name="email">
         <el-form ref="smtpFormRef" :model="smtp" :disabled="!ready || saving" label-position="top"
@@ -76,7 +100,7 @@
     <el-dialog v-model="previewVisible" :title="$t('tenantManagement.previewBoard')" width="min(1200px, 95vw)" align-center destroy-on-close>
       <p class="preview-note">{{ $t('tenantManagement.previewDraftNote') }}</p>
       <div class="preview-window" inert>
-        <CandidateLayout :board-path="form.job_board_path" :name="form.name" :logo-url="images.headerLogo.newUrl || images.headerLogo.originalUrl"
+        <CandidateLayout :board-path="form.job_board_path" :name="form.name" :hide-footer="form.subscription_tier !== 'CORE'" :logo-url="images.headerLogo.newUrl || images.headerLogo.originalUrl"
           :banner-url="images.banner.newUrl || images.banner.originalUrl">
           <template #search><JobHeaderSearch :model-value="previewSearch" :fields="previewFields" /></template>
           <main class="preview-board-content">
@@ -94,7 +118,7 @@
 
 <script setup lang="ts">
 import type { FormInstance, UploadFile } from 'element-plus'
-import { getTenant, getTenantImage, getCurrentBrand, getCurrentBrandImage, saveTenant, type TenantRequest, type TenantSmtpSettings } from '@/api/modules/tenant'
+import { getTenant, getTenantImage, getCurrentBrand, getCurrentBrandImage, saveTenant, type TenantRequest, type TenantSmtpSettings, type SubscriptionTier } from '@/api/modules/tenant'
 import { getPublicBoardFilters, getPublicBoardJobs, type CandidateJobSummary } from '@/api/modules/jobs'
 import type JobPosition from '@/api/interface/jobPosition'
 import CandidateLayout from '@/layout/CandidateLayout.vue'
@@ -104,6 +128,7 @@ import { emptyJobSearch } from '@/views/jobs/jobSearch'
 import TenantImageField from './TenantImageField.vue'
 import { ROUTER_SETTINGS_TENANT_MANAGEMENT } from '@/router/routerName'
 import { useLocale } from '@/hooks/useLocale'
+import mittBus from '@/utils/mittBus'
 
 const { $t } = useLocale()
 const route = useRoute()
@@ -118,8 +143,12 @@ const formRef = ref<FormInstance>()
 const boardFormRef = ref<FormInstance>()
 const smtpFormRef = ref<FormInstance>()
 const saving = ref(false)
-const form = reactive<TenantRequest & { job_board_path: string }>({ name: '', description: '', job_board_path: '' })
+const form = reactive<TenantRequest & { job_board_path: string; subscription_tier: SubscriptionTier }>({ name: '', description: '', job_board_path: '', subscription_tier: 'CORE' })
+const tiers: SubscriptionTier[] = ['CORE', 'PLUS', 'PRO']
+const tierLabel = (tier: SubscriptionTier) => tier === 'CORE' ? 'Core' : tier === 'PLUS' ? 'Plus' : 'Pro'
+watch(() => form.subscription_tier, tier => { if (tier === 'CORE' && activeTab.value === 'advanced') activeTab.value = 'profile' })
 const boardEnabled = ref(false)
+const customizeSidebar = ref(false)
 const savedBoardPath = ref('')
 const smtp = reactive<TenantSmtpSettings>({ host: '', port: null, username: '', security: 'STARTTLS', password: '' })
 const hasSmtpPassword = ref(false)
@@ -137,15 +166,21 @@ const previewFields = ref<JobPosition.JobSearchFields>()
 const previewJobs = ref<CandidateJobSummary[]>([])
 const jobBoardHost = `${window.location.host}/`
 const reservedPathPattern = /^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$/
-type ImageKey = 'headerLogo' | 'logo' | 'banner'
-const imageFields: { key: ImageKey; label: string; description: string; hint: string; endpoint: 'logo' | 'header-logo' | 'banner'; minWidth: number; maxWidth: number; minHeight: number; maxHeight: number; maxBytes: number; square: boolean }[] = [
+type ImageKey = 'headerLogo' | 'logo' | 'banner' | 'favicon' | 'menubarLogo' | 'loginSidebar'
+const imageFields: { key: ImageKey; label: string; description: string; hint: string; endpoint: 'logo' | 'header-logo' | 'banner' | 'favicon' | 'menubar-logo' | 'login-sidebar'; minWidth: number; maxWidth: number; minHeight: number; maxHeight: number; maxBytes: number; square: boolean }[] = [
   { key: 'headerLogo', label: 'tenantManagement.headerLogo', description: 'tenantManagement.headerLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'header-logo', minWidth: 60, maxWidth: 150, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
   { key: 'logo', label: 'tenantManagement.jobPostingLogo', description: 'tenantManagement.jobPostingLogoDescription', hint: 'tenantManagement.jobPostingLogoHint', endpoint: 'logo', minWidth: 64, maxWidth: 200, minHeight: 64, maxHeight: 200, maxBytes: 500 * 1024, square: true },
-  { key: 'banner', label: 'tenantManagement.banner', description: 'tenantManagement.bannerDescription', hint: 'tenantManagement.bannerHint', endpoint: 'banner', minWidth: 1400, maxWidth: 1500, minHeight: 300, maxHeight: 500, maxBytes: 1536 * 1024, square: false }
+  { key: 'banner', label: 'tenantManagement.banner', description: 'tenantManagement.bannerDescription', hint: 'tenantManagement.bannerHint', endpoint: 'banner', minWidth: 1400, maxWidth: 1500, minHeight: 300, maxHeight: 500, maxBytes: 1536 * 1024, square: false },
+  { key: 'favicon', label: 'tenantManagement.favicon', description: 'tenantManagement.faviconDescription', hint: 'tenantManagement.faviconHint', endpoint: 'favicon', minWidth: 1, maxWidth: 100, minHeight: 1, maxHeight: 100, maxBytes: 256 * 1024, square: true },
+  { key: 'menubarLogo', label: 'tenantManagement.menubarLogo', description: 'tenantManagement.menubarLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'menubar-logo', minWidth: 60, maxWidth: 150, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
+  { key: 'loginSidebar', label: 'tenantManagement.loginSidebar', description: 'tenantManagement.loginSidebarDescription', hint: 'tenantManagement.loginSidebarHint', endpoint: 'login-sidebar', minWidth: 740, maxWidth: 760, minHeight: 800, maxHeight: 850, maxBytes: 2 * 1024 * 1024, square: false }
 ]
-interface ImageState { file: File | null; originalUrl: string; newUrl: string; version: number; validating: boolean }
-const newImageState = (): ImageState => ({ file: null, originalUrl: '', newUrl: '', version: 0, validating: false })
-const images = reactive<Record<ImageKey, ImageState>>({ headerLogo: newImageState(), logo: newImageState(), banner: newImageState() })
+interface ImageState { file: File | null; originalUrl: string; newUrl: string; version: number; validating: boolean; removed: boolean; hasOriginal: boolean }
+const newImageState = (): ImageState => ({ file: null, originalUrl: '', newUrl: '', version: 0, validating: false, removed: false, hasOriginal: false })
+const images = reactive<Record<ImageKey, ImageState>>({ headerLogo: newImageState(), logo: newImageState(), banner: newImageState(), favicon: newImageState(), menubarLogo: newImageState(), loginSidebar: newImageState() })
+const originalHeaderFile = ref<File | null>(null)
+const autoMenubarFile = computed(() => customizeSidebar.value && boardEnabled.value && !images.menubarLogo.hasOriginal && !images.menubarLogo.file && !images.menubarLogo.removed
+  ? images.headerLogo.file || originalHeaderFile.value : null)
 const validatingImage = computed(() => imageFields.some(image => images[image.key].validating))
 const boardComplete = computed(() => boardEnabled.value && /^[a-z0-9-]{3,50}$/.test(form.job_board_path)
   && reservedPathPattern.test(form.job_board_path)
@@ -162,6 +197,7 @@ const loadTenant = async () => {
     const res = await (isBrand ? getCurrentBrand() : getTenant(id))
     if (!res?.success || !res.result) throw new Error('Invalid tenant response')
     if (disposed) return
+    originalHeaderFile.value = null
     for (const image of imageFields) {
       const state = images[image.key]
       state.version++
@@ -169,9 +205,10 @@ const loadTenant = async () => {
       if (state.originalUrl) URL.revokeObjectURL(state.originalUrl)
       Object.assign(state, newImageState(), { version: state.version })
     }
-    Object.assign(form, { id: res.result.id, name: res.result.name, description: res.result.description ?? '', job_board_path: res.result.job_board_path ?? '' })
+    Object.assign(form, { id: res.result.id, name: res.result.name, description: res.result.description ?? '', job_board_path: res.result.job_board_path ?? '', subscription_tier: res.result.subscription_tier })
     savedBoardPath.value = res.result.job_board_path ?? ''
     boardEnabled.value = !!savedBoardPath.value
+    customizeSidebar.value = res.result.customize_sidebar
     Object.assign(smtp, { host: '', port: null, username: '', security: 'STARTTLS', password: '' })
     hasSmtpPassword.value = false
     smtpConfigured.value = false
@@ -185,13 +222,21 @@ const loadTenant = async () => {
       smtpConfigured.value = true
     }
     const present: Record<ImageKey, boolean> = {
-      logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner
+      logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner,
+      favicon: res.result.has_favicon, menubarLogo: res.result.has_menubar_logo, loginSidebar: res.result.has_login_sidebar
     }
+    for (const image of imageFields) images[image.key].hasOriginal = present[image.key]
     await Promise.all(imageFields.filter(image => present[image.key]).map(async image => {
       try {
         const file = await (isBrand ? getCurrentBrandImage(image.endpoint) : getTenantImage(id, image.endpoint))
         if (!(file instanceof Blob) || !file.type.startsWith('image/')) throw new Error('Invalid logo response')
-        if (!disposed) images[image.key].originalUrl = URL.createObjectURL(file)
+        if (!disposed) {
+          images[image.key].originalUrl = URL.createObjectURL(file)
+          if (image.key === 'headerLogo') {
+            const extension = file.type === 'image/svg+xml' ? 'svg' : file.type === 'image/png' ? 'png' : 'jpg'
+            originalHeaderFile.value = new File([file], `header.${extension}`, { type: file.type })
+          }
+        }
       } catch (error) {
         if (!disposed) {
           console.error('Failed to load tenant image', image.key, error)
@@ -229,7 +274,7 @@ const svgDimensions = async (file: File, rules: typeof imageFields[number]): Pro
   let widthValue = Number(viewBox[2])
   let heightValue = Number(viewBox[3])
   if (Number.isFinite(widthValue) && Number.isFinite(heightValue) && widthValue > 0 && heightValue > 0) {
-    if (rules.key === 'headerLogo') {
+    if (rules.key === 'headerLogo' || rules.key === 'menubarLogo') {
       const scale = Math.min(rules.maxWidth / widthValue, rules.maxHeight / heightValue)
       widthValue = Math.min(rules.maxWidth, widthValue * scale)
       heightValue = Math.min(rules.maxHeight, heightValue * scale)
@@ -267,6 +312,7 @@ const selectImage = async (key: ImageKey, upload: UploadFile) => {
     if (state.newUrl) URL.revokeObjectURL(state.newUrl)
     state.file = file
     state.newUrl = URL.createObjectURL(file)
+    state.removed = false
   } catch {
     if (version === state.version) ElMessage.error($t('tenantManagement.invalidImage'))
   } finally {
@@ -278,6 +324,7 @@ const removeImage = (key: ImageKey) => {
   state.version++
   state.validating = false
   state.file = null
+  if (key === 'favicon' || key === 'menubarLogo' || key === 'loginSidebar') state.removed = true
   if (state.newUrl) URL.revokeObjectURL(state.newUrl)
   state.newUrl = ''
 }
@@ -316,6 +363,16 @@ const save = async () => {
     ElMessage.error($t('tenantManagement.boardImagesRequired'))
     return
   }
+  if (form.subscription_tier !== 'CORE' && customizeSidebar.value && (images.favicon.removed || (!images.favicon.file && !images.favicon.hasOriginal))) {
+    activeTab.value = 'advanced'
+    ElMessage.error($t('tenantManagement.faviconRequired'))
+    return
+  }
+  if (form.subscription_tier !== 'CORE' && customizeSidebar.value && (images.menubarLogo.removed || (!images.menubarLogo.file && !images.menubarLogo.hasOriginal && !autoMenubarFile.value))) {
+    activeTab.value = 'advanced'
+    ElMessage.error($t('tenantManagement.menubarLogoRequired'))
+    return
+  }
   if (smtpEntered.value && !(await smtpFormRef.value?.validate().catch(() => false))) {
     activeTab.value = 'email'
     return
@@ -323,10 +380,17 @@ const save = async () => {
   saving.value = true
   try {
     const res = await saveTenant({ ...form, name: form.name.trim(), job_board_path: boardEnabled.value ? form.job_board_path : null,
+      customize_sidebar: form.subscription_tier !== 'CORE' && customizeSidebar.value,
+      remove_favicon: customizeSidebar.value && images.favicon.removed,
+      remove_menubar_logo: customizeSidebar.value && images.menubarLogo.removed, remove_login_sidebar: images.loginSidebar.removed,
       smtp_settings: smtpEntered.value ? { ...smtp, host: smtp.host.trim(), username: smtp.username.trim() } : undefined }, {
-      logo: images.logo.file, headerLogo: boardEnabled.value ? images.headerLogo.file : null, banner: boardEnabled.value ? images.banner.file : null
+      logo: images.logo.file, headerLogo: boardEnabled.value ? images.headerLogo.file : null, banner: boardEnabled.value ? images.banner.file : null,
+      favicon: form.subscription_tier !== 'CORE' && customizeSidebar.value ? images.favicon.file : null,
+      menubarLogo: form.subscription_tier !== 'CORE' && customizeSidebar.value ? images.menubarLogo.file || autoMenubarFile.value : null,
+      loginSidebar: form.subscription_tier !== 'CORE' ? images.loginSidebar.file : null
     }, isBrand)
     if (!res?.success) throw new Error('Tenant save failed')
+    mittBus.emit('tenant-branding-updated')
     ElMessage.success($t('tenantManagement.saved'))
     await goBack()
   } catch {
@@ -350,8 +414,10 @@ onBeforeUnmount(() => {
 
 <style lang="less" scoped>
 .tenant-form { max-width: 520px; }
+.subscription-tier { width: 100%; }
 .tenant-tabs :deep(.el-form-item__label), .tenant-tabs :deep(.image-field > label), .board-heading :deep(.el-checkbox__label) { font-weight: 500; }
 .board-section { display: flex; flex-direction: column; gap: 15px; border: 1px solid var(--el-border-color); border-radius: 8px; padding: 20px; }
+.board-section + .image-field { margin-top: 24px; }
 .board-heading { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
 .smtp-form :deep(.el-form-item) { max-width: 300px; }
 .smtp-port, .smtp-security { width: 100%; }

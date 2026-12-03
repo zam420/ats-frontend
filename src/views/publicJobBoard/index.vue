@@ -1,6 +1,6 @@
 <template>
   <CandidateLayout class="public-board" :board-path="boardPath" :name="board?.name" :logo-url="headerLogo"
-    :banner-url="board && !error ? banner : undefined" @banner-error="bannerFailed">
+    :banner-url="board && !error ? banner : undefined" :hide-footer="!!board && board.subscription_tier !== 'CORE'" @banner-error="bannerFailed">
     <template #search>
       <JobHeaderSearch :model-value="searchForm" :fields="fields" @search="search" @reset="reset" />
     </template>
@@ -48,6 +48,18 @@ const pageSize = 20
 const total = ref(0)
 const headerLogo = computed(() => board.value?.header_logo_url ? resolveJobLogoUrl(board.value.header_logo_url) : '')
 const banner = computed(() => board.value?.banner_url ? resolveJobLogoUrl(board.value.banner_url) : '')
+watch([() => route.fullPath, board], () => {
+  if ((route.name === 'public-job-board' || route.name === 'public-job-detail') && board.value)
+    document.title = `${board.value.name} - Jobs`
+})
+const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+const originalIcon = icon?.getAttribute('href') ?? ''
+const originalIconType = icon?.getAttribute('type') ?? ''
+const restoreIcon = () => {
+  if (!icon) return
+  icon.setAttribute('href', originalIcon)
+  icon.setAttribute('type', originalIconType)
+}
 const searchForm = reactive(emptyJobSearch())
 let appliedSearch = emptyJobSearch()
 let version = 0
@@ -88,6 +100,7 @@ const bannerFailed = () => {
 watch(boardPath, async path => {
   const current = ++version
   board.value = undefined
+  restoreIcon()
   fields.value = undefined
   error.value = false
   Object.assign(searchForm, emptyJobSearch())
@@ -98,6 +111,10 @@ watch(boardPath, async path => {
     if (!boardResponse?.success || !boardResponse.result || !fieldsResponse?.success || !fieldsResponse.result) throw new Error('Invalid board response')
     if (current !== version) return
     board.value = boardResponse.result
+    if (icon && boardResponse.result.favicon_url) {
+      icon.removeAttribute('type')
+      icon.setAttribute('href', resolveJobLogoUrl(boardResponse.result.favicon_url))
+    }
     fields.value = fieldsResponse.result
     void load()
   } catch (cause) {
@@ -106,7 +123,7 @@ watch(boardPath, async path => {
     error.value = true
   }
 }, { immediate: true })
-onBeforeUnmount(() => { version++ })
+onBeforeUnmount(() => { version++; restoreIcon() })
 </script>
 
 <style scoped lang="less">

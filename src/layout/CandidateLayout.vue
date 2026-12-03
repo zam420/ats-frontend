@@ -9,7 +9,7 @@
     </PublicHeader>
     <img v-if="bannerUrl" class="candidate-banner" :src="bannerUrl" :alt="name" @error="$emit('banner-error')" />
     <div class="candidate-content"><slot><RouterView /></slot></div>
-    <footer class="candidate-footer">
+    <footer v-if="!hideFooter" class="candidate-footer">
       <h1>{{ $t('candidateLayout.poweredBy') }}</h1>
       <img :src="headerLogo" alt="Remote People" />
     </footer>
@@ -27,7 +27,7 @@ import JobHeaderSearch from '@/views/jobs/JobHeaderSearch.vue'
 import { copyJobSearch, emptyJobSearch, loadJobSearchFields } from '@/views/jobs/jobSearch'
 import headerLogo from '@/assets/imgs/rp-logo-stacked.svg'
 
-defineProps<{ boardPath?: string; logoUrl?: string; bannerUrl?: string; name?: string }>()
+defineProps<{ boardPath?: string; logoUrl?: string; bannerUrl?: string; name?: string; hideFooter?: boolean }>()
 defineEmits<{ (event: 'banner-error'): void }>()
 const slots = useSlots()
 const router = useRouter()

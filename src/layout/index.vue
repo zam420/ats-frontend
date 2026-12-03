@@ -12,12 +12,14 @@
           <template v-if="isCollapse">
             <img
               class="logo-img logo-small-img"
-              src="@/assets/brand/rp-mark.svg"
+              :class="{ 'tenant-favicon': !!sidebarFavicon }"
+              :src="sidebarFavicon || platformMark"
               alt="logo"
+              @error="imageFailed('favicon')"
             />
           </template>
           <template v-else>
-            <img class="logo-img" src="@/assets/brand/rp-logo-stacked.svg" alt="logo" />
+            <img class="logo-img" :src="sidebarLogo || platformLogo" alt="logo" @error="imageFailed('logo')" />
           </template>
         </div>
         <div class="top-actions">
@@ -80,12 +82,52 @@ import Language from './components/Header/components/Language.vue'
 import { useMenuStore } from '@/store/modules/menu'
 import { COLLAPSE_SM_WIDTH, COLLAPSE_LG_WIDTH } from '@/config'
 import { ROUTER_APPLICATIONS, ROUTER_APPLICATIONS_DETAIL, ROUTER_JOBS, ROUTER_JOBS_DETAIL } from '@/router/routerName'
+import { getCurrentSidebarBranding } from '@/api/modules/tenant'
+import { resolveJobLogoUrl } from '@/api/modules/jobs'
+import { useLocale } from '@/hooks/useLocale'
+import mittBus from '@/utils/mittBus'
+import platformLogo from '@/assets/brand/rp-logo-stacked.svg'
+import platformMark from '@/assets/brand/rp-mark.svg'
 
 const route = useRoute()
 const isApplicationsPage = computed(() => route.name === ROUTER_APPLICATIONS || route.name === ROUTER_APPLICATIONS_DETAIL)
 const isCandidateJobsPage = computed(() => isApplicationsPage.value || route.name === ROUTER_JOBS || route.name === ROUTER_JOBS_DETAIL)
 const menuStore = useMenuStore()
 const globalStore = useGlobalStore()
+const { $t } = useLocale()
+const sidebarLogo = ref('')
+const sidebarFavicon = ref('')
+let brandingVersion = 0
+const loadSidebarBranding = async () => {
+  const version = ++brandingVersion
+  sidebarLogo.value = ''
+  sidebarFavicon.value = ''
+  if (isCandidateJobsPage.value || !globalStore.accessToken) return
+  try {
+    const response = await getCurrentSidebarBranding()
+    if (!response?.success || !response.result || !['CORE', 'PLUS', 'PRO'].includes(response.result.subscription_tier))
+      throw new Error('Invalid sidebar branding response')
+    if (version !== brandingVersion) return
+    if (response.result.subscription_tier !== 'CORE') {
+      sidebarLogo.value = response.result.header_logo_url ? resolveJobLogoUrl(response.result.header_logo_url) : ''
+      sidebarFavicon.value = response.result.favicon_url ? resolveJobLogoUrl(response.result.favicon_url) : ''
+    }
+  } catch (error) {
+    if (version !== brandingVersion) return
+    console.error('Failed to load sidebar branding', error)
+    ElMessage.error($t('tenantManagement.sidebarBrandingError'))
+  }
+}
+const imageFailed = (kind: 'logo' | 'favicon') => {
+  const image = kind === 'logo' ? sidebarLogo : sidebarFavicon
+  if (!image.value) return
+  console.error('Failed to load sidebar branding image', kind)
+  image.value = ''
+  ElMessage.error($t('tenantManagement.sidebarBrandingError'))
+}
+watch([() => globalStore.accessToken, isCandidateJobsPage], () => { void loadSidebarBranding() }, { immediate: true })
+mittBus.on('tenant-branding-updated', loadSidebarBranding)
+onBeforeUnmount(() => { brandingVersion++; mittBus.off('tenant-branding-updated', loadSidebarBranding) })
 globalStore.initMenu()
 const isCollapse = computed(() => globalStore.isCollapse)
 const menuList = computed(() => menuStore.menuList)
