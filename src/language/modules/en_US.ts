@@ -116,6 +116,19 @@ export default {
     logout: 'Log out'
   },
   tenantManagement: {
+    enableJobBoard: 'Enable Job Board',
+    previewBoard: 'Preview',
+    previewDraftNote: 'Preview of unsaved settings. Published jobs are shown when available; the preview is not interactive.',
+    boardImagesRequired: 'Upload a header logo and banner to enable the job board.',
+    smtpSaveOnly: 'SMTP settings are saved for future use; they do not change email delivery yet.',
+    smtpHost: 'SMTP host',
+    smtpPort: 'SMTP port',
+    smtpSecurity: 'Connection security',
+    smtpNone: 'None',
+    smtpUsername: 'SMTP username (email address)',
+    smtpPassword: 'SMTP password',
+    smtpPasswordUnchanged: 'Leave blank to keep the current password.',
+    smtpInvalidPort: 'Enter a port between 1 and 65535.',
     title: 'Tenant Management',
     create: 'Create Tenant',
     edit: 'Edit Tenant',
@@ -153,6 +166,7 @@ export default {
     welcome: 'Welcome'
   },
   menu: {
+    brandSetup: 'Brand Setup',
     jobs: 'Jobs',
     applications: 'Applications',
     home: 'Home',

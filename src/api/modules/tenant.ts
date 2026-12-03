@@ -10,13 +10,23 @@ export interface Tenant {
   has_logo: boolean
   has_header_logo: boolean
   has_banner: boolean
+  smtp_settings: Omit<TenantSmtpSettings, 'password'> & { has_password: boolean } | null
+}
+
+export interface TenantSmtpSettings {
+  host: string
+  port: number | null
+  username: string
+  security: 'STARTTLS' | 'TLS' | 'NONE'
+  password: string
 }
 
 export interface TenantRequest {
   id?: string
   name: string
   description: string
-  job_board_path: string
+  job_board_path: string | null
+  smtp_settings?: TenantSmtpSettings
 }
 
 export const getTenants = (params: Record<string, unknown>) =>
@@ -25,8 +35,11 @@ export const getTenants = (params: Record<string, unknown>) =>
 export const getTenant = (id: string) =>
   http.get<Tenant>(`/api/tenant/${encodeURIComponent(id)}`)
 
+export const getCurrentBrand = () =>
+  http.get<Tenant>('/api/brand')
+
 export const getCurrentTenant = () =>
-  http.get<Tenant>('/api/tenant/current')
+  http.get<Tenant>('/api/brand')
 
 export const getCurrentTenantLogo = () =>
   http.getFile<never>('/api/tenant/current/logo', undefined, { noLoading: true })
@@ -34,13 +47,16 @@ export const getCurrentTenantLogo = () =>
 export const getTenantImage = (id: string, type: 'logo' | 'header-logo' | 'banner') =>
   http.getFile<never>(`/api/tenant/${encodeURIComponent(id)}/${type}`, undefined, { noLoading: true })
 
-export const saveTenant = (data: TenantRequest, images: { logo: File | null; headerLogo: File | null; banner: File | null }) => {
+export const getCurrentBrandImage = (type: 'logo' | 'header-logo' | 'banner') =>
+  http.getFile<never>(`/api/brand/image/${type}`, undefined, { noLoading: true })
+
+export const saveTenant = (data: TenantRequest, images: { logo: File | null; headerLogo: File | null; banner: File | null }, currentBrand = false) => {
   const form = new FormData()
   form.append('tenant', new Blob([JSON.stringify(data)], { type: 'application/json' }))
   for (const [key, file] of Object.entries(images)) {
     if (file) form.append(key, file)
   }
-  return http.post<{ id: string }>(`/api/tenant/${data.id ? 'update' : 'create'}`, form)
+  return http.post<{ id: string }>(currentBrand ? '/api/brand' : `/api/tenant/${data.id ? 'update' : 'create'}`, form)
 }
 
 export const deactivateTenant = (id: string) =>

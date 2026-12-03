@@ -116,6 +116,19 @@ export default {
     logout: 'Terminar sessão'
   },
   tenantManagement: {
+    enableJobBoard: 'Ativar portal de emprego',
+    previewBoard: 'Pré-visualizar',
+    previewDraftNote: 'Pré-visualização das alterações não guardadas. São apresentadas as vagas publicadas; a pré-visualização não é interativa.',
+    boardImagesRequired: 'Carregue um logótipo de cabeçalho e um banner para ativar o portal de emprego.',
+    smtpSaveOnly: 'As definições SMTP são guardadas para utilização futura e ainda não alteram o envio de e-mails.',
+    smtpHost: 'Servidor SMTP',
+    smtpPort: 'Porta SMTP',
+    smtpSecurity: 'Segurança da ligação',
+    smtpNone: 'Nenhuma',
+    smtpUsername: 'Utilizador SMTP (endereço de e-mail)',
+    smtpPassword: 'Palavra-passe SMTP',
+    smtpPasswordUnchanged: 'Deixe em branco para manter a palavra-passe atual.',
+    smtpInvalidPort: 'Introduza uma porta entre 1 e 65535.',
     title: 'Gestão de organizações',
     create: 'Criar organização',
     edit: 'Editar organização',
@@ -153,6 +166,7 @@ export default {
     welcome: 'Bem-vindo'
   },
   menu: {
+    brandSetup: 'Configuração da marca',
     jobs: 'Vagas',
     applications: 'Candidaturas',
     home: 'Início',

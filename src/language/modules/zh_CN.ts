@@ -116,6 +116,19 @@ auth: {
     logout: '登出'
   },
   tenantManagement: {
+    enableJobBoard: '启用招聘网站',
+    previewBoard: '预览',
+    previewDraftNote: '预览未保存的设置。存在已发布职位时将显示职位；预览不可交互。',
+    boardImagesRequired: '请上传页眉标志和横幅以启用招聘网站。',
+    smtpSaveOnly: 'SMTP 设置将保存以供以后使用，暂不会更改邮件发送方式。',
+    smtpHost: 'SMTP 服务器',
+    smtpPort: 'SMTP 端口',
+    smtpSecurity: '连接安全',
+    smtpNone: '无',
+    smtpUsername: 'SMTP 用户名（电子邮箱）',
+    smtpPassword: 'SMTP 密码',
+    smtpPasswordUnchanged: '留空以保留当前密码。',
+    smtpInvalidPort: '请输入 1 到 65535 之间的端口。',
     title: '租户管理',
     create: '创建租户',
     edit: '编辑租户',
@@ -153,6 +166,7 @@ auth: {
     welcome: '欢迎'
   },
   menu: {
+    brandSetup: '品牌设置',
     jobs: '职位',
     applications: '职位申请',
     home: '首页',

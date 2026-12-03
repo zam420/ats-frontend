@@ -1,7 +1,7 @@
 <template>
   <EspMain :title="$t(isEdit ? 'tenantManagement.edit' : 'tenantManagement.create')">
     <template #right>
-      <el-button :disabled="saving" @click="goBack">{{ $t('button.cancel') }}</el-button>
+      <el-button :disabled="saving || (isBrand && loadingTenant)" @click="goBack">{{ $t('button.cancel') }}</el-button>
       <el-button class="btn-primary-gradient" :loading="saving" :disabled="!ready || validatingImage" @click="save">
         {{ $t('button.save') }}
       </el-button>
@@ -20,60 +20,121 @@
         </el-form>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.logosAndBanner')" name="images">
-        <el-form ref="boardFormRef" :model="form" :disabled="!ready || saving" label-position="top"
-          require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
-          <el-form-item :label="$t('tenantManagement.jobBoardPath')" prop="job_board_path"
-            :rules="[
-              { required: true, message: $t('form.required'), trigger: 'blur' },
-              { pattern: /^[a-z0-9-]{3,50}$/, message: $t('tenantManagement.invalidJobBoardPath'), trigger: 'blur' },
-              { pattern: reservedPathPattern, message: $t('tenantManagement.reservedJobBoardPath'), trigger: 'blur' }
-            ]">
-            <el-input v-model="form.job_board_path" maxlength="50">
-              <template #prepend>{{ jobBoardHost }}</template>
-              <template #append>/jobs</template>
-            </el-input>
+        <TenantImageField v-for="image in imageFields.filter(item => item.key === 'logo')" :key="image.key"
+          :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
+          :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
+          :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+        <section class="board-section">
+          <div class="board-heading">
+            <el-checkbox v-model="boardEnabled" :disabled="!ready || saving">{{ $t('tenantManagement.enableJobBoard') }}</el-checkbox>
+            <el-button class="btn-light" :disabled="!boardComplete || !ready || saving || validatingImage" @click="openBoardPreview">{{ $t('tenantManagement.previewBoard') }}</el-button>
+          </div>
+          <el-form ref="boardFormRef" :model="form" :disabled="!boardEnabled || !ready || saving" label-position="top"
+            require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
+            <el-form-item :label="$t('tenantManagement.jobBoardPath')" prop="job_board_path"
+              :rules="[
+                { required: boardEnabled, message: $t('form.required'), trigger: 'blur' },
+                { pattern: /^[a-z0-9-]{3,50}$/, message: $t('tenantManagement.invalidJobBoardPath'), trigger: 'blur' },
+                { pattern: reservedPathPattern, message: $t('tenantManagement.reservedJobBoardPath'), trigger: 'blur' }
+              ]">
+              <el-input v-model="form.job_board_path" maxlength="50">
+                <template #prepend>{{ jobBoardHost }}</template>
+                <template #append>/jobs</template>
+              </el-input>
+            </el-form-item>
+          </el-form>
+          <TenantImageField v-for="image in imageFields.filter(item => item.key !== 'logo')" :key="image.key"
+            :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
+            :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
+            :required="boardEnabled" :disabled="!boardEnabled || !ready || saving"
+            :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+        </section>
+      </el-tab-pane>
+      <el-tab-pane :label="$t('tenantManagement.emailSetup')" name="email">
+        <el-form ref="smtpFormRef" :model="smtp" :disabled="!ready || saving" label-position="top"
+          require-asterisk-position="right" class="tenant-form smtp-form" @submit.prevent="save">
+          <p>{{ $t('tenantManagement.smtpSaveOnly') }}</p>
+          <el-form-item :label="$t('tenantManagement.smtpHost')" prop="host" :rules="smtpRequired">
+            <el-input v-model="smtp.host" maxlength="255" />
+          </el-form-item>
+          <el-form-item :label="$t('tenantManagement.smtpPort')" prop="port" :rules="smtpPortRules">
+            <el-input-number v-model="smtp.port" class="smtp-port" :min="1" :max="65535" :precision="0" :controls="false" />
+          </el-form-item>
+          <el-form-item :label="$t('tenantManagement.smtpSecurity')" prop="security" :rules="smtpRequired">
+            <el-select v-model="smtp.security" class="smtp-security"><el-option label="STARTTLS" value="STARTTLS" /><el-option label="TLS" value="TLS" /><el-option :label="$t('tenantManagement.smtpNone')" value="NONE" /></el-select>
+          </el-form-item>
+          <el-form-item :label="$t('tenantManagement.smtpUsername')" prop="username" :rules="smtpEmailRules">
+            <el-input v-model="smtp.username" maxlength="255" autocomplete="off" />
+          </el-form-item>
+          <el-form-item :label="$t('tenantManagement.smtpPassword')" prop="password" :rules="smtpPasswordRules">
+            <el-input v-model="smtp.password" type="password" show-password maxlength="256" autocomplete="new-password" />
+            <span v-if="hasSmtpPassword" class="smtp-hint">{{ $t('tenantManagement.smtpPasswordUnchanged') }}</span>
           </el-form-item>
         </el-form>
-        <div v-for="image in imageFields" :key="image.key" class="image-field">
-          <label>{{ $t(image.label) }} <span class="image-description">{{ $t(image.description) }}</span></label>
-          <img v-if="images[image.key].newUrl || images[image.key].originalUrl"
-            class="image-preview" :class="{ 'header-preview': image.key === 'headerLogo', 'job-preview': image.key === 'logo' }"
-            :src="images[image.key].newUrl || images[image.key].originalUrl" :alt="$t(image.label)" />
-          <el-upload :auto-upload="false" :show-file-list="false" accept=".jpg,.jpeg,.png,.svg,image/jpeg,image/png,image/svg+xml"
-            :disabled="!ready || saving" :on-change="(file: UploadFile) => selectImage(image.key, file)">
-            <el-button :disabled="!ready || saving">{{ $t('tenantManagement.uploadImage') }}</el-button>
-            <template #tip><div class="el-upload__tip">{{ $t(image.hint) }}</div></template>
-          </el-upload>
-          <div v-if="images[image.key].file" class="image-file">
-            {{ images[image.key].file?.name }}
-            <button type="button" class="remove-image" :disabled="saving" :aria-label="$t('button.delete') + ' ' + $t(image.label)"
-              @click="removeImage(image.key)"><el-icon><Close /></el-icon></button>
-          </div>
-        </div>
       </el-tab-pane>
-      <el-tab-pane :label="$t('tenantManagement.emailSetup')" name="email" />
     </el-tabs>
+    <el-dialog v-model="previewVisible" :title="$t('tenantManagement.previewBoard')" width="min(1200px, 95vw)" align-center destroy-on-close>
+      <p class="preview-note">{{ $t('tenantManagement.previewDraftNote') }}</p>
+      <div class="preview-window" inert>
+        <CandidateLayout :board-path="form.job_board_path" :name="form.name" :logo-url="images.headerLogo.newUrl || images.headerLogo.originalUrl"
+          :banner-url="images.banner.newUrl || images.banner.originalUrl">
+          <template #search><JobHeaderSearch :model-value="previewSearch" :fields="previewFields" /></template>
+          <main class="preview-board-content">
+            <el-alert v-if="previewError" :title="$t('jobPosition.jobsLoadError')" type="error" :closable="false" />
+            <section v-else class="preview-jobs" v-loading="previewLoading">
+              <el-empty v-if="!previewLoading && !previewJobs.length" :description="$t('jobPosition.noJobs')" />
+              <template v-if="previewFields"><JobCard v-for="job in previewJobs" :key="job.id" :job="job" :fields="previewFields" /></template>
+            </section>
+          </main>
+        </CandidateLayout>
+      </div>
+    </el-dialog>
   </EspMain>
 </template>
 
 <script setup lang="ts">
 import type { FormInstance, UploadFile } from 'element-plus'
-import { Close } from '@element-plus/icons-vue'
-import { getTenant, getTenantImage, saveTenant, type TenantRequest } from '@/api/modules/tenant'
+import { getTenant, getTenantImage, getCurrentBrand, getCurrentBrandImage, saveTenant, type TenantRequest, type TenantSmtpSettings } from '@/api/modules/tenant'
+import { getPublicBoardFilters, getPublicBoardJobs, type CandidateJobSummary } from '@/api/modules/jobs'
+import type JobPosition from '@/api/interface/jobPosition'
+import CandidateLayout from '@/layout/CandidateLayout.vue'
+import JobHeaderSearch from '@/views/jobs/JobHeaderSearch.vue'
+import JobCard from '@/views/jobs/JobCard.vue'
+import { emptyJobSearch } from '@/views/jobs/jobSearch'
+import TenantImageField from './TenantImageField.vue'
 import { ROUTER_SETTINGS_TENANT_MANAGEMENT } from '@/router/routerName'
 import { useLocale } from '@/hooks/useLocale'
 
 const { $t } = useLocale()
 const route = useRoute()
 const router = useRouter()
+const isBrand = route.name === 'ROUTER_SETTINGS_BRAND'
 const id = typeof route.params.id === 'string' ? route.params.id : ''
-const isEdit = Boolean(id)
+const isEdit = isBrand || Boolean(id)
 const activeTab = ref('profile')
 const ready = ref(!isEdit)
+const loadingTenant = ref(false)
 const formRef = ref<FormInstance>()
 const boardFormRef = ref<FormInstance>()
+const smtpFormRef = ref<FormInstance>()
 const saving = ref(false)
-const form = reactive<TenantRequest>({ name: '', description: '', job_board_path: '' })
+const form = reactive<TenantRequest & { job_board_path: string }>({ name: '', description: '', job_board_path: '' })
+const boardEnabled = ref(false)
+const savedBoardPath = ref('')
+const smtp = reactive<TenantSmtpSettings>({ host: '', port: null, username: '', security: 'STARTTLS', password: '' })
+const hasSmtpPassword = ref(false)
+const smtpConfigured = ref(false)
+const smtpEntered = computed(() => smtpConfigured.value || !!(smtp.host || smtp.port || smtp.username || smtp.password))
+const smtpRequired = [{ required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' }]
+const smtpPortRules = [{ required: true, type: 'number' as const, min: 1, max: 65535, message: $t('tenantManagement.smtpInvalidPort'), trigger: 'change' }]
+const smtpPasswordRules = computed(() => [{ required: !hasSmtpPassword.value, message: $t('form.required'), trigger: 'blur' }])
+const smtpEmailRules = [...smtpRequired, { type: 'email' as const, message: $t('auth.emailInvalid'), trigger: 'blur' }]
+const previewVisible = ref(false)
+const previewLoading = ref(false)
+const previewError = ref(false)
+const previewSearch = reactive(emptyJobSearch())
+const previewFields = ref<JobPosition.JobSearchFields>()
+const previewJobs = ref<CandidateJobSummary[]>([])
 const jobBoardHost = `${window.location.host}/`
 const reservedPathPattern = /^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$/
 type ImageKey = 'headerLogo' | 'logo' | 'banner'
@@ -86,24 +147,49 @@ interface ImageState { file: File | null; originalUrl: string; newUrl: string; v
 const newImageState = (): ImageState => ({ file: null, originalUrl: '', newUrl: '', version: 0, validating: false })
 const images = reactive<Record<ImageKey, ImageState>>({ headerLogo: newImageState(), logo: newImageState(), banner: newImageState() })
 const validatingImage = computed(() => imageFields.some(image => images[image.key].validating))
+const boardComplete = computed(() => boardEnabled.value && /^[a-z0-9-]{3,50}$/.test(form.job_board_path)
+  && reservedPathPattern.test(form.job_board_path)
+  && !!(images.headerLogo.newUrl || images.headerLogo.originalUrl) && !!(images.banner.newUrl || images.banner.originalUrl))
 let disposed = false
 
-const goBack = () => router.push(`/${ROUTER_SETTINGS_TENANT_MANAGEMENT}`)
+const goBack = () => isBrand ? loadTenant() : router.push(`/${ROUTER_SETTINGS_TENANT_MANAGEMENT}`)
 
-onMounted(async () => {
+const loadTenant = async () => {
   if (!isEdit) return
+  loadingTenant.value = true
+  ready.value = false
   try {
-    const res = await getTenant(id)
+    const res = await (isBrand ? getCurrentBrand() : getTenant(id))
     if (!res?.success || !res.result) throw new Error('Invalid tenant response')
     if (disposed) return
+    for (const image of imageFields) {
+      const state = images[image.key]
+      state.version++
+      if (state.newUrl) URL.revokeObjectURL(state.newUrl)
+      if (state.originalUrl) URL.revokeObjectURL(state.originalUrl)
+      Object.assign(state, newImageState(), { version: state.version })
+    }
     Object.assign(form, { id: res.result.id, name: res.result.name, description: res.result.description ?? '', job_board_path: res.result.job_board_path ?? '' })
-    ready.value = true
+    savedBoardPath.value = res.result.job_board_path ?? ''
+    boardEnabled.value = !!savedBoardPath.value
+    Object.assign(smtp, { host: '', port: null, username: '', security: 'STARTTLS', password: '' })
+    hasSmtpPassword.value = false
+    smtpConfigured.value = false
+    formRef.value?.clearValidate()
+    boardFormRef.value?.clearValidate()
+    smtpFormRef.value?.clearValidate()
+    if (res.result.smtp_settings) {
+      const { has_password, host, port, username, security } = res.result.smtp_settings
+      Object.assign(smtp, { host, port, username, security })
+      hasSmtpPassword.value = has_password
+      smtpConfigured.value = true
+    }
     const present: Record<ImageKey, boolean> = {
       logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner
     }
     await Promise.all(imageFields.filter(image => present[image.key]).map(async image => {
       try {
-        const file = await getTenantImage(id, image.endpoint)
+        const file = await (isBrand ? getCurrentBrandImage(image.endpoint) : getTenantImage(id, image.endpoint))
         if (!(file instanceof Blob) || !file.type.startsWith('image/')) throw new Error('Invalid logo response')
         if (!disposed) images[image.key].originalUrl = URL.createObjectURL(file)
       } catch (error) {
@@ -113,13 +199,17 @@ onMounted(async () => {
         }
       }
     }))
+    if (!disposed) ready.value = true
   } catch (error) {
     if (!disposed) {
       console.error('Failed to load tenant', error)
       ElMessage.error($t('tenantManagement.loadError'))
     }
+  } finally {
+    loadingTenant.value = false
   }
-})
+}
+onMounted(loadTenant)
 
 const svgDimensions = async (file: File, rules: typeof imageFields[number]): Promise<[number, number]> => {
   const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml')
@@ -191,26 +281,56 @@ const removeImage = (key: ImageKey) => {
   if (state.newUrl) URL.revokeObjectURL(state.newUrl)
   state.newUrl = ''
 }
+const openBoardPreview = async () => {
+  if (!boardComplete.value) return
+  previewVisible.value = true
+  previewJobs.value = []
+  previewFields.value = undefined
+  previewError.value = false
+  if (!savedBoardPath.value) return
+  previewLoading.value = true
+  try {
+    const [fields, jobs] = await Promise.all([getPublicBoardFilters(savedBoardPath.value), getPublicBoardJobs(savedBoardPath.value, { pageNum: 1, pageSize: 20 })])
+    if (!fields?.success || !fields.result || !jobs?.success || !jobs.result || !Array.isArray(jobs.result.data_list)) throw new Error('Invalid preview response')
+    previewFields.value = fields.result
+    previewJobs.value = jobs.result.data_list
+  } catch (error) {
+    console.error('Failed to load job board preview', error)
+    previewError.value = true
+  } finally {
+    previewLoading.value = false
+  }
+}
 const save = async () => {
   if (!ready.value || saving.value || validatingImage.value) return
   if (!(await formRef.value?.validate().catch(() => false))) {
     activeTab.value = 'profile'
     return
   }
-  if (!(await boardFormRef.value?.validate().catch(() => false))) {
+  if (boardEnabled.value && !(await boardFormRef.value?.validate().catch(() => false))) {
     activeTab.value = 'images'
+    return
+  }
+  if (boardEnabled.value && !boardComplete.value) {
+    activeTab.value = 'images'
+    ElMessage.error($t('tenantManagement.boardImagesRequired'))
+    return
+  }
+  if (smtpEntered.value && !(await smtpFormRef.value?.validate().catch(() => false))) {
+    activeTab.value = 'email'
     return
   }
   saving.value = true
   try {
-    const res = await saveTenant({ ...form, name: form.name.trim() }, {
-      logo: images.logo.file, headerLogo: images.headerLogo.file, banner: images.banner.file
-    })
+    const res = await saveTenant({ ...form, name: form.name.trim(), job_board_path: boardEnabled.value ? form.job_board_path : null,
+      smtp_settings: smtpEntered.value ? { ...smtp, host: smtp.host.trim(), username: smtp.username.trim() } : undefined }, {
+      logo: images.logo.file, headerLogo: boardEnabled.value ? images.headerLogo.file : null, banner: boardEnabled.value ? images.banner.file : null
+    }, isBrand)
     if (!res?.success) throw new Error('Tenant save failed')
     ElMessage.success($t('tenantManagement.saved'))
     await goBack()
-  } catch (error) {
-    console.error('Failed to save tenant', error)
+  } catch {
+    console.error('Failed to save tenant')
     ElMessage.error($t('tenantManagement.saveError'))
   } finally {
     saving.value = false
@@ -230,13 +350,18 @@ onBeforeUnmount(() => {
 
 <style lang="less" scoped>
 .tenant-form { max-width: 520px; }
-.image-field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 24px; }
-.image-description { color: var(--el-text-color-secondary); font-size: 12px; }
-.image-preview { max-width: min(100%, 500px); max-height: 140px; object-fit: contain; }
-.header-preview { max-width: min(100%, 150px); max-height: 45px; }
-.job-preview { width: 200px; height: auto; aspect-ratio: 1; max-width: 100%; max-height: 200px; }
-.image-file { display: flex; align-items: center; gap: 8px; }
-.remove-image { border: 0; background: none; cursor: pointer; color: var(--el-text-color-secondary); }
+.tenant-tabs :deep(.el-form-item__label), .tenant-tabs :deep(.image-field > label), .board-heading :deep(.el-checkbox__label) { font-weight: 500; }
+.board-section { display: flex; flex-direction: column; gap: 15px; border: 1px solid var(--el-border-color); border-radius: 8px; padding: 20px; }
+.board-heading { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+.smtp-form :deep(.el-form-item) { max-width: 300px; }
+.smtp-port, .smtp-security { width: 100%; }
+.smtp-port :deep(.el-input__inner) { text-align: left; }
+.smtp-hint { color: var(--el-text-color-secondary); font-size: 12px; }
+.preview-note { margin: 0 0 12px; }
+.preview-window { max-height: 70vh; overflow: auto; border: 1px solid var(--el-border-color); }
+.preview-board-content { max-width: 1500px; margin: auto; padding: 25px 24px 28px; }
+.preview-jobs { width: min(100%, 960px); margin: auto; }
+.preview-jobs :deep(.job-card + .job-card) { margin-top: 16px; }
 .tenant-tabs {
   padding: .8em 0 0;
   --el-tabs-header-height: 32px;

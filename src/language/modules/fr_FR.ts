@@ -116,6 +116,19 @@ export default {
     logout: 'Se déconnecter'
   },
   tenantManagement: {
+    enableJobBoard: 'Activer le site d’offres',
+    previewBoard: 'Aperçu',
+    previewDraftNote: 'Aperçu des modifications non enregistrées. Les offres publiées sont affichées ; l’aperçu n’est pas interactif.',
+    boardImagesRequired: 'Ajoutez un logo d’en-tête et une bannière pour activer le site d’offres.',
+    smtpSaveOnly: 'Les paramètres SMTP sont enregistrés pour une utilisation future et ne modifient pas encore l’envoi des e-mails.',
+    smtpHost: 'Serveur SMTP',
+    smtpPort: 'Port SMTP',
+    smtpSecurity: 'Sécurité de connexion',
+    smtpNone: 'Aucune',
+    smtpUsername: 'Nom d’utilisateur SMTP (adresse e-mail)',
+    smtpPassword: 'Mot de passe SMTP',
+    smtpPasswordUnchanged: 'Laissez vide pour conserver le mot de passe actuel.',
+    smtpInvalidPort: 'Saisissez un port entre 1 et 65535.',
     title: 'Gestion des organisations',
     create: 'Créer une organisation',
     edit: 'Modifier l’organisation',
@@ -153,6 +166,7 @@ export default {
     welcome: 'Bienvenue'
   },
   menu: {
+    brandSetup: 'Configuration de la marque',
     jobs: 'Offres',
     applications: 'Candidatures',
     home: 'Accueil',

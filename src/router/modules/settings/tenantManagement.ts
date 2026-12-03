@@ -1,10 +1,20 @@
 import { UserPermissionEnum } from '@/enums/userPermission'
-import { ROUTER_SETTINGS_TENANT_MANAGEMENT, ROUTER_SETTINGS_TENANT_CREATE, ROUTER_SETTINGS_TENANT_EDIT } from '../../routerName'
+import { ROUTER_SETTINGS_TENANT_MANAGEMENT, ROUTER_SETTINGS_TENANT_CREATE, ROUTER_SETTINGS_TENANT_EDIT, ROUTER_SETTINGS_BRAND } from '../../routerName'
 import { useLocale } from '@/hooks/useLocale'
 
 const { $t } = useLocale()
 
 const tenantManagementRouter: Menu.MenuOptions[] = [
+  {
+    path: `/${ROUTER_SETTINGS_BRAND}`,
+    name: 'ROUTER_SETTINGS_BRAND',
+    component: () => import('@/views/settings/tenantManagement/TenantForm.vue'),
+    meta: {
+      title: $t('menu.brandSetup'),
+      index: 4,
+      permissionCode: UserPermissionEnum.CLNCURE
+    }
+  },
   {
     path: `/${ROUTER_SETTINGS_TENANT_MANAGEMENT}`,
     name: 'ROUTER_SETTINGS_TENANT_MANAGEMENT',

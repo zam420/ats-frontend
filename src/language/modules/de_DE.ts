@@ -116,6 +116,19 @@ export default {
     logout: 'Abmelden'
   },
   tenantManagement: {
+    enableJobBoard: 'Stellenbörse aktivieren',
+    previewBoard: 'Vorschau',
+    previewDraftNote: 'Vorschau ungespeicherter Einstellungen. Veröffentlichte Stellen werden angezeigt; die Vorschau ist nicht interaktiv.',
+    boardImagesRequired: 'Laden Sie ein Kopfzeilenlogo und ein Banner hoch, um die Stellenbörse zu aktivieren.',
+    smtpSaveOnly: 'SMTP-Einstellungen werden für die spätere Verwendung gespeichert und ändern den E-Mail-Versand noch nicht.',
+    smtpHost: 'SMTP-Host',
+    smtpPort: 'SMTP-Port',
+    smtpSecurity: 'Verbindungssicherheit',
+    smtpNone: 'Keine',
+    smtpUsername: 'SMTP-Benutzername (E-Mail-Adresse)',
+    smtpPassword: 'SMTP-Passwort',
+    smtpPasswordUnchanged: 'Leer lassen, um das aktuelle Passwort beizubehalten.',
+    smtpInvalidPort: 'Geben Sie einen Port zwischen 1 und 65535 ein.',
     title: 'Mandantenverwaltung',
     create: 'Mandant erstellen',
     edit: 'Mandant bearbeiten',
@@ -153,6 +166,7 @@ export default {
     welcome: 'Willkommen'
   },
   menu: {
+    brandSetup: 'Markeneinstellungen',
     jobs: 'Stellen',
     applications: 'Bewerbungen',
     home: 'Startseite',

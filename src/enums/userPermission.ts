@@ -47,6 +47,7 @@ export enum UserPermissionEnum {
   CLNC = 'clnc', // tenant create
   CLNE = 'clne', // tenant edit
   CLNS = 'clns', // tenant search
+  CLNCURE = 'clncure', // edit current tenant
   CLNSA = 'clnsa', // tenant system admin
   TMM = 'tmm' // tag menu
 }
