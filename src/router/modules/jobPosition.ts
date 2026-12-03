@@ -7,6 +7,7 @@ import {
   ROUTER_JOBS,
   ROUTER_APPLICATIONS,
   ROUTER_JOBS_DETAIL,
+  ROUTER_APPLICATIONS_DETAIL,
   ROUTER_JOB_POSITION_CREATE,
   ROUTER_JOB_POSITION_DETAIL,
   ROUTER_JOB_POSITION_EDIT,
@@ -46,11 +47,22 @@ const jobPositionRouter: Menu.MenuOptions[] = [
   {
     path: `/${ROUTER_JOBS}/:id`,
     name: ROUTER_JOBS_DETAIL,
-    component: () => import('@/views/jobs/JobPreview.vue'),
+    component: () => import('@/views/jobs/index.vue'),
     meta: {
       title: $t('jobPosition.jobDetail'),
       isHide: true,
       activeMenu: `/${ROUTER_JOBS}`,
+      permissionCode: UserPermissionEnum.JPSC
+    }
+  },
+  {
+    path: `/${ROUTER_APPLICATIONS}/:id`,
+    name: ROUTER_APPLICATIONS_DETAIL,
+    component: () => import('@/views/jobs/index.vue'),
+    meta: {
+      title: $t('jobPosition.jobDetail'),
+      isHide: true,
+      activeMenu: `/${ROUTER_APPLICATIONS}`,
       permissionCode: UserPermissionEnum.JPSC
     }
   },

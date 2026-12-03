@@ -95,7 +95,7 @@ router.beforeEach(async (to, from, next) => {
   const title = import.meta.env.VITE_GLOB_APP_TITLE
   document.title = to.meta.title ? `${to.meta.title} - ${title}` : title
   // 4.判断访问页面是否在路由白名单地址(静态路由)中，如果存在直接放行
-  if (ROUTER_WHITE_LIST.includes(to.path)) {
+  if (to.meta.public || ROUTER_WHITE_LIST.includes(to.path)) {
     // Already signed in: skip the login/register pages
     if ((to.path === ROUTER_LOGIN || to.path === `/${ROUTER_REGISTER}`) && globalStore.accessToken) {
       return redirect(globalStore.activationRequired ? `/${ROUTER_ACTIVATE}` : '/')
@@ -134,7 +134,7 @@ router.beforeEach(async (to, from, next) => {
     }
     const permissionCode = to.name === 'ROUTER_SETTINGS_SCREENING_FORMS_CREATE' && to.query.template === '1'
       ? UserPermissionEnum.SQTSA : to.meta.permissionCode as string
-    const nextParam = canAccessRoute(to, permissionCode) ? {
+    const nextParam = to.meta.authOnly || canAccessRoute(to, permissionCode) ? {
       path: to.path,
       query: to.query
     } : {
@@ -145,7 +145,7 @@ router.beforeEach(async (to, from, next) => {
   }
   const permissionCode = to.name === 'ROUTER_SETTINGS_SCREENING_FORMS_CREATE' && to.query.template === '1'
     ? UserPermissionEnum.SQTSA : to.meta.permissionCode as string
-  if (!canAccessRoute(to, permissionCode)) {
+  if (!to.meta.authOnly && !canAccessRoute(to, permissionCode)) {
     return redirect({
       path: ROUTER_404
     })

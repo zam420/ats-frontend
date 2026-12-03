@@ -17,7 +17,7 @@
     </div>
     <p class="posted-date">
       {{ $t('jobPosition.previewPostedDate') }}: {{ postedDate }}
-      <span v-if="appliedAt" class="applied-date">{{ $t('jobPosition.applicationDate') }}: {{ appliedDate }}</span>
+      <span v-if="job.applied_at" class="applied-date">{{ $t('jobPosition.applicationDate') }}: {{ appliedDate }}</span>
     </p>
     <p v-if="unavailable" class="unavailable">{{ $t('jobPosition.applicationJobUnavailable') }}</p>
     <hr class="description-divider" />
@@ -33,7 +33,7 @@ import type JobPosition from '@/api/interface/jobPosition'
 import { WorkLocation } from '@/enums/workLocationEnum'
 import WorkLocationSummary from '@/views/jobPosition/components/WorkLocationSummary.vue'
 
-const props = defineProps<{ job: CandidateJobSummary; fields: JobPosition.JobSearchFields; appliedAt?: string; unavailable?: boolean }>()
+const props = defineProps<{ job: CandidateJobSummary; fields: JobPosition.JobSearchFields; unavailable?: boolean }>()
 defineEmits<{ (event: 'open', id: string): void }>()
 const logoUrl = computed(() => props.job.company_logo_url ? resolveJobLogoUrl(props.job.company_logo_url) : '')
 const logoError = ref(false)
@@ -42,8 +42,8 @@ const workArrangement = computed(() => props.fields.work_arrangement_types.find(
 const workLocation = computed(() => props.job.work_location.map(value => WorkLocation[String(value)]?.name ?? String(value)))
 const postedDate = computed(() => props.job.published_at && moment(props.job.published_at).isValid()
   ? moment(props.job.published_at).format(DATE_FORMAT) : '—')
-const appliedDate = computed(() => props.appliedAt && moment(props.appliedAt).isValid()
-  ? moment(props.appliedAt).format(DATE_FORMAT) : '—')
+const appliedDate = computed(() => props.job.applied_at && moment(props.job.applied_at).isValid()
+  ? moment(props.job.applied_at).format(DATE_FORMAT) : '—')
 watch(logoUrl, () => { logoError.value = false })
 const onLogoError = () => {
   console.error('Failed to load job company logo')

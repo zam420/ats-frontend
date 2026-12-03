@@ -21,13 +21,13 @@ console.log(window.navigator.onLine)
 const globalStore = useGlobalStore()
 const route = useRoute()
 // Login/register/activation pages render without user info
-const isPublicRoute = computed(() => ROUTER_WHITE_LIST.includes(route.path) || route.path === '/activate')
+const isPublicRoute = computed(() => !!route.meta.public || ROUTER_WHITE_LIST.includes(route.path) || route.path === '/activate')
 
 const selectedLocale = getSelectedLocale()
 globalStore.updateLanguage(getLanguage(selectedLocale))
 document.documentElement.lang = selectedLocale
 // element 语言配置
-const locale = computed(() => globalStore.language === 'zh' ? zhCn : en)
+const locale = computed(() => globalStore.language === 'zh_CN' ? zhCn : en)
 // 配置全局组件大小（small/default(medium)/large）
 const assemblySize = computed((): string => globalStore.assemblySize)
 

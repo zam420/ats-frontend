@@ -17,18 +17,23 @@
           <el-form-item :label="$t('tenantManagement.description')">
             <el-input v-model="form.description" type="textarea" maxlength="300" rows="8" show-word-limit />
           </el-form-item>
-          <el-form-item :label="$t('tenantManagement.jobBoardPath')" prop="job_board_path"
-            :rules="[
-              { required: true, message: $t('form.required'), trigger: 'blur' },
-              { pattern: /^[a-z0-9-]{1,50}$/, message: $t('tenantManagement.invalidJobBoardPath'), trigger: 'blur' }
-            ]">
-            <el-input v-model="form.job_board_path" maxlength="50">
-              <template #prepend>{{ jobBoardHost }}</template>
-            </el-input>
-          </el-form-item>
         </el-form>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.logosAndBanner')" name="images">
+        <el-form ref="boardFormRef" :model="form" :disabled="!ready || saving" label-position="top"
+          require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
+          <el-form-item :label="$t('tenantManagement.jobBoardPath')" prop="job_board_path"
+            :rules="[
+              { required: true, message: $t('form.required'), trigger: 'blur' },
+              { pattern: /^[a-z0-9-]{3,50}$/, message: $t('tenantManagement.invalidJobBoardPath'), trigger: 'blur' },
+              { pattern: reservedPathPattern, message: $t('tenantManagement.reservedJobBoardPath'), trigger: 'blur' }
+            ]">
+            <el-input v-model="form.job_board_path" maxlength="50">
+              <template #prepend>{{ jobBoardHost }}</template>
+              <template #append>/jobs</template>
+            </el-input>
+          </el-form-item>
+        </el-form>
         <div v-for="image in imageFields" :key="image.key" class="image-field">
           <label>{{ $t(image.label) }} <span class="image-description">{{ $t(image.description) }}</span></label>
           <img v-if="images[image.key].newUrl || images[image.key].originalUrl"
@@ -66,14 +71,16 @@ const isEdit = Boolean(id)
 const activeTab = ref('profile')
 const ready = ref(!isEdit)
 const formRef = ref<FormInstance>()
+const boardFormRef = ref<FormInstance>()
 const saving = ref(false)
 const form = reactive<TenantRequest>({ name: '', description: '', job_board_path: '' })
 const jobBoardHost = `${window.location.host}/`
+const reservedPathPattern = /^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$/
 type ImageKey = 'headerLogo' | 'logo' | 'banner'
 const imageFields: { key: ImageKey; label: string; description: string; hint: string; endpoint: 'logo' | 'header-logo' | 'banner'; minWidth: number; maxWidth: number; minHeight: number; maxHeight: number; maxBytes: number; square: boolean }[] = [
-  { key: 'headerLogo', label: 'tenantManagement.headerLogo', description: 'tenantManagement.headerLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'header-logo', minWidth: 60, maxWidth: 140, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
+  { key: 'headerLogo', label: 'tenantManagement.headerLogo', description: 'tenantManagement.headerLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'header-logo', minWidth: 60, maxWidth: 150, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
   { key: 'logo', label: 'tenantManagement.jobPostingLogo', description: 'tenantManagement.jobPostingLogoDescription', hint: 'tenantManagement.jobPostingLogoHint', endpoint: 'logo', minWidth: 64, maxWidth: 200, minHeight: 64, maxHeight: 200, maxBytes: 500 * 1024, square: true },
-  { key: 'banner', label: 'tenantManagement.banner', description: 'tenantManagement.bannerDescription', hint: 'tenantManagement.bannerHint', endpoint: 'banner', minWidth: 1400, maxWidth: 1500, minHeight: 300, maxHeight: 350, maxBytes: 1536 * 1024, square: false }
+  { key: 'banner', label: 'tenantManagement.banner', description: 'tenantManagement.bannerDescription', hint: 'tenantManagement.bannerHint', endpoint: 'banner', minWidth: 1400, maxWidth: 1500, minHeight: 300, maxHeight: 500, maxBytes: 1536 * 1024, square: false }
 ]
 interface ImageState { file: File | null; originalUrl: string; newUrl: string; version: number; validating: boolean }
 const newImageState = (): ImageState => ({ file: null, originalUrl: '', newUrl: '', version: 0, validating: false })
@@ -190,6 +197,10 @@ const save = async () => {
     activeTab.value = 'profile'
     return
   }
+  if (!(await boardFormRef.value?.validate().catch(() => false))) {
+    activeTab.value = 'images'
+    return
+  }
   saving.value = true
   try {
     const res = await saveTenant({ ...form, name: form.name.trim() }, {
@@ -222,7 +233,7 @@ onBeforeUnmount(() => {
 .image-field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 24px; }
 .image-description { color: var(--el-text-color-secondary); font-size: 12px; }
 .image-preview { max-width: min(100%, 500px); max-height: 140px; object-fit: contain; }
-.header-preview { max-width: min(100%, 140px); max-height: 45px; }
+.header-preview { max-width: min(100%, 150px); max-height: 45px; }
 .job-preview { width: 200px; height: auto; aspect-ratio: 1; max-width: 100%; max-height: 200px; }
 .image-file { display: flex; align-items: center; gap: 8px; }
 .remove-image { border: 0; background: none; cursor: pointer; color: var(--el-text-color-secondary); }

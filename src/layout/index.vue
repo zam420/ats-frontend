@@ -1,5 +1,8 @@
 <template>
-  <ElContainer class="layout">
+  <RouterView v-if="isCandidateJobsPage" v-slot="{ Component }">
+    <component :is="Component" :key="isApplicationsPage ? ROUTER_APPLICATIONS : ROUTER_JOBS" />
+  </RouterView>
+  <ElContainer v-else class="layout">
     <ElAside class="aside-pc-wrap" :class="isCollapse ? 'aside-collapse-wrap' : ''">
       <div
         class="aside-wrap"
@@ -76,8 +79,11 @@ import Avatar from './components/Header/components/Avatar.vue'
 import Language from './components/Header/components/Language.vue'
 import { useMenuStore } from '@/store/modules/menu'
 import { COLLAPSE_SM_WIDTH, COLLAPSE_LG_WIDTH } from '@/config'
+import { ROUTER_APPLICATIONS, ROUTER_APPLICATIONS_DETAIL, ROUTER_JOBS, ROUTER_JOBS_DETAIL } from '@/router/routerName'
 
 const route = useRoute()
+const isApplicationsPage = computed(() => route.name === ROUTER_APPLICATIONS || route.name === ROUTER_APPLICATIONS_DETAIL)
+const isCandidateJobsPage = computed(() => isApplicationsPage.value || route.name === ROUTER_JOBS || route.name === ROUTER_JOBS_DETAIL)
 const menuStore = useMenuStore()
 const globalStore = useGlobalStore()
 globalStore.initMenu()

@@ -4,6 +4,15 @@ import type { ScreeningFormListItem, ScreeningQuestion, ScreeningQuestionType } 
 
 declare namespace JobPosition {
   type ApplicationQuestionsDisplayMode = 'WITH_DESCRIPTION' | 'SEPARATE_TABS'
+  interface JobSearch {
+    title: string
+    workLocations: number[]
+    employmentTypes: (number | string)[]
+    workArrangementTypes: (number | string)[]
+    experienceLevelTypes: (number | string)[]
+    jobStatuses: number[]
+    jobPostedDateType: number | undefined
+  }
   interface JonPositionInfo {
     id: number
     title: string

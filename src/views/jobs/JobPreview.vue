@@ -1,5 +1,5 @@
 <template>
-  <div class="job-details">
+  <div class="job-details" :class="{ 'public-job-details': boardPath }">
     <div v-if="submitted" class="application-success">
       <h1>{{ $t('jobPosition.applicationThankYou') }}</h1>
       <p>{{ $t('jobPosition.applicationReceived') }}</p>
@@ -8,19 +8,25 @@
     <div v-else v-loading="loading" class="preview-content">
       <el-alert v-if="loadError" :title="$t('jobPosition.previewJobLoadError')" type="error" :closable="false" />
       <JobPositionPreview v-if="preview" embedded :preview-data="preview" :company-name="companyName"
-        :company-logo-url="logoUrl" :published-at="publishedAt" :submitting="submitting" @submit="apply" />
+        :company-logo-url="logoUrl" :published-at="publishedAt" :applied-at="appliedAt" :submitting="submitting" @submit="apply">
+        <template v-if="boardPath || showBackToJobs" #title-actions>
+          <el-button class="btn-light" @click="backToJobs">{{ $t('jobPosition.backToJobs') }}</el-button>
+        </template>
+      </JobPositionPreview>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { getJob, getJobsFilters, resolveJobLogoUrl, submitApplication, type ApplicationData } from '@/api/modules/jobs'
+import { getJob, getJobsFilters, getPublicBoardJob, getPublicBoardFilters, resolveJobLogoUrl, submitApplication, submitPublicApplication, type ApplicationData } from '@/api/modules/jobs'
 import { ROUTER_JOBS } from '@/router/routerName'
 import { useLocale } from '@/hooks/useLocale'
 import { WorkLocation } from '@/enums/workLocationEnum'
 import JobPositionPreview from '@/views/jobPosition/JobPositionPreview.vue'
 import { toPreviewQuestions, type JobPreview } from '@/views/jobPosition/jobPreview'
 
+const props = defineProps<{ boardPath?: string; showBackToJobs?: boolean }>()
+const emit = defineEmits<{ (event: 'submitted'): void }>()
 const route = useRoute()
 const router = useRouter()
 const { $t } = useLocale()
@@ -33,14 +39,20 @@ const companyName = ref('')
 const companyId = ref('')
 const logoUrl = ref('')
 const publishedAt = ref<string | null>(null)
+const appliedAt = ref<string | null>(null)
 let disposed = false
 const apply = async (data: ApplicationData, resume: File) => {
-  if (submitting.value || typeof route.params.id !== 'string') return
+  if (submitting.value || appliedAt.value || typeof route.params.id !== 'string') return
   submitting.value = true
   try {
-    const response = await submitApplication(route.params.id, data, resume)
+    const response = props.boardPath
+      ? await submitPublicApplication(props.boardPath, route.params.id, data, resume)
+      : await submitApplication(route.params.id, data, resume)
     if (!response.success) throw new Error('Application was not accepted')
-    if (!disposed) submitted.value = true
+    if (!disposed) {
+      submitted.value = true
+      emit('submitted')
+    }
   } catch (error) {
     console.error('Failed to submit job application', error)
     if (!disposed) ElMessage.error($t('jobPosition.applicationSubmitError'))
@@ -48,13 +60,20 @@ const apply = async (data: ApplicationData, resume: File) => {
     if (!disposed) submitting.value = false
   }
 }
-const exploreJobs = () => router.push({ path: `/${ROUTER_JOBS}`, query: { company: companyId.value, companyName: companyName.value } })
+const exploreJobs = () => props.boardPath
+  ? router.push({ name: 'public-job-board', params: { boardPath: props.boardPath } })
+  : router.push({ path: `/${ROUTER_JOBS}`, query: { company: companyId.value, companyName: companyName.value } })
+const backToJobs = () => props.boardPath
+  ? router.push({ name: 'public-job-board', params: { boardPath: props.boardPath } })
+  : router.push({ name: ROUTER_JOBS })
 
 onMounted(async () => {
   try {
     const id = route.params.id
     if (typeof id !== 'string' || !id) throw new Error('Job ID missing')
-    const [jobResponse, fieldsResponse] = await Promise.all([getJob(id), getJobsFilters()])
+    const [jobResponse, fieldsResponse] = props.boardPath
+      ? await Promise.all([getPublicBoardJob(props.boardPath, id), getPublicBoardFilters(props.boardPath)])
+      : await Promise.all([getJob(id), getJobsFilters()])
     const job = jobResponse.result
     const fields = fieldsResponse.result
     if (!jobResponse.success || !job || !fieldsResponse.success || !fields ||
@@ -82,6 +101,7 @@ onMounted(async () => {
     companyName.value = job.company_name
     companyId.value = job.company_id
     publishedAt.value = job.published_at
+    appliedAt.value = job.applied_at ?? null
     logoUrl.value = job.company_logo_url ? resolveJobLogoUrl(job.company_logo_url) : ''
   } catch (error) {
     console.error('Failed to load job preview', error)
@@ -97,7 +117,10 @@ onBeforeUnmount(() => {
 
 <style lang="less" scoped>
 .job-details { padding: 2.3em 2em 0.5rem; height: 100%; overflow: auto; }
+.public-job-details { padding-top: 25px; }
+.public-job-details :deep(.job-preview) { padding-top: 0; }
 .preview-content { min-height: 120px; }
-.application-success { margin: 60px auto; max-width: 700px; text-align: center; }
-.application-success p { margin: 20px 0; }
+.application-success { margin: 40px auto; max-width: 750px; text-align: center; }
+.application-success h1 {font-size: 24px;}
+.application-success p { margin: 20px 0 50px 0; font-size: 14px; }
 </style>

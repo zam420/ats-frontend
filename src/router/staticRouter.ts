@@ -6,6 +6,27 @@ import { useGlobalStore } from '@/store/modules/global'
  */
 export const staticRouter: RouteRecordRaw[] = [
   {
+    path: '/:boardPath/jobs',
+    name: 'public-job-board',
+    component: () => import('@/views/publicJobBoard/index.vue'),
+    meta: { title: 'Jobs', public: true, isHide: true }
+  },
+  {
+    path: '/:boardPath/jobs/:id',
+    name: 'public-job-detail',
+    component: () => import('@/views/publicJobBoard/index.vue'),
+    meta: { title: 'Job', public: true, isHide: true }
+  },
+  {
+    path: '/account',
+    component: () => import('@/layout/CandidateLayout.vue'),
+    meta: { authOnly: true, isHide: true },
+    children: [
+      { path: 'profile', component: () => import('@/views/account/Profile.vue'), meta: { title: 'Profile' } },
+      { path: 'password', component: () => import('@/views/account/Password.vue'), meta: { title: 'Change Password' } }
+    ]
+  },
+  {
     path: '/accept-invitation',
     name: 'accept-invitation',
     component: () => import('@/views/accept-invitation/index.vue'),

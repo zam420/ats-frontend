@@ -10,6 +10,7 @@ export interface CandidateJobSummary {
   company_has_logo: boolean
   company_logo_url: string | null
   published_at: string | null
+  applied_at?: string | null
   short_description: string | null
   employment_type: number
   work_arrangement_type: number
@@ -53,3 +54,18 @@ export const getJobsFilters = () => http.get<JobPosition.JobSearchFields>('/api/
 export const getJob = (id: string) => http.get<CandidateJob>(`/api/jobs/${encodeURIComponent(id)}`, undefined, { preserveHtml: true })
 export const resolveJobLogoUrl = (url: string) =>
   new URL(url, new URL(import.meta.env.VITE_API_URL || '/', window.location.origin)).href
+
+const publicBoardUrl = (path: string) => `/api/public/job-boards/${encodeURIComponent(path)}`
+export interface PublicJobBoard { name: string; header_logo_url: string | null; banner_url: string | null }
+export const getPublicBoard = (path: string) => http.get<PublicJobBoard>(publicBoardUrl(path))
+export const getPublicBoardFilters = (path: string) => http.get<JobPosition.JobSearchFields>(`${publicBoardUrl(path)}/filters`)
+export const getPublicBoardJobs = (path: string, params: object) =>
+  http.get<ResPage<CandidateJobSummary>>(`${publicBoardUrl(path)}/jobs`, params, { preserveHtml: true })
+export const getPublicBoardJob = (path: string, id: string) =>
+  http.get<CandidateJob>(`${publicBoardUrl(path)}/jobs/${encodeURIComponent(id)}`, undefined, { preserveHtml: true })
+export const submitPublicApplication = (path: string, id: string, data: ApplicationData, resume: File) => {
+  const body = new FormData()
+  body.append('application', new Blob([JSON.stringify(data)], { type: 'application/json' }))
+  body.append('resume', resume)
+  return http.post<string>(`${publicBoardUrl(path)}/jobs/${encodeURIComponent(id)}/apply`, body)
+}

@@ -1,7 +1,7 @@
 <template>
   <el-form class="job-search" :class="{ 'single-row': singleRow }" label-position="top" @submit.prevent="$emit('search')">
     <div class="job-search-row">
-      <el-form-item :label="$t('jobPosition.jobTitle')">
+      <el-form-item v-if="!hideTitle" :label="$t('jobPosition.jobTitle')">
         <el-input v-model="modelValue.title" maxlength="100" />
       </el-form-item>
       <el-form-item :label="$t('jobPosition.workLocation')">
@@ -48,17 +48,7 @@
 import type JobPosition from '@/api/interface/jobPosition'
 import { WorkLocation } from '@/enums/workLocationEnum'
 
-interface JobSearch {
-  title: string
-  workLocations: number[]
-  employmentTypes: (number | string)[]
-  workArrangementTypes: (number | string)[]
-  experienceLevelTypes: (number | string)[]
-  jobStatuses: number[]
-  jobPostedDateType: number | undefined
-}
-
-defineProps<{ modelValue: JobSearch; fields?: JobPosition.JobSearchFields; showStatus: boolean; singleRow?: boolean; withinPopover?: boolean; dateApplied?: boolean }>()
+defineProps<{ modelValue: JobPosition.JobSearch; fields?: JobPosition.JobSearchFields; showStatus: boolean; singleRow?: boolean; withinPopover?: boolean; dateApplied?: boolean; hideTitle?: boolean }>()
 defineEmits<{ (event: 'search'): void; (event: 'reset'): void }>()
 const locationOptions = Object.values(WorkLocation)
 </script>

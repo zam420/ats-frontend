@@ -1,4 +1,5 @@
 export default {
+  candidateLayout: { poweredBy: 'Powered by' },
   screeningForms: {
     title: 'Screening Questions Forms',
     create: 'Create Screening Questions Form',
@@ -112,7 +113,7 @@ export default {
     activate: 'Activate',
     activateSuccess: 'Account activated',
     activateFailed: 'Activation failed',
-    logout: 'Sign out'
+    logout: 'Log out'
   },
   tenantManagement: {
     title: 'Tenant Management',
@@ -120,16 +121,16 @@ export default {
     edit: 'Edit Tenant',
     profile: 'Profile',
     emailSetup: 'Email Setup',
-    logosAndBanner: 'Logos and Banner',
+    logosAndBanner: 'Job Board Setup',
     headerLogo: 'Logo for Header',
     headerLogoDescription: '(A logo displayed in the header)',
     jobPostingLogo: 'Logo for Job Posting',
     jobPostingLogoDescription: "(A square-dimension logo that's displayed with job title for each job posting)",
     banner: 'Banner',
     bannerDescription: '(An image used as a banner)',
-    headerLogoHint: 'JPG, PNG or SVG; 60–140 px wide, 20–45 px high; maximum 500 KB. SVGs with only a viewBox are scaled to fit.',
+    headerLogoHint: 'JPG, PNG or SVG; 60–150 px wide, 20–45 px high; maximum 500 KB. SVGs with only a viewBox are scaled to fit.',
     jobPostingLogoHint: 'JPG, PNG or SVG; square, 64–200 px; maximum 500 KB. SVGs with only a viewBox are fitted into a square.',
-    bannerHint: 'JPG, PNG or SVG; 1400–1500 px wide, 300–350 px high; maximum 1.5 MB.',
+    bannerHint: 'JPG, PNG or SVG; 1400–1500 px wide, 300–500 px high; maximum 1.5 MB.',
     uploadImage: 'Upload file',
     invalidImage: 'The file must match the specified image format, dimensions and size.',
     loadError: 'Could not load the tenant.',
@@ -137,7 +138,8 @@ export default {
     organizationName: 'Organization Name',
     description: 'Description',
     jobBoardPath: 'Job board URL path',
-    invalidJobBoardPath: 'Use up to 50 lowercase letters, digits or hyphens.',
+    invalidJobBoardPath: 'Use 3 to 50 lowercase letters, digits or hyphens.',
+    reservedJobBoardPath: 'This path is reserved for an application page.',
     logo: 'Logo',
     logoHint: 'JPG, PNG or SVG, up to 1 MB and 200 x 200 pixels.',
     invalidLogo: 'Choose a valid JPG, PNG or SVG logo up to 1 MB and 200 x 200 pixels.',
@@ -201,6 +203,17 @@ export default {
     message: 'Message',
     share: 'Share'
   },
+  account: {
+    phone: 'Phone number',
+    invalidPhone: 'Enter at least 4 characters.',
+    loadError: 'Could not load your profile.',
+    saveError: 'Could not save your profile.',
+    saved: 'Profile saved.',
+    currentPassword: 'Current password',
+    passwordLength: 'Password must be 8 to 20 characters.',
+    passwordSaved: 'Password changed. Please sign in again.',
+    passwordError: 'Could not change your password. Check your current password.'
+  },
   header: {
     componentSize: 'Component size',
     language: 'Language',
@@ -212,7 +225,7 @@ export default {
     personalData: 'Personal Data',
     changePassword: 'Change Password',
     logout: 'Logout',
-    signOut: 'Sign Out',
+    signOut: 'Log out',
     notification: 'Notification ({total})',
     message: 'Message ({total})',
     toDo: 'To Do ({total})',
@@ -281,8 +294,8 @@ export default {
     success: 'Success',
     usernameMsg: 'Please enter user name',
     passwordMsg: 'Please enter password',
-    logoutTitle: 'Sign Out',
-    logoutMsg: 'Are you sure you want to sign out?',
+    logoutTitle: 'Log out',
+    logoutMsg: 'Are you sure you want to log out?',
     uploadSuc: 'Uploaded Successfully',
     uploadFailed: 'Upload Failed',
     noMessage: 'No Message',
@@ -736,6 +749,7 @@ export default {
   jobPosition: {
     filter: 'Filter',
     searchJobs: 'Search jobs',
+    searchForJob: 'Search for a job',
     applicationFieldsRequired: 'Complete all required fields and enter a valid email address.',
     applicationResumeInvalid: 'Upload a PDF, DOC or DOCX resume no larger than 5 MB.',
     applicationQuestionsRequired: 'Answer all required questions.',
@@ -743,6 +757,7 @@ export default {
     applicationThankYou: 'Thank you for applying!',
     applicationReceived: "Your application has been received. We'll get back to you if your background aligns with our expectations.",
     exploreCompanyJobs: 'Explore more jobs at {company}',
+    backToJobs: 'Back to Jobs',
     companyJobsFilter: 'Showing jobs at {company}. Use Reset to see all companies.',
     noJobs: 'No jobs found.',
     jobsLoadError: 'Could not load jobs.',

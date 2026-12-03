@@ -11,13 +11,16 @@
         <div class="company-heading">
           <div class="job-title-row">
             <h1 class="job-title">{{ preview.title }}</h1>
-            <el-button
-              v-if="preview.screeningDisplayMode === 'description' && !descriptionOnly"
-              type="primary"
-              @click="scrollToApplication"
-            >
-              {{ $t('jobPosition.apply') }}
-            </el-button>
+            <div v-if="$slots['title-actions'] || (preview.screeningDisplayMode === 'description' && !descriptionOnly && !appliedAt)" class="job-title-actions">
+              <slot name="title-actions" />
+              <el-button
+                v-if="preview.screeningDisplayMode === 'description' && !descriptionOnly && !appliedAt"
+                type="primary"
+                @click="scrollToApplication"
+              >
+                {{ $t('jobPosition.apply') }}
+              </el-button>
+            </div>
           </div>
           <div v-if="company" class="company-name">{{ company.name }}</div>
         </div>
@@ -27,7 +30,10 @@
         <div class="job-fact"><span>{{ $t('jobPosition.workArrangement') }}:</span> {{ preview.workArrangement || '—' }}</div>
         <div class="job-fact"><span>{{ $t('jobPosition.workLocation') }}:</span> <WorkLocationSummary :locations="preview.workLocation" /></div>
       </div>
-      <p class="posted-date">{{ $t('jobPosition.previewPostedDate') }}: {{ postedDate }}</p>
+      <p class="posted-date">
+        {{ $t('jobPosition.previewPostedDate') }}: {{ postedDate }}
+        <span v-if="appliedAt" class="applied-date">{{ $t('jobPosition.applicationDate') }}: {{ appliedDate }}</span>
+      </p>
       <template v-if="descriptionOnly">
         <hr class="description-divider" />
         <div class="ql-editor job-rich-text preview-description" v-html="description"></div>
@@ -35,24 +41,28 @@
       <template v-else-if="preview.screeningDisplayMode === 'description'">
         <hr class="description-divider" />
         <div class="ql-editor job-rich-text preview-description" v-html="description"></div>
-        <ApplicantInformationPreview ref="applicantRef" />
-        <section v-if="preview.questions.length" class="additional-questions">
-          <h1>{{ $t('jobPosition.additionalQuestions') }}</h1>
-          <ScreeningQuestionsPreview v-if="preview.questions.length" ref="questionsRef" class="additional-questions-content" :questions="preview.questions" />
-        </section>
-        <el-button type="primary" class="submit-application-button" :loading="submitting" @click="submit">{{ $t('jobPosition.submitApplication') }}</el-button>
+        <template v-if="!appliedAt">
+          <ApplicantInformationPreview ref="applicantRef" />
+          <section v-if="preview.questions.length" class="additional-questions">
+            <h1>{{ $t('jobPosition.additionalQuestions') }}</h1>
+            <ScreeningQuestionsPreview ref="questionsRef" class="additional-questions-content" :questions="preview.questions" />
+          </section>
+          <el-button type="primary" class="submit-application-button" :loading="submitting" @click="submit">{{ $t('jobPosition.submitApplication') }}</el-button>
+        </template>
       </template>
       <el-tabs v-else v-model="activePreviewTab" class="preview-tabs">
         <el-tab-pane :label="$t('jobPosition.jobDescription')" name="description">
           <div class="ql-editor job-rich-text preview-description" v-html="description"></div>
         </el-tab-pane>
-        <el-tab-pane :label="$t('jobPosition.applyForThisJob')" name="questions">
-          <ApplicantInformationPreview ref="applicantRef" :show-heading="false" />
-          <section v-if="preview.questions.length" class="additional-questions">
-            <h1>{{ $t('jobPosition.additionalQuestions') }}</h1>
-            <ScreeningQuestionsPreview v-if="preview.questions.length" ref="questionsRef" class="additional-questions-content" :questions="preview.questions" />
-          </section>
-          <el-button type="primary" class="submit-application-button" :loading="submitting" @click="submit">{{ $t('jobPosition.submitApplication') }}</el-button>
+        <el-tab-pane :label="$t('jobPosition.applyForThisJob')" name="questions" :disabled="!!appliedAt">
+          <template v-if="!appliedAt">
+            <ApplicantInformationPreview ref="applicantRef" :show-heading="false" />
+            <section v-if="preview.questions.length" class="additional-questions">
+              <h1>{{ $t('jobPosition.additionalQuestions') }}</h1>
+              <ScreeningQuestionsPreview ref="questionsRef" class="additional-questions-content" :questions="preview.questions" />
+            </section>
+            <el-button type="primary" class="submit-application-button" :loading="submitting" @click="submit">{{ $t('jobPosition.submitApplication') }}</el-button>
+          </template>
         </el-tab-pane>
       </el-tabs>
     </article>
@@ -76,13 +86,13 @@ import './jobRichText.less'
 import type { ApplicationData } from '@/api/modules/jobs'
 import { useLocale } from '@/hooks/useLocale'
 
-const props = defineProps<{ embedded?: boolean; descriptionOnly?: boolean; previewData?: JobPreview; companyName?: string; companyLogoUrl?: string; publishedAt?: string | null; submitting?: boolean }>()
+const props = defineProps<{ embedded?: boolean; descriptionOnly?: boolean; previewData?: JobPreview; companyName?: string; companyLogoUrl?: string; publishedAt?: string | null; appliedAt?: string | null; submitting?: boolean }>()
 const emit = defineEmits<{ (event: 'submit', data: ApplicationData, resume: File): void }>()
 const { $t } = useLocale()
 const applicantRef = ref<InstanceType<typeof ApplicantInformationPreview>>()
 const questionsRef = ref<InstanceType<typeof ScreeningQuestionsPreview>>()
 const submit = () => {
-  if (!props.embedded || props.submitting) return
+  if (!props.embedded || props.submitting || props.appliedAt) return
   try {
     if (!applicantRef.value || (preview.value?.questions.length && !questionsRef.value)) throw new Error('Application form is not ready')
     const applicant = applicantRef.value.getApplication()
@@ -113,6 +123,8 @@ const description = computed(() => jobRichTextToHtml(preview.value?.description)
 const postedDate = computed(() => props.embedded
   ? (props.publishedAt && moment(props.publishedAt).isValid() ? moment(props.publishedAt).format(DATE_FORMAT) : '—')
   : moment().format(DATE_FORMAT))
+const appliedDate = computed(() => props.appliedAt && moment(props.appliedAt).isValid()
+  ? moment(props.appliedAt).format(DATE_FORMAT) : '—')
 let disposed = false
 watch(() => [props.previewData, props.companyName, props.companyLogoUrl] as const, ([data, name, logo]) => {
   if (!props.embedded) return
@@ -122,6 +134,9 @@ watch(() => [props.previewData, props.companyName, props.companyLogoUrl] as cons
   logoError.value = false
   activePreviewTab.value = 'description'
 }, { immediate: true })
+watch(() => props.appliedAt, applied => {
+  if (applied) activePreviewTab.value = 'description'
+})
 
 const scrollToApplication = () => {
   document.getElementById('your-application-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -225,11 +240,14 @@ onBeforeUnmount(() => {
 .company-logo { width: 100px; height: 100px; object-fit: contain; }
 .company-heading { min-width: 0; flex: 1; }
 .job-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.job-title-actions { display: flex; align-items: center; gap: 12px; }
+.job-title-actions :deep(.el-button + .el-button) { margin-left: 0 !important; }
 .company-name { font-size: 18px; font-weight: 600; }
 .job-title { min-width: 0; flex: 1; font-size: 28px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .job-facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size:13px; }
 .job-fact > span:first-child { font-weight: 600; }
 .posted-date { margin: 12px 0 18px; font-size:12px; }
+.applied-date { margin-left: 24px; }
 .description-divider { border: 0; border-top: 1px solid var(--el-border-color); margin: 0 0 0px; }
 .preview-description { height: auto; overflow-y: visible; padding: 0; font-size: 14px; overflow-wrap: anywhere; margin-top:28px; }
 .preview-tabs .preview-description { margin-bottom: 28px; }
