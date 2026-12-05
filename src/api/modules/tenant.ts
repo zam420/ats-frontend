@@ -18,7 +18,7 @@ export interface SidebarBranding {
   header_logo_url: string | null
   favicon_url: string | null
 }
-type TenantImage = 'logo' | 'header-logo' | 'banner' | 'favicon' | 'menubar-logo' | 'login-sidebar'
+type TenantImage = 'logo' | 'header-logo' | 'banner' | 'favicon' | 'menubar-logo' | 'login-sidebar' | 'email-header-banner' | 'email-footer-banner'
 
 export interface Tenant {
   id: string
@@ -29,6 +29,10 @@ export interface Tenant {
   has_logo: boolean
   has_header_logo: boolean
   has_banner: boolean
+  has_email_header_banner: boolean
+  email_header_banner_enabled: boolean
+  has_email_footer_banner: boolean
+  email_footer_banner_enabled: boolean
   subscription_tier: SubscriptionTier
   has_favicon: boolean
   has_menubar_logo: boolean
@@ -56,6 +60,10 @@ export interface TenantRequest {
   remove_menubar_logo?: boolean
   remove_login_sidebar?: boolean
   customize_sidebar?: boolean
+  email_header_banner_enabled?: boolean
+  email_footer_banner_enabled?: boolean
+  remove_email_header_banner?: boolean
+  remove_email_footer_banner?: boolean
   smtp_accounts?: TenantSmtpSettings[]
 }
 
@@ -85,7 +93,7 @@ export const getTenantImage = (id: string, type: TenantImage) =>
 export const getCurrentBrandImage = (type: TenantImage) =>
   http.getFile<never>(`/api/brand/image/${type}`, undefined, { noLoading: true })
 
-export const saveTenant = (data: TenantRequest, images: { logo: File | null; headerLogo: File | null; banner: File | null; favicon: File | null; menubarLogo: File | null; loginSidebar: File | null }, currentBrand = false) => {
+export const saveTenant = (data: TenantRequest, images: { logo: File | null; headerLogo: File | null; banner: File | null; favicon: File | null; menubarLogo: File | null; loginSidebar: File | null; emailHeaderBanner?: File | null; emailFooterBanner?: File | null }, currentBrand = false) => {
   const form = new FormData()
   form.append('tenant', new Blob([JSON.stringify(data)], { type: 'application/json' }))
   for (const [key, file] of Object.entries(images)) {

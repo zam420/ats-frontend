@@ -25,10 +25,12 @@
         </el-form>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.logosAndBanner')" name="images">
-        <TenantImageField v-for="image in imageFields.filter(item => item.key === 'logo')" :key="image.key"
-          :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
-          :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
-          :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+        <section class="board-section">
+          <TenantImageField v-for="image in imageFields.filter(item => item.key === 'logo')" :key="image.key"
+            :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
+            :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
+            :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+        </section>
         <section class="board-section">
           <div class="board-heading">
             <el-checkbox v-model="boardEnabled" :disabled="!ready || saving">{{ $t('tenantManagement.enableJobBoard') }}</el-checkbox>
@@ -67,23 +69,41 @@
             :required="customizeSidebar" :disabled="!customizeSidebar || !ready || saving"
             :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
         </section>
-        <TenantImageField v-for="image in imageFields.filter(item => item.key === 'loginSidebar')"
-          :key="image.key" :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
-          :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
-          :has-original="images[image.key].hasOriginal && !images[image.key].removed" clearable
-          :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+        <section class="board-section">
+          <TenantImageField v-for="image in imageFields.filter(item => item.key === 'loginSidebar')"
+            :key="image.key" :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
+            :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
+            :has-original="images[image.key].hasOriginal && !images[image.key].removed" clearable
+            :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+        </section>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.emailSetup')" name="email">
-        <p>{{ $t('tenantManagement.smtpSaveOnly') }}</p>
-        <el-button :icon="Plus" :disabled="!ready || !filtersReady || saving || testingSmtp || smtpAccounts.length >= 5" @click="openSmtpDialog()">
-          {{ $t('tenantManagement.smtpAdd') }}
-        </el-button>
-        <div v-for="(account, index) in smtpAccounts" :key="account.id || index" class="smtp-account">
-          <span>{{ account.username }}</span>
-          <el-button :disabled="saving || testingSmtp" @click="openSmtpDialog(index)">{{ $t('tenantManagement.smtpEdit') }}</el-button>
-          <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('test', index)">{{ $t('tenantManagement.smtpTest') }}</el-button>
-          <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('remove', index)">{{ $t('tenantManagement.smtpRemove') }}</el-button>
-        </div>
+        <section v-if="isEdit" class="board-section email-banners">
+          <div v-for="banner in emailBannerFields" :key="banner.key" class="email-banner-column">
+            <div class="board-heading">
+              <el-checkbox v-model="emailBannerEnabled[banner.key]" :disabled="!ready || saving">{{ $t(banner.enableLabel) }}</el-checkbox>
+            </div>
+            <TenantImageField :kind="banner.key" :label="banner.label" hint="tenantManagement.emailBannerHint"
+              :url="images[banner.key].removed ? '' : images[banner.key].newUrl || images[banner.key].originalUrl"
+              :file="images[banner.key].file" :has-original="images[banner.key].hasOriginal && !images[banner.key].removed"
+              clearable :disabled="!emailBannerEnabled[banner.key] || !ready || saving"
+              :on-change="file => selectImage(banner.key, file)" @remove="removeImage(banner.key)" />
+          </div>
+        </section>
+        <section class="board-section">
+          <p>{{ $t('tenantManagement.smtpSaveOnly') }}</p>
+          <div>
+            <el-button :icon="Plus" :disabled="!ready || !filtersReady || saving || testingSmtp || smtpAccounts.length >= 5" @click="openSmtpDialog()">
+              {{ $t('tenantManagement.smtpAdd') }}
+            </el-button>
+            <div v-for="(account, index) in smtpAccounts" :key="account.id || index" class="smtp-account">
+              <span>{{ account.username }}</span>
+              <el-button :disabled="saving || testingSmtp" @click="openSmtpDialog(index)">{{ $t('tenantManagement.smtpEdit') }}</el-button>
+              <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('test', index)">{{ $t('tenantManagement.smtpTest') }}</el-button>
+              <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('remove', index)">{{ $t('tenantManagement.smtpRemove') }}</el-button>
+            </div>
+          </div>
+        </section>
       </el-tab-pane>
     </el-tabs>
     <el-dialog v-model="smtpDialogVisible" :title="$t(smtpEditingIndex === null ? 'tenantManagement.smtpAdd' : 'tenantManagement.smtpEdit')"
@@ -180,6 +200,11 @@ const tierLabel = (tier: SubscriptionTier) => tiers.value.find(item => item.code
 watch(() => form.subscription_tier, tier => { if (tier === 'CORE' && activeTab.value === 'advanced') activeTab.value = 'profile' })
 const boardEnabled = ref(false)
 const customizeSidebar = ref(false)
+const emailBannerEnabled = reactive({ emailHeaderBanner: false, emailFooterBanner: false })
+const emailBannerFields = [
+  { key: 'emailHeaderBanner', label: 'tenantManagement.emailHeaderBanner', enableLabel: 'tenantManagement.enableEmailHeaderBanner' },
+  { key: 'emailFooterBanner', label: 'tenantManagement.emailFooterBanner', enableLabel: 'tenantManagement.enableEmailFooterBanner' }
+] as const
 const savedBoardPath = ref('')
 type SmtpDraft = TenantSmtpSettings & { hasPassword: boolean }
 const smtpAccounts = ref<SmtpDraft[]>([])
@@ -207,18 +232,20 @@ const previewFields = ref<JobPosition.JobSearchFields>()
 const previewJobs = ref<CandidateJobSummary[]>([])
 const jobBoardHost = `${window.location.host}/`
 const reservedPathPattern = /^(?!(?:account|activate|accept-invitation|api|applications|assets|cvmanagement|demo|demo1|demo2|forgot-password|interviews|job|jobs|layout|login|register|settings|talentpool|403|404|500)$).*$/
-type ImageKey = 'headerLogo' | 'logo' | 'banner' | 'favicon' | 'menubarLogo' | 'loginSidebar'
-const imageFields: { key: ImageKey; label: string; description: string; hint: string; endpoint: 'logo' | 'header-logo' | 'banner' | 'favicon' | 'menubar-logo' | 'login-sidebar'; minWidth: number; maxWidth: number; minHeight: number; maxHeight: number; maxBytes: number; square: boolean }[] = [
+type ImageKey = 'headerLogo' | 'logo' | 'banner' | 'favicon' | 'menubarLogo' | 'loginSidebar' | 'emailHeaderBanner' | 'emailFooterBanner'
+const imageFields: { key: ImageKey; label: string; description?: string; hint: string; endpoint: 'logo' | 'header-logo' | 'banner' | 'favicon' | 'menubar-logo' | 'login-sidebar' | 'email-header-banner' | 'email-footer-banner'; minWidth: number; maxWidth: number; minHeight: number; maxHeight: number; maxBytes: number; square: boolean }[] = [
   { key: 'headerLogo', label: 'tenantManagement.headerLogo', description: 'tenantManagement.headerLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'header-logo', minWidth: 60, maxWidth: 150, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
   { key: 'logo', label: 'tenantManagement.jobPostingLogo', description: 'tenantManagement.jobPostingLogoDescription', hint: 'tenantManagement.jobPostingLogoHint', endpoint: 'logo', minWidth: 64, maxWidth: 200, minHeight: 64, maxHeight: 200, maxBytes: 500 * 1024, square: true },
-  { key: 'banner', label: 'tenantManagement.banner', description: 'tenantManagement.bannerDescription', hint: 'tenantManagement.bannerHint', endpoint: 'banner', minWidth: 1400, maxWidth: 1500, minHeight: 300, maxHeight: 500, maxBytes: 1536 * 1024, square: false },
+  { key: 'banner', label: 'tenantManagement.banner', description: 'tenantManagement.bannerDescription', hint: 'tenantManagement.bannerHint', endpoint: 'banner', minWidth: 1400, maxWidth: 1500, minHeight: 300, maxHeight: 500, maxBytes: 2 * 1024 * 1024, square: false },
+  { key: 'emailHeaderBanner', label: 'tenantManagement.emailHeaderBanner', hint: 'tenantManagement.emailBannerHint', endpoint: 'email-header-banner', minWidth: 400, maxWidth: 600, minHeight: 120, maxHeight: 250, maxBytes: 500 * 1024, square: false },
+  { key: 'emailFooterBanner', label: 'tenantManagement.emailFooterBanner', hint: 'tenantManagement.emailBannerHint', endpoint: 'email-footer-banner', minWidth: 400, maxWidth: 600, minHeight: 120, maxHeight: 250, maxBytes: 500 * 1024, square: false },
   { key: 'favicon', label: 'tenantManagement.favicon', description: 'tenantManagement.faviconDescription', hint: 'tenantManagement.faviconHint', endpoint: 'favicon', minWidth: 1, maxWidth: 100, minHeight: 1, maxHeight: 100, maxBytes: 256 * 1024, square: true },
   { key: 'menubarLogo', label: 'tenantManagement.menubarLogo', description: 'tenantManagement.menubarLogoDescription', hint: 'tenantManagement.headerLogoHint', endpoint: 'menubar-logo', minWidth: 60, maxWidth: 150, minHeight: 20, maxHeight: 45, maxBytes: 500 * 1024, square: false },
   { key: 'loginSidebar', label: 'tenantManagement.loginSidebar', description: 'tenantManagement.loginSidebarDescription', hint: 'tenantManagement.loginSidebarHint', endpoint: 'login-sidebar', minWidth: 700, maxWidth: 800, minHeight: 800, maxHeight: 900, maxBytes: 2 * 1024 * 1024, square: false }
 ]
 interface ImageState { file: File | null; originalUrl: string; newUrl: string; version: number; validating: boolean; removed: boolean; hasOriginal: boolean }
 const newImageState = (): ImageState => ({ file: null, originalUrl: '', newUrl: '', version: 0, validating: false, removed: false, hasOriginal: false })
-const images = reactive<Record<ImageKey, ImageState>>({ headerLogo: newImageState(), logo: newImageState(), banner: newImageState(), favicon: newImageState(), menubarLogo: newImageState(), loginSidebar: newImageState() })
+const images = reactive<Record<ImageKey, ImageState>>({ headerLogo: newImageState(), logo: newImageState(), banner: newImageState(), favicon: newImageState(), menubarLogo: newImageState(), loginSidebar: newImageState(), emailHeaderBanner: newImageState(), emailFooterBanner: newImageState() })
 const originalHeaderFile = ref<File | null>(null)
 const autoMenubarFile = computed(() => customizeSidebar.value && boardEnabled.value && !images.menubarLogo.hasOriginal && !images.menubarLogo.file && !images.menubarLogo.removed
   ? images.headerLogo.file || originalHeaderFile.value : null)
@@ -250,6 +277,8 @@ const loadTenant = async () => {
     savedBoardPath.value = res.result.job_board_path ?? ''
     boardEnabled.value = !!savedBoardPath.value
     customizeSidebar.value = res.result.customize_sidebar
+    emailBannerEnabled.emailHeaderBanner = res.result.email_header_banner_enabled
+    emailBannerEnabled.emailFooterBanner = res.result.email_footer_banner_enabled
     smtpAccounts.value = res.result.smtp_accounts.map(account => ({ ...account, password: '', hasPassword: account.has_password }))
     originalSmtpAccounts.clear()
     for (const account of res.result.smtp_accounts) originalSmtpAccounts.set(account.id, account)
@@ -257,7 +286,8 @@ const loadTenant = async () => {
     boardFormRef.value?.clearValidate()
     const present: Record<ImageKey, boolean> = {
       logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner,
-      favicon: res.result.has_favicon, menubarLogo: res.result.has_menubar_logo, loginSidebar: res.result.has_login_sidebar
+      favicon: res.result.has_favicon, menubarLogo: res.result.has_menubar_logo, loginSidebar: res.result.has_login_sidebar,
+      emailHeaderBanner: res.result.has_email_header_banner, emailFooterBanner: res.result.has_email_footer_banner
     }
     for (const image of imageFields) images[image.key].hasOriginal = present[image.key]
     await Promise.all(imageFields.filter(image => present[image.key]).map(async image => {
@@ -446,7 +476,7 @@ const removeImage = (key: ImageKey) => {
   state.version++
   state.validating = false
   state.file = null
-  if (key === 'favicon' || key === 'menubarLogo' || key === 'loginSidebar') state.removed = true
+  if (key === 'favicon' || key === 'menubarLogo' || key === 'loginSidebar' || key === 'emailHeaderBanner' || key === 'emailFooterBanner') state.removed = true
   if (state.newUrl) URL.revokeObjectURL(state.newUrl)
   state.newUrl = ''
 }
@@ -501,11 +531,17 @@ const save = async () => {
       customize_sidebar: form.subscription_tier !== 'CORE' && customizeSidebar.value,
       remove_favicon: customizeSidebar.value && images.favicon.removed,
       remove_menubar_logo: customizeSidebar.value && images.menubarLogo.removed, remove_login_sidebar: images.loginSidebar.removed,
+      ...(isEdit ? {
+        email_header_banner_enabled: emailBannerEnabled.emailHeaderBanner, email_footer_banner_enabled: emailBannerEnabled.emailFooterBanner,
+        remove_email_header_banner: images.emailHeaderBanner.removed, remove_email_footer_banner: images.emailFooterBanner.removed
+      } : {}),
       smtp_accounts: smtpAccounts.value.map(smtpPayload) }, {
       logo: images.logo.file, headerLogo: boardEnabled.value ? images.headerLogo.file : null, banner: boardEnabled.value ? images.banner.file : null,
       favicon: form.subscription_tier !== 'CORE' && customizeSidebar.value ? images.favicon.file : null,
       menubarLogo: form.subscription_tier !== 'CORE' && customizeSidebar.value ? images.menubarLogo.file || autoMenubarFile.value : null,
-      loginSidebar: form.subscription_tier !== 'CORE' ? images.loginSidebar.file : null
+      loginSidebar: form.subscription_tier !== 'CORE' ? images.loginSidebar.file : null,
+      emailHeaderBanner: isEdit ? images.emailHeaderBanner.file : null,
+      emailFooterBanner: isEdit ? images.emailFooterBanner.file : null
     }, isBrand)
     if (!res?.success) throw new Error('Tenant save failed')
     mittBus.emit('tenant-branding-updated')
@@ -536,7 +572,12 @@ onBeforeUnmount(() => {
 .tenant-tabs :deep(.el-form-item__label), .tenant-tabs :deep(.image-field > label), .board-heading :deep(.el-checkbox__label) { font-weight: 500; }
 .board-section { display: flex; flex-direction: column; gap: 15px; border: 1px solid var(--el-border-color); border-radius: 8px; padding: 20px; }
 .board-section + .image-field { margin-top: 24px; }
+.board-section + .board-section { margin-top: 24px; }
 .board-heading { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+.board-section.email-banners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.email-banner-column { min-width: 0; }
+.email-banner-column :deep(.el-checkbox) { height: auto; max-width: 100%; }
+.email-banner-column :deep(.el-checkbox__label) { white-space: normal; }
 .smtp-form :deep(.el-form-item) { max-width: 300px; }
 .smtp-account { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .smtp-account span { min-width: 220px; overflow-wrap: anywhere; }

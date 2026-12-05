@@ -1,6 +1,6 @@
 <template>
   <div class="image-field">
-    <label>{{ $t(label) }} <span v-if="required" class="required">*</span> <span class="image-description">{{ $t(description) }}</span></label>
+    <label>{{ $t(label) }} <span v-if="required" class="required">*</span> <span v-if="description" class="image-description">{{ $t(description) }}</span></label>
     <div v-if="url" class="preview-wrap">
       <img class="image-preview" :class="{ 'header-preview': kind === 'headerLogo' || kind === 'menubarLogo', 'job-preview': kind === 'logo', 'favicon-preview': kind === 'favicon' }"
         :src="url" :alt="$t(label)" />
@@ -24,7 +24,7 @@
 import type { UploadFile } from 'element-plus'
 import { Close } from '@element-plus/icons-vue'
 
-defineProps<{ kind: string; label: string; description: string; hint: string; url: string; file: File | null; disabled: boolean; required?: boolean; clearable?: boolean; hasOriginal?: boolean; onChange: (file: UploadFile) => void }>()
+defineProps<{ kind: string; label: string; description?: string; hint: string; url: string; file: File | null; disabled: boolean; required?: boolean; clearable?: boolean; hasOriginal?: boolean; onChange: (file: UploadFile) => void }>()
 defineEmits<{ (event: 'remove'): void }>()
 </script>
 
