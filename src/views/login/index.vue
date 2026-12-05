@@ -79,7 +79,7 @@ import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { loginApi } from '@/api/modules/auth'
 import { useGlobalStore } from '@/store/modules/global'
-import { authLocation } from '@/router/authRoutes'
+import { authLocation, loginDestination } from '@/router/authRoutes'
 import AuthShell from '@/views/auth-shell/index.vue'
 
 const REMEMBER_KEY = 'rememberedEmail'
@@ -107,7 +107,10 @@ const submit = async () => {
       localStorage.removeItem(REMEMBER_KEY)
     }
     await globalStore.login(res)
-    router.replace((route.query.redirect as string) || '/')
+    const hasRedirect = typeof route.query.redirect === 'string' && !!route.query.redirect
+    const landingPath = !globalStore.activationRequired && !hasRedirect
+      ? await globalStore.resolveAuthLandingPath(route) : undefined
+    router.replace(loginDestination(route, globalStore.activationRequired, landingPath))
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.loginFailed'))
   } finally {

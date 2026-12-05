@@ -7,7 +7,7 @@ import User from '../interface/user'
 
 // 获取用户信息
 export const getUserInfoApi = () => {
-  return http.get<User.UserInfo[]>('api/user/')
+  return http.get<User.CurrentUserInfo>('api/user/')
 }
 
 // 通过 role code 获取 用户列表

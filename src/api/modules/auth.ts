@@ -1,6 +1,5 @@
 ﻿import axios from 'axios'
 import { getSelectedLocale } from '@/language/locale'
-import type { ResultData } from '@/api/interface'
 
 // The /auth endpoints return plain payloads (not the ApiResult wrapper), so they bypass the shared interceptors.
 const authHttp = axios.create({
@@ -105,17 +104,5 @@ export const refreshApi = () => request('/api/auth/refresh', {})
 
 export const activateApi = (email: string, activationCode: string) =>
   postNoResult('/api/auth/activate', { email, activation_code: activationCode })
-
-export const getTenantLoginPath = async (accessToken: string): Promise<string | null> => {
-  const res = await authHttp.get<ResultData<string>>('/api/auth/tenant-login-path', {
-    headers: { Authorization: accessToken },
-    timeout: 10000
-  })
-  if (!res.data?.success || (res.data.result != null &&
-      (typeof res.data.result !== 'string' || !/^[a-z0-9-]{3,50}$/.test(res.data.result)))) {
-    throw new Error('Invalid tenant login path response')
-  }
-  return res.data.result ?? null
-}
 
 export const logoutApi = () => authHttp.post('/api/auth/logout', {}).catch(() => undefined)

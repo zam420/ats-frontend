@@ -5,7 +5,39 @@ type AuthPage = 'login' | 'register' | 'forgot-password' | 'activate' | 'accept-
 export const authPath = (boardPath: unknown, page: AuthPage) =>
   typeof boardPath === 'string' && boardPath ? `/${encodeURIComponent(boardPath)}/${page}` : `/${page}`
 
+export const logoutLoginPath = (route: Pick<RouteLocationNormalized, 'params'>, fallback = '/login') => {
+  const boardPath = route.params.boardPath
+  return typeof boardPath === 'string' && boardPath ? authPath(boardPath, 'login') : fallback
+}
+
 export const authLocation = (route: Pick<RouteLocationNormalized, 'meta' | 'params' | 'query'>, page: AuthPage) => ({
   path: authPath(route.meta.tenantAuth ? route.params.boardPath : undefined, page),
   query: typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : undefined
 })
+
+export const authLandingPath = (route: Pick<RouteLocationNormalized, 'meta' | 'params'>) => {
+  const boardPath = route.meta.tenantAuth ? route.params.boardPath : undefined
+  return typeof boardPath === 'string' && boardPath ? `/${encodeURIComponent(boardPath)}/jobs` : '/'
+}
+
+export const brandJobPath = (boardPath: string | null) =>
+  boardPath ? `/${encodeURIComponent(boardPath)}/job` : '/'
+
+export const resolveBrandLandingPath = (
+  route: Pick<RouteLocationNormalized, 'meta' | 'params'>,
+  candidate: boolean,
+  canAccessJob: boolean,
+  brandPath: string | null
+) => {
+  if (!route.meta.tenantAuth) return '/'
+  if (candidate) return authLandingPath(route)
+  if (!canAccessJob) return '/'
+  return brandJobPath(brandPath)
+}
+
+export const loginDestination = (route: Pick<RouteLocationNormalized, 'meta' | 'params' | 'query'>, activationRequired: boolean, landingPath = authLandingPath(route)) => {
+  if (activationRequired) return authLocation(route, 'activate')
+  return typeof route.query.redirect === 'string' && route.query.redirect
+    ? route.query.redirect
+    : landingPath
+}

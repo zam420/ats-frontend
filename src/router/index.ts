@@ -7,7 +7,9 @@ import { ROUTER_404, ROUTER_ACTIVATE, ROUTER_CANDIDATE_DETAIL, ROUTER_LOGIN, ROU
 import { useMenuStore } from '@/store/modules/menu'
 import { isHasPermission } from '@/utils'
 import { UserPermissionEnum } from '@/enums/userPermission'
-import { authLocation } from './authRoutes'
+import { authLocation, authPath } from './authRoutes'
+import { ElMessage } from 'element-plus'
+import i18n from '@/language'
 
 // * 导入所有router
 const metaRouters = import.meta.glob('./modules/*.ts', { eager: true })
@@ -79,17 +81,29 @@ export const redirectToLogin = (loginPath = ROUTER_LOGIN) => {
 router.beforeEach(async (to, from, next) => {
   const globalStore = useGlobalStore()
   const menuStore = useMenuStore()
+  let restoredSession = false
   loadingNavigations.add(to)
   showNavigationLoading()
   const redirect = (path: RouteLocationRaw) => {
     finishNavigationLoading(to)
     next(path)
   }
+  const redirectToAuthLanding = async () => {
+    try {
+      if (restoredSession) await globalStore.getUserInfo()
+      return redirect(await globalStore.resolveAuthLandingPath(to))
+    } catch (error) {
+      console.error('Failed to resolve login destination', error)
+      ElMessage.error(i18n.global.t('auth.loginFailed'))
+      finishNavigationLoading(to)
+      return next(false)
+    }
+  }
 
   // A tab opened without a session tries once to sign in with the shared refresh cookie
   if (!globalStore.accessToken && !sessionRestoreTried) {
     sessionRestoreTried = true
-    await globalStore.restoreSession()
+    restoredSession = await globalStore.restoreSession()
   }
 
   // 2.动态设置标题
@@ -98,13 +112,14 @@ router.beforeEach(async (to, from, next) => {
   const isActivation = to.path === `/${ROUTER_ACTIVATE}` || to.name === 'tenant-activate'
   if (isActivation) {
     if (!globalStore.accessToken) return redirect(authLocation(to, 'login'))
-    return globalStore.activationRequired ? next() : redirect('/')
+    return globalStore.activationRequired ? next() : to.meta.tenantAuth ? redirectToAuthLanding() : redirect('/')
   }
   // 4.判断访问页面是否在路由白名单地址(静态路由)中，如果存在直接放行
   if (to.meta.public || ROUTER_WHITE_LIST.includes(to.path)) {
     // Already signed in: skip the login/register pages
     if ((to.path === ROUTER_LOGIN || to.name === 'tenant-login' || to.path === `/${ROUTER_REGISTER}` || to.name === 'tenant-register') && globalStore.accessToken) {
-      return redirect(globalStore.activationRequired ? authLocation(to, 'activate') : '/')
+      if (globalStore.activationRequired) return redirect(authLocation(to, 'activate'))
+      return to.name === 'tenant-login' ? redirectToAuthLanding() : redirect('/')
     }
     return next()
   }
@@ -112,7 +127,7 @@ router.beforeEach(async (to, from, next) => {
   // 5.判断是否有 Token，没有重定向到 login 页面
   if (!globalStore.accessToken) {
     return redirect({
-      path: ROUTER_LOGIN,
+      path: to.name === 'tenant-job' ? authPath(to.params.boardPath, 'login') : ROUTER_LOGIN,
       query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : undefined
     })
   }

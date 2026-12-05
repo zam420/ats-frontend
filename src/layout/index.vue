@@ -82,7 +82,6 @@ import Language from './components/Header/components/Language.vue'
 import { useMenuStore } from '@/store/modules/menu'
 import { COLLAPSE_SM_WIDTH, COLLAPSE_LG_WIDTH } from '@/config'
 import { ROUTER_APPLICATIONS, ROUTER_APPLICATIONS_DETAIL, ROUTER_JOBS, ROUTER_JOBS_DETAIL } from '@/router/routerName'
-import { getCurrentSidebarBranding } from '@/api/modules/tenant'
 import { resolveJobLogoUrl } from '@/api/modules/jobs'
 import { useLocale } from '@/hooks/useLocale'
 import mittBus from '@/utils/mittBus'
@@ -97,25 +96,39 @@ const globalStore = useGlobalStore()
 const { $t } = useLocale()
 const sidebarLogo = ref('')
 const sidebarFavicon = ref('')
-let brandingVersion = 0
-const loadSidebarBranding = async () => {
-  const version = ++brandingVersion
+let refreshingBranding = false
+let brandingRefreshPending = false
+let disposed = false
+const applySidebarBranding = () => {
   sidebarLogo.value = ''
   sidebarFavicon.value = ''
-  if (isCandidateJobsPage.value || !globalStore.accessToken) return
+  if (disposed || isCandidateJobsPage.value || !globalStore.accessToken) return
+  const branding = globalStore.userInfo?.sb
+  if (!branding || globalStore.userInfo.cdt) return
+  if (branding.subscription_tier !== 'CORE') {
+    sidebarLogo.value = branding.header_logo_url ? resolveJobLogoUrl(branding.header_logo_url) : ''
+    sidebarFavicon.value = branding.favicon_url ? resolveJobLogoUrl(branding.favicon_url) : ''
+  }
+}
+const refreshSidebarBranding = async () => {
+  if (disposed || isCandidateJobsPage.value || !globalStore.accessToken) return
+  if (refreshingBranding) {
+    brandingRefreshPending = true
+    return
+  }
+  refreshingBranding = true
   try {
-    const response = await getCurrentSidebarBranding()
-    if (!response?.success || !response.result || !['CORE', 'PLUS', 'PRO'].includes(response.result.subscription_tier))
-      throw new Error('Invalid sidebar branding response')
-    if (version !== brandingVersion) return
-    if (response.result.subscription_tier !== 'CORE') {
-      sidebarLogo.value = response.result.header_logo_url ? resolveJobLogoUrl(response.result.header_logo_url) : ''
-      sidebarFavicon.value = response.result.favicon_url ? resolveJobLogoUrl(response.result.favicon_url) : ''
-    }
+    await globalStore.getUserInfo()
   } catch (error) {
-    if (version !== brandingVersion) return
+    if (disposed || !globalStore.accessToken) return
     console.error('Failed to load sidebar branding', error)
     ElMessage.error($t('tenantManagement.sidebarBrandingError'))
+  } finally {
+    refreshingBranding = false
+    if (brandingRefreshPending) {
+      brandingRefreshPending = false
+      void refreshSidebarBranding()
+    }
   }
 }
 const imageFailed = (kind: 'logo' | 'favicon') => {
@@ -125,9 +138,13 @@ const imageFailed = (kind: 'logo' | 'favicon') => {
   image.value = ''
   ElMessage.error($t('tenantManagement.sidebarBrandingError'))
 }
-watch([() => globalStore.accessToken, isCandidateJobsPage], () => { void loadSidebarBranding() }, { immediate: true })
-mittBus.on('tenant-branding-updated', loadSidebarBranding)
-onBeforeUnmount(() => { brandingVersion++; mittBus.off('tenant-branding-updated', loadSidebarBranding) })
+watch([() => globalStore.accessToken, isCandidateJobsPage, () => globalStore.userInfo], () => {
+  applySidebarBranding()
+  if (globalStore.accessToken && !isCandidateJobsPage.value && typeof globalStore.userInfo?.cdt !== 'boolean')
+    void refreshSidebarBranding()
+}, { immediate: true })
+mittBus.on('tenant-branding-updated', refreshSidebarBranding)
+onBeforeUnmount(() => { disposed = true; mittBus.off('tenant-branding-updated', refreshSidebarBranding) })
 globalStore.initMenu()
 const isCollapse = computed(() => globalStore.isCollapse)
 const menuList = computed(() => menuStore.menuList)

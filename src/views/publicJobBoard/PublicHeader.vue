@@ -12,7 +12,7 @@
       </nav>
       <div class="header-actions">
         <Language collapsed />
-        <el-dropdown v-if="signedIn" trigger="hover" @command="command">
+        <el-dropdown v-if="signedIn" trigger="hover" :show-timeout="20" @command="command">
           <button class="profile-button" type="button" :aria-label="$t('tenantManagement.profile')">
             <img src="@/assets/imgs/user2.png" alt="" />
           </button>
@@ -82,6 +82,8 @@ const logoFailed = () => {
 .header-actions { display: flex; align-items: center; gap: 18px; }
 .header-actions :deep(.locale-selector) { padding: 0; }
 .profile-button { padding: 0; border: 0; background: none; cursor: pointer; }
+.profile-button:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
+.profile-button:hover { outline: none; }
 .profile-button img { display: block; width: 35px; height: 35px; }
 @media (max-width: 1000px) {
   .public-header.has-search { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }

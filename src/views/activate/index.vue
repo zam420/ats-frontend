@@ -16,15 +16,17 @@
 </template>
 
 <script setup lang="ts" name="activate">
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { activateApi } from '@/api/modules/auth'
 import { useGlobalStore } from '@/store/modules/global'
+import { loginDestination } from '@/router/authRoutes'
 import AuthShell from '@/views/auth-shell/index.vue'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const globalStore = useGlobalStore()
 
 const loading = ref(false)
@@ -39,7 +41,10 @@ const submit = async () => {
     await activateApi(globalStore.email, form.activationCode.trim())
     await globalStore.onActivated()
     ElMessage.success(t('auth.activateSuccess'))
-    router.replace('/')
+    const hasRedirect = typeof route.query.redirect === 'string' && !!route.query.redirect
+    const landingPath = route.meta.tenantAuth && !hasRedirect
+      ? await globalStore.resolveAuthLandingPath(route) : undefined
+    router.replace(route.meta.tenantAuth ? loginDestination(route, false, landingPath) : '/')
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.activateFailed'))
   } finally {

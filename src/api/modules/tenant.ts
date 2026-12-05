@@ -95,9 +95,6 @@ export const getPublicBranding = async (path: string) => {
   return response.data
 }
 
-export const getCurrentSidebarBranding = () =>
-  http.get<SidebarBranding>('/api/tenant/current/sidebar-branding', undefined, { noLoading: true })
-
 export const getCurrentTenant = () =>
   http.get<Tenant>('/api/brand')
 

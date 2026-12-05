@@ -1,3 +1,5 @@
+import type { SidebarBranding } from '@/api/modules/tenant'
+
 declare namespace User {
   interface UserInfo {
     id: string
@@ -11,6 +13,20 @@ declare namespace User {
     status: number
     type: number
     invitation_pending?: boolean
+  }
+
+  interface CurrentUserInfo {
+    id: string
+    name: string
+    email: string
+    phone: string | null
+    type: number
+    roles: string[]
+    permissions: string[]
+    cdt: boolean
+    path: string
+    jb_enabled: boolean
+    sb: SidebarBranding | null
   }
 
   interface EmailUser {

@@ -2,9 +2,12 @@ import { defineStore } from 'pinia'
 import { AssemblySizeType, GlobalState, LanguageType } from '@/store/interface'
 import piniaPersistConfig from '@/config/piniaPersist'
 import { getUserInfoApi } from '@/api/modules/user'
-import { getTenantLoginPath, logoutApi, refreshApi } from '@/api/modules/auth'
+import type User from '@/api/interface/user'
+import { logoutApi, refreshApi } from '@/api/modules/auth'
 import router, { routerArray } from '@/router'
-import { authPath } from '@/router/authRoutes'
+import { authPath, logoutLoginPath, resolveBrandLandingPath } from '@/router/authRoutes'
+import { UserPermissionEnum } from '@/enums/userPermission'
+import type { RouteLocationNormalized } from 'vue-router'
 import { useMenuStore } from './menu'
 import { getShowMenuList } from '@/utils'
 import { broadcastLogout } from '@/utils/authChannel'
@@ -99,18 +102,28 @@ export const useGlobalStore = defineStore({
       this.activationRequired = false
       await this.getUserInfo()
     },
+    async resolveAuthLandingPath(route: Pick<RouteLocationNormalized, 'meta' | 'params'>) {
+      if (!route.meta.tenantAuth) return '/'
+      if (!this.userInfo?.id || typeof this.userInfo.cdt !== 'boolean' || typeof this.userInfo.path !== 'string')
+        await this.getUserInfo()
+      return resolveBrandLandingPath(route, this.userInfo.cdt,
+        this.permissions.includes(UserPermissionEnum.JPM), this.userInfo.path || null)
+    },
     // logout
     async logOut() {
+      const currentRoute = router.currentRoute.value
       let boardPath: string | null = null
-      if (this.accessToken) {
+      if (logoutLoginPath(currentRoute) === '/login' && this.accessToken && !this.activationRequired) {
         try {
-          boardPath = await getTenantLoginPath(this.accessToken)
+          if (typeof this.userInfo.path !== 'string' || typeof this.userInfo.jb_enabled !== 'boolean')
+            await this.getUserInfo()
+          boardPath = this.userInfo.jb_enabled ? this.userInfo.path : null
         } catch (e) {
           console.error('Failed to resolve tenant login page on logout', e)
           ElMessage.warning(i18n.global.t('auth.logoutTenantUnavailable'))
         }
       }
-      const loginPath = authPath(boardPath, 'login')
+      const loginPath = logoutLoginPath(currentRoute, authPath(boardPath, 'login'))
       try {
         await logoutApi()
       } catch (e) {
@@ -122,18 +135,18 @@ export const useGlobalStore = defineStore({
       router.replace(loginPath)
     },
     // Get user information
-    getUserInfo() {
+    async getUserInfo() {
       this.initMenu()
-      return new Promise((resolve, reject) => {
-        getUserInfoApi()
-          .then(res => {
-            this.initUserInfo(res)
-            resolve(res)
-          })
-          .catch(error => {
-            reject(error)
-          })
-      })
+      const email = this.email
+      const res = await getUserInfoApi()
+      if (!this.accessToken || this.email !== email) throw new Error('Session changed while loading user information')
+      if (!res?.success || !res.result || typeof res.result.path !== 'string'
+        || typeof res.result.cdt !== 'boolean' || typeof res.result.jb_enabled !== 'boolean'
+        || (!res.result.cdt && (!res.result.sb
+          || !['CORE', 'PLUS', 'PRO'].includes(res.result.sb.subscription_tier))))
+        throw new Error('Invalid user information response')
+      this.initUserInfo(res.result)
+      return res
     },
     // Initialize menu
     initMenu() {
@@ -144,8 +157,7 @@ export const useGlobalStore = defineStore({
       menuStore.setMenuList(menuList)
     },
     // Initialize user information
-    initUserInfo(res: any) {
-      const user = res?.result ?? {}
+    initUserInfo(user: User.CurrentUserInfo) {
       this.permissions = user?.permissions ?? []
       this.roles = user?.roles ?? []
       this.initMenu()

@@ -103,6 +103,17 @@ const jobPositionRouter: Menu.MenuOptions[] = [
     }
   },
   {
+    path: `/:boardPath/${ROUTER_JOB_POSITION}`,
+    name: 'tenant-job',
+    component: () => import('@/views/jobPosition/index.vue'),
+    meta: {
+      title: $t('menu.jobPosition'),
+      isHide: true,
+      activeMenu: `/${ROUTER_JOB_POSITION}`,
+      permissionCode: UserPermissionEnum.JPM
+    }
+  },
+  {
     path: `/${ROUTER_CANDIDATE_PIPELINE}`,
     name: `/${ROUTER_CANDIDATE_PIPELINE}`,
     component: () => import('@/views/jobPosition/CandidatePipeline.vue'),

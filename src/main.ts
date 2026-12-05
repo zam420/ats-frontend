@@ -19,6 +19,7 @@ import '@/styles/element.less'
 import '@/styles/fonts/iconfont.css'
 import '@/styles/common.less'
 import { onLogoutBroadcast } from '@/utils/authChannel'
+import { logoutLoginPath } from '@/router/authRoutes'
 import { useGlobalStore } from '@/store/modules/global'
 import { useMenuStore } from '@/store/modules/menu'
 
@@ -34,5 +35,5 @@ app.use(ElementPlus).use(pinia).use(I18n).use(router).mount('#app')
 onLogoutBroadcast(loginPath => {
   useGlobalStore().clearUserInfo()
   useMenuStore().setMenuList([])
-  redirectToLogin(loginPath)
+  redirectToLogin(logoutLoginPath(router.currentRoute.value, loginPath))
 })
