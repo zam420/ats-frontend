@@ -48,7 +48,7 @@ export const staticRouter: RouteRecordRaw[] = [
     meta: { title: 'Job', public: true, isHide: true }
   },
   {
-    path: '/account',
+    path: '/:boardPath?/account',
     component: () => import('@/layout/CandidateLayout.vue'),
     meta: { authOnly: true, isHide: true },
     children: [

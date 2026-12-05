@@ -24,7 +24,7 @@
       @tab-change="onTabChange"
     >
       <template #name="{ row }">
-        <router-link class="template-name-link" :to="templateUrl(row)">{{ row.name }}</router-link>
+        <router-link class="template-name-link" :to="brandHref(router, templateUrl(row))">{{ row.name }}</router-link>
       </template>
       <template #email_template_type="{ row }">
         <span class="template-type-cell">
@@ -71,6 +71,7 @@ import mittBus from '@/utils/mittBus'
 import { OPEN_DIALOG } from '@/config'
 import { EMAIL_TEMPLATE_TABLE } from './data'
 import router from '@/router'
+import { brandHref } from '@/router/brandRoutes'
 import {
   ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE,
   ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT,

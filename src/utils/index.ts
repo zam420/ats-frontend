@@ -2,6 +2,7 @@ import { isArray } from '@/utils/is'
 import { TableFormatEnum } from '@/enums/tableFormatEnum'
 import { UploadFile } from 'element-plus'
 import router from '@/router'
+import { brandHref } from '@/router/brandRoutes'
 import { useGlobalStore } from '@/store/modules/global'
 import { EMAIL_REG, TIME_FORMAT } from '@/config'
 import moment from 'moment'
@@ -448,7 +449,7 @@ export const enum2arr = (valueEnum: any[] | Record<string, any>) => {
  * @returns { string } url
  * */
 export const openNewWindow = (url: string) => {
-  const { href } = router.resolve({
+  const href = brandHref(router, {
     path: `/${url}`
   })
   window.open(href, '_blank')

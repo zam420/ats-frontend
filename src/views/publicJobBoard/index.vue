@@ -31,10 +31,12 @@ import JobCard from '@/views/jobs/JobCard.vue'
 import JobPreview from '@/views/jobs/JobPreview.vue'
 import JobHeaderSearch from '@/views/jobs/JobHeaderSearch.vue'
 import { copyJobSearch, emptyJobSearch } from '@/views/jobs/jobSearch'
+import { useCandidateSearchStore } from '@/store/modules/candidateSearch'
 
 const route = useRoute()
 const router = useRouter()
 const { $t } = useLocale()
+const searchStore = useCandidateSearchStore()
 const boardPath = computed(() => typeof route.params.boardPath === 'string' ? route.params.boardPath : '')
 const jobId = computed(() => typeof route.params.id === 'string' ? route.params.id : '')
 const board = ref<PublicJobBoard>()
@@ -105,6 +107,11 @@ watch(boardPath, async path => {
   error.value = false
   Object.assign(searchForm, emptyJobSearch())
   appliedSearch = emptyJobSearch()
+  if (searchStore.pending) {
+    Object.assign(searchForm, copyJobSearch(searchStore.pending))
+    appliedSearch = copyJobSearch(searchStore.pending)
+    searchStore.pending = null
+  }
   pageNum.value = 1
   try {
     const [boardResponse, fieldsResponse] = await Promise.all([getPublicBoard(path), getPublicBoardFilters(path)])

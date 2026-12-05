@@ -25,7 +25,7 @@
       @tab-change="onTabChange"
     >
       <template #name="{ row }">
-        <router-link class="plan-name-link" :to="planUrl(row)">{{ row.name }}</router-link>
+        <router-link class="plan-name-link" :to="brandHref(router, planUrl(row))">{{ row.name }}</router-link>
       </template>
       <template #plan_type="{ row }">
         {{ $t(planTypeMessageKey(row)) }}
@@ -57,6 +57,7 @@ import mittBus from '@/utils/mittBus'
 import { OPEN_DIALOG } from '@/config'
 import { RECRUITMENT_PIPELINE_TABLE } from './data'
 import router from '@/router'
+import { brandHref } from '@/router/brandRoutes'
 import {
   ROUTER_SETTINGS_RECRUITMENT_PIPELINE_CREATE,
   ROUTER_SETTINGS_RECRUITMENT_PIPELINE_EDIT,

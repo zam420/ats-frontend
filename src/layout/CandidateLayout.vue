@@ -41,7 +41,7 @@ const searchJobs = async () => {
   searchStore.pending = copyJobSearch(searchForm)
   try {
     const failure = await router.push({ name: ROUTER_JOBS })
-    if (failure || router.currentRoute.value.name !== ROUTER_JOBS) searchStore.pending = null
+    if (failure || ![ROUTER_JOBS, 'public-job-board'].includes(String(router.currentRoute.value.name))) searchStore.pending = null
   } catch (error) {
     searchStore.pending = null
     console.error('Failed to navigate to job search', error)

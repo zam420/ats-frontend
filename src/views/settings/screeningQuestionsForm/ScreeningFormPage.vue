@@ -157,6 +157,7 @@ import { UserPermissionEnum } from '@/enums/userPermission'
 import { useLocale } from '@/hooks/useLocale'
 import { useGlobalStore } from '@/store/modules/global'
 import { ROUTER_SETTINGS_SCREENING_FORMS } from '@/router/routerName'
+import { unbrandPath } from '@/router/brandRoutes'
 
 type Question = ScreeningQuestion & { key: number }
 const props = withDefaults(defineProps<{ embedded?: boolean; formId?: string; initialQuestions?: ScreeningQuestion[]; questionTypes?: ScreeningQuestionType[]; readOnly?: boolean }>(), {
@@ -350,7 +351,8 @@ const addQuestion = (typeId: number, index = form.questions.length) => {
 }
 const goBack = () => {
   const back = router.options.history.state.back
-  if (typeof back === 'string' && router.resolve(back).path === `/${ROUTER_SETTINGS_SCREENING_FORMS}`) {
+  const previous = typeof back === 'string' ? router.resolve(back) : null
+  if (previous && unbrandPath(previous.path, previous.params.boardPath) === `/${ROUTER_SETTINGS_SCREENING_FORMS}`) {
     router.back()
   } else {
     router.replace(`/${ROUTER_SETTINGS_SCREENING_FORMS}`)

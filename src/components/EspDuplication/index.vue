@@ -121,6 +121,7 @@ import { ref } from 'vue'
 import CV from '@/api/interface/cv'
 import { coverDuplicateResumes } from '@/api/modules/cv'
 import { ROUTER_CV_MANAGEMENT, ROUTER_CV_MANAGEMENT_DETAIL } from '@/router/routerName'
+import { brandHref } from '@/router/brandRoutes'
 
 const { $t } = useLocale()
 const router = useRouter()
@@ -325,7 +326,7 @@ const clearData = () => {
   isRecognizeAsSamePerson.value = radio.value ? false : true
 }
 const showResumeDetail = (id: number) => {
-  const { href } = router.resolve({
+  const href = brandHref(router, {
     path: `/${ROUTER_CV_MANAGEMENT_DETAIL}/${id}`
   })
   window.open(href, '_blank')

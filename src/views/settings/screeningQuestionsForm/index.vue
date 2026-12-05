@@ -10,7 +10,7 @@
       status-key="tab" :is-front-pagination="false" @tab-change="onTabChange"
     >
       <template #name="{ row }">
-        <router-link class="form-link" :to="formUrl(row)">{{ row.name }}</router-link>
+        <router-link class="form-link" :to="brandHref(router, formUrl(row))">{{ row.name }}</router-link>
       </template>
       <template #form_type="{ row }">
         {{ $t(planTypeMessageKey(row)) }}
@@ -42,6 +42,7 @@ import mittBus from '@/utils/mittBus'
 import { OPEN_DIALOG } from '@/config'
 import { planTypeMessageKey } from '@/utils/planType'
 import { ROUTER_SETTINGS_SCREENING_FORMS_CREATE, ROUTER_SETTINGS_SCREENING_FORMS_EDIT, ROUTER_SETTINGS_SCREENING_FORMS_VIEW } from '@/router/routerName'
+import { brandHref } from '@/router/brandRoutes'
 
 const { SQTC, SQTE, SQTA, SQTSA } = UserPermissionEnum
 const { $t } = useLocale()

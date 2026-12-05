@@ -154,6 +154,7 @@ import { OPEN_DIALOG } from '@/config'
 import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import mittBus from '@/utils/mittBus'
 import { ROUTER_JOB_POSITION, ROUTER_JOB_POSITION_CREATE_PREVIEW, ROUTER_JOB_POSITION_EDIT_PREVIEW, ROUTER_JOB_POSITION_LIST_PREVIEW } from '@/router/routerName'
+import { brandHref } from '@/router/brandRoutes'
 import { isArray } from '@/utils/is'
 import { FormItemTypeEnum } from '@/enums/formItemTypeEnum'
 import { jobRichTextToHtml } from '../jobRichText'
@@ -375,7 +376,7 @@ const openSavedPreview = () => {
     ElMessage.error($t('jobPosition.previewOpenError'))
     return
   }
-  const href = router.resolve(`/${ROUTER_JOB_POSITION_LIST_PREVIEW}/${encodeURIComponent(id)}`).href
+  const href = brandHref(router, `/${ROUTER_JOB_POSITION_LIST_PREVIEW}/${encodeURIComponent(id)}`)
   const page = window.open(href, '_blank')
   if (!page) {
     ElMessage.error($t('jobPosition.previewOpenError'))
@@ -423,7 +424,7 @@ const preview = () => {
       questions
     }))
     const path = props.isEdit ? ROUTER_JOB_POSITION_EDIT_PREVIEW : ROUTER_JOB_POSITION_CREATE_PREVIEW
-    const href = router.resolve({ path: `/${path}`, query: { preview: key } }).href
+    const href = brandHref(router, { path: `/${path}`, query: { preview: key } })
     const page = window.open(href, '_blank')
     if (!page) throw new Error('Preview window blocked')
     page.opener = null

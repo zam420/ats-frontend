@@ -36,6 +36,7 @@ import defaultSidebarImage from '@/assets/imgs/auth-sidebar.png'
 import { useRoute } from 'vue-router'
 import { resolveJobLogoUrl } from '@/api/modules/jobs'
 import { getPublicBranding, type PublicBranding } from '@/api/modules/tenant'
+import { clearAuthTabBranding, restoreDefaultFavicon } from '@/utils/authTabBranding'
 import Language from '@/layout/components/Header/components/Language.vue'
 
 defineProps<{ title: string; subtitle?: string; centerContent?: boolean }>()
@@ -45,16 +46,6 @@ const brandLogo = ref('')
 const sidebarImage = ref('')
 const brandingLoading = ref(false)
 const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-const originalIcon = icon?.getAttribute('href') ?? ''
-const originalIconType = icon?.getAttribute('type') ?? ''
-const restoreIcon = () => {
-  if (!icon) return
-  icon.setAttribute('href', originalIcon)
-  icon.setAttribute('type', originalIconType)
-}
-watch([() => route.fullPath, board], () => {
-  if (route.meta.tenantAuth && board.value) document.title = `${board.value.name} - Jobs`
-})
 let brandingVersion = 0
 watch([() => route.meta.tenantAuth, () => route.params.boardPath], async ([tenantAuth, path]) => {
   const version = ++brandingVersion
@@ -62,27 +53,31 @@ watch([() => route.meta.tenantAuth, () => route.params.boardPath], async ([tenan
   brandLogo.value = ''
   sidebarImage.value = ''
   brandingLoading.value = !!tenantAuth && typeof path === 'string' && !!path
-  restoreIcon()
   if (!tenantAuth || typeof path !== 'string' || !path) return
+  clearAuthTabBranding()
   try {
     const response = await getPublicBranding(path)
     if (!response?.success || !response.result) throw new Error('Invalid tenant authentication branding response')
     if (version !== brandingVersion) return
     board.value = response.result
+    document.title = `${response.result.name} - Jobs`
     brandLogo.value = response.result.menubar_logo_url ? resolveJobLogoUrl(response.result.menubar_logo_url) : ''
     sidebarImage.value = response.result.login_sidebar_url ? resolveJobLogoUrl(response.result.login_sidebar_url) : ''
     if (icon && response.result.favicon_url) {
       icon.removeAttribute('type')
       icon.setAttribute('href', resolveJobLogoUrl(response.result.favicon_url))
-    }
+    } else restoreDefaultFavicon()
   } catch (error) {
     if (version !== brandingVersion) return
     console.error('Failed to load tenant authentication branding', error)
+    const title = import.meta.env.VITE_GLOB_APP_TITLE
+    document.title = route.meta.title ? `${route.meta.title} - ${title}` : title
+    restoreDefaultFavicon()
   } finally {
     if (version === brandingVersion) brandingLoading.value = false
   }
 }, { immediate: true })
-onBeforeUnmount(() => { brandingVersion++; restoreIcon() })
+onBeforeUnmount(() => { brandingVersion++; restoreDefaultFavicon() })
 const imageFailed = (kind: 'brand' | 'sidebar') => {
   console.error('Failed to load tenant authentication image', kind)
   if (kind === 'brand') brandLogo.value = ''

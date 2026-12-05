@@ -148,6 +148,7 @@ import {
 } from '../data'
 import { getObjectByForms, isEmpty } from '@/utils'
 import { useLocale } from '@/hooks/useLocale'
+import { brandHref } from '@/router/brandRoutes'
 import { ROUTER_CV_MANAGEMENT, ROUTER_CV_MANAGEMENT_DETAIL } from '@/router/routerName'
 import CV from '@/api/interface/cv'
 import {
@@ -908,7 +909,7 @@ const getResumeByPhoneOrEmail = (key: string, value?: any) => {
 
 const showView = (key: string, value?: any) => {
   cvStore.setSearchParam({ [key]: value })
-  const { href } = router.resolve({
+  const href = brandHref(router, {
     path: `/${ROUTER_CV_MANAGEMENT}`
   })
   window.open(href, '_blank')

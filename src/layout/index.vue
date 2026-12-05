@@ -82,6 +82,7 @@ import Language from './components/Header/components/Language.vue'
 import { useMenuStore } from '@/store/modules/menu'
 import { COLLAPSE_SM_WIDTH, COLLAPSE_LG_WIDTH } from '@/config'
 import { ROUTER_APPLICATIONS, ROUTER_APPLICATIONS_DETAIL, ROUTER_JOBS, ROUTER_JOBS_DETAIL } from '@/router/routerName'
+import { unbrandPath } from '@/router/brandRoutes'
 import { resolveJobLogoUrl } from '@/api/modules/jobs'
 import { useLocale } from '@/hooks/useLocale'
 import mittBus from '@/utils/mittBus'
@@ -149,7 +150,7 @@ globalStore.initMenu()
 const isCollapse = computed(() => globalStore.isCollapse)
 const menuList = computed(() => menuStore.menuList)
 const activeMenu = computed(
-  () => (route?.meta?.activeMenu ? route.meta.activeMenu : route.path) as string
+  () => (route?.meta?.activeMenu ? route.meta.activeMenu : unbrandPath(route.path, route.params.boardPath)) as string
 )
 
 const changeCollapse = () => {

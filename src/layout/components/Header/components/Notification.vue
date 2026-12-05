@@ -52,6 +52,7 @@ import { useGlobalStore } from '@/store/modules/global'
 import { NotificationTypeEnum } from '@/enums/notificationTypeEnum'
 import router from '@/router'
 import { ROUTER_CV_MANAGEMENT_DETAIL } from '@/router/routerName'
+import { brandHref } from '@/router/brandRoutes'
 import { clearAllNotification, deleteNotification } from '@/api/modules/common'
 import mittBus from '@/utils/mittBus'
 const activeName = ref<string>('first')
@@ -100,7 +101,7 @@ const list = ref<MessageListProps[]>([
 
 const jump = (message: MessageProps) => {
   if (message.type === NotificationTypeEnum.RESUME_COMMENT) {
-    const { href } = router.resolve({
+    const href = brandHref(router, {
       path: `/${ROUTER_CV_MANAGEMENT_DETAIL}/${message?.extend_param.candidate_resume_id}`
     })
     window.open(href, '_blank')

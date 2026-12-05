@@ -18,7 +18,7 @@
       <template #title="{ row }">
         <el-tooltip :content="row.title" :visible="overflowTooltip?.id === row.id && overflowTooltip?.column === 'title'"
           placement="top">
-          <router-link class="job-title-link job-cell-text" :to="jobTitleUrl(row)"
+          <router-link class="job-title-link job-cell-text" :to="brandHref(router, jobTitleUrl(row))"
             @mouseenter="showOverflowTooltip($event, row.id, 'title')" @mouseleave="overflowTooltip = null">{{ row.title }}</router-link>
         </el-tooltip>
       </template>
@@ -30,7 +30,7 @@
         </el-tooltip>
       </template>
       <template #application_count="{ row }">
-        <router-link v-if="typeof row.id === 'string' && row.id.trim()" class="job-title-link" :to="{ name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: row.id } }">
+        <router-link v-if="typeof row.id === 'string' && row.id.trim()" class="job-title-link" :to="brandHref(router, { name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: row.id } })">
           {{ row.application_count }}
         </router-link>
       </template>
@@ -68,6 +68,7 @@
 <script setup lang="ts" name="JobPositionTable">
 import { JOB_POSITION_TABLE } from './data'
 import { ROUTER_JOB_POSITION_CREATE, ROUTER_JOB_POSITION_EDIT, ROUTER_JOB_POSITION_VIEW, ROUTER_JOB_POSITION_LIST_PREVIEW, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerName'
+import { brandHref } from '@/router/brandRoutes'
 import { View } from '@element-plus/icons-vue'
 import { useLocale } from '@/hooks/useLocale'
 import { deactivateJobPosition, getJobFieldsData, getJobPositionList } from '@/api/modules/jobPosition'
@@ -188,7 +189,7 @@ const showEdit = (id: string | number) => {
   router.push(`/${ROUTER_JOB_POSITION_EDIT}/${encodeURIComponent(id)}`)
 }
 const showPreview = (id: string) => {
-  const href = router.resolve(`/${ROUTER_JOB_POSITION_LIST_PREVIEW}/${encodeURIComponent(id)}`).href
+  const href = brandHref(router, `/${ROUTER_JOB_POSITION_LIST_PREVIEW}/${encodeURIComponent(id)}`)
   const page = window.open(href, '_blank')
   if (!page) {
     ElMessage.error($t('jobPosition.previewOpenError'))

@@ -7,7 +7,9 @@ import { ROUTER_404, ROUTER_ACTIVATE, ROUTER_CANDIDATE_DETAIL, ROUTER_LOGIN, ROU
 import { useMenuStore } from '@/store/modules/menu'
 import { isHasPermission } from '@/utils'
 import { UserPermissionEnum } from '@/enums/userPermission'
-import { authLocation, authPath } from './authRoutes'
+import { authLocation, authPath, logoutLoginPath } from './authRoutes'
+import { brandRedirect, withBrandPath, withOptionalBrand } from './brandRoutes'
+import { clearAuthTabBranding, restorePendingFavicon } from '@/utils/authTabBranding'
 import { ElMessage } from 'element-plus'
 import i18n from '@/language'
 
@@ -53,7 +55,7 @@ const router = createRouter({
   scrollBehavior: () => ({ left: 0, top: 0 })
 })
 routerArray.forEach(item => {
-  router.addRoute('layout', item)
+  router.addRoute('layout', withOptionalBrand(item))
 })
 
 let sessionRestoreTried = false
@@ -65,12 +67,13 @@ const canAccessRoute = (to: RouteLocationNormalized, permission: string) =>
   isHasPermission(permission) || (to.name === ROUTER_CANDIDATE_DETAIL && isHasPermission(UserPermissionEnum.ITVS))
 
 // Goes to the login page, remembering the current page so login can bring the user back to it
-export const redirectToLogin = (loginPath = ROUTER_LOGIN) => {
+export const redirectToLogin = (loginPath?: string) => {
   const current = router.currentRoute.value
-  if (current.path === loginPath) return
+  const destination = loginPath ?? logoutLoginPath(current, ROUTER_LOGIN)
+  if (current.path === destination) return
   const target = current.fullPath
   router.replace({
-    path: loginPath,
+    path: destination,
     query: target && target !== '/' ? { redirect: target } : undefined
   })
 }
@@ -100,6 +103,9 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
+  const brandedTarget = globalStore.accessToken && brandRedirect(router, to, from)
+  if (brandedTarget) return redirect(brandedTarget)
+
   // A tab opened without a session tries once to sign in with the shared refresh cookie
   if (!globalStore.accessToken && !sessionRestoreTried) {
     sessionRestoreTried = true
@@ -108,7 +114,7 @@ router.beforeEach(async (to, from, next) => {
 
   // 2.动态设置标题
   const title = import.meta.env.VITE_GLOB_APP_TITLE
-  document.title = to.meta.title ? `${to.meta.title} - ${title}` : title
+  if (!to.meta.tenantAuth) document.title = to.meta.title ? `${to.meta.title} - ${title}` : title
   const isActivation = to.path === `/${ROUTER_ACTIVATE}` || to.name === 'tenant-activate'
   if (isActivation) {
     if (!globalStore.accessToken) return redirect(authLocation(to, 'login'))
@@ -127,13 +133,15 @@ router.beforeEach(async (to, from, next) => {
   // 5.判断是否有 Token，没有重定向到 login 页面
   if (!globalStore.accessToken) {
     return redirect({
-      path: to.name === 'tenant-job' ? authPath(to.params.boardPath, 'login') : ROUTER_LOGIN,
+      path: authPath(to.params.boardPath, 'login'),
       query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : undefined
     })
   }
   // Unactivated accounts can only see the activation page
   if (globalStore.activationRequired) {
-    return redirect(authLocation(from, 'activate'))
+    const location = authLocation(from, 'activate')
+    location.path = authPath(to.params.boardPath || from.params.boardPath, 'activate')
+    return redirect(location)
   }
   if (menuStore.menuList.length === 0) {
     try {
@@ -142,7 +150,7 @@ router.beforeEach(async (to, from, next) => {
       // Token invalid/expired or user info unavailable: force a fresh login
       globalStore.clearUserInfo()
       return redirect({
-        path: ROUTER_LOGIN,
+        path: authPath(to.params.boardPath, 'login'),
         query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : undefined
       })
     }
@@ -153,9 +161,10 @@ router.beforeEach(async (to, from, next) => {
       ? UserPermissionEnum.SQTSA : to.meta.permissionCode as string
     const nextParam = to.meta.authOnly || canAccessRoute(to, permissionCode) ? {
       path: to.path,
-      query: to.query
+      query: to.query,
+      hash: to.hash
     } : {
-      path: `/${globalStore.defaultUrl}`
+      path: withBrandPath(`/${globalStore.defaultUrl}`, to.params.boardPath)
     }
     redirect(nextParam)
     return
@@ -189,8 +198,14 @@ router.onError((error, to) => {
 /**
  * @description 路由跳转结束
  * */
-router.afterEach(to => {
+router.afterEach((to, from, failure) => {
   finishNavigationLoading(to)
+  if (failure) return
+  if (to.meta.tenantAuth) {
+    if (!from.meta.tenantAuth || to.path !== from.path) clearAuthTabBranding()
+  } else {
+    restorePendingFavicon()
+  }
 })
 
 export default router

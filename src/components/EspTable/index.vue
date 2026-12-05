@@ -281,6 +281,7 @@
 <script setup lang="ts" name="EspTable">
 import { cloneDeep } from 'lodash-es'
 import { useTable } from '@/hooks/useTable'
+import { brandHref } from '@/router/brandRoutes'
 import { useSelection } from '@/hooks/useSelection'
 import { defaultFormat, isEmpty } from '@/utils'
 import SearchForm from './components/SearchForm.vue'
@@ -654,7 +655,7 @@ const refreshData = (newItem?: Form.FormItem, refreshApi: boolean = false) => {
   search(paramObj, refreshApi)
 }
 const showDetail = (url: string, id: number | string) => {
-  const { href } = router.resolve({
+  const href = brandHref(router, {
     path: `${url}/${id}`
   })
   window.open(href, '_blank')

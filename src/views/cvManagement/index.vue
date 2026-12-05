@@ -387,6 +387,7 @@ import {
   FORWARD_TEST_FORM
 } from './data'
 import { useLocale } from '@/hooks/useLocale'
+import { brandHref } from '@/router/brandRoutes'
 import { RecruitmentType } from '@/enums/recruitmentTypeEnum'
 import {
   enumItem2arr,
@@ -717,7 +718,7 @@ const showFileDetail = (file: UploadFile) => {
     })
 }
 const showEdit = (id: number) => {
-  const { href } = router.resolve({
+  const href = brandHref(router, {
     path: `/${ROUTER_CV_MANAGEMENT_EDIT}/${id}`
   })
   window.open(href, '_blank')
@@ -1014,7 +1015,7 @@ const jumpToScheduleInterviewPage = async (type: number, isFromList: boolean, da
     : {
         path: `/${ROUTER_CV_MANAGEMENT_SCHEDULE_INTERVIEW}/${interviewType}/${jobPositionId}`
       }
-  const { href } = router.resolve(routerPath)
+  const href = brandHref(router, routerPath)
   window.open(href, '_blank')
 }
 // 打开schedule view页面

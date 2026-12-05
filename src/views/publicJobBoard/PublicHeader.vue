@@ -1,14 +1,14 @@
 <template>
   <header class="public-header" :class="{ 'has-search': $slots.search }">
-    <router-link class="brand" :to="boardPath ? { name: 'public-job-board', params: { boardPath } } : '/jobs'">
+    <router-link class="brand" :to="currentBoardPath ? { name: 'public-job-board', params: { boardPath: currentBoardPath } } : '/jobs'">
       <img v-if="logoUrl" :src="logoUrl" :alt="name" :class="{ 'fixed-logo': !boardPath }" @error="logoFailed" />
       <span v-else>{{ name }}</span>
     </router-link>
     <div v-if="$slots.search" class="header-search"><slot name="search" /></div>
     <div class="header-right">
       <nav class="navigation" :aria-label="$t('menu.jobs')">
-        <a href="/jobs" :class="{ active: !isApplications }" :aria-current="!isApplications ? 'page' : undefined" @click.prevent="navigateJobs">{{ $t('menu.jobs') }}</a>
-        <a href="/applications" :class="{ active: isApplications }" :aria-current="isApplications ? 'page' : undefined" @click.prevent="navigate('/applications')">{{ $t('menu.applications') }}</a>
+        <a :href="withBrandPath('/jobs', currentBoardPath)" :class="{ active: !isApplications }" :aria-current="!isApplications ? 'page' : undefined" @click.prevent="navigateJobs">{{ $t('menu.jobs') }}</a>
+        <a :href="withBrandPath('/applications', currentBoardPath)" :class="{ active: isApplications }" :aria-current="isApplications ? 'page' : undefined" @click.prevent="navigate('/applications')">{{ $t('menu.applications') }}</a>
       </nav>
       <div class="header-actions">
         <Language collapsed />
@@ -38,16 +38,18 @@ import Language from '@/layout/components/Header/components/Language.vue'
 import { useGlobalStore } from '@/store/modules/global'
 import { useLocale } from '@/hooks/useLocale'
 import { ROUTER_APPLICATIONS, ROUTER_APPLICATIONS_DETAIL } from '@/router/routerName'
+import { withBrandPath } from '@/router/brandRoutes'
 
 const props = defineProps<{ boardPath?: string; logoUrl?: string; name?: string }>()
 const store = useGlobalStore()
 const router = useRouter()
 const route = useRoute()
+const currentBoardPath = computed(() => props.boardPath || (typeof route.params.boardPath === 'string' ? route.params.boardPath : ''))
 const { $t } = useLocale()
 const isApplications = computed(() => route.name === ROUTER_APPLICATIONS || route.name === ROUTER_APPLICATIONS_DETAIL)
 const signedIn = computed(() => !!store.accessToken && !store.activationRequired)
 const navigate = (path: string) => router.push(signedIn.value ? path : {
-  path: props.boardPath ? `/${encodeURIComponent(props.boardPath)}/login` : '/login',
+  path: withBrandPath('/login', currentBoardPath.value),
   query: { redirect: path }
 })
 const navigateJobs = () => {
