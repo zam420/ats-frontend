@@ -90,7 +90,7 @@ export const staticRouter: RouteRecordRaw[] = [
     path: '/',
     redirect: () => {
       const globalStore = useGlobalStore()
-      return globalStore.defaultUrl || ROUTER_HOME
+      return `/${globalStore.defaultUrl || ROUTER_HOME}`
     }
   },
   {
@@ -99,7 +99,7 @@ export const staticRouter: RouteRecordRaw[] = [
     component: () => import('@/layout/index.vue'),
     redirect: () => {
       const globalStore = useGlobalStore()
-      return globalStore.defaultUrl || ROUTER_HOME
+      return `/${globalStore.defaultUrl || ROUTER_HOME}`
     },
     children: []
   }

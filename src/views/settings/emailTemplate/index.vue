@@ -1,85 +1,119 @@
 <template>
   <EspMain :title="$t('menu.emailTemplate')">
+    <template #right>
+      <ElButton v-if="hasEtsa()" class="btn-light" @click="showCreateTemplate">{{
+        $t('interviewProcess.createTemplate')
+      }}</ElButton>
+      <ElButton v-if="hasPermission" @click="showCreate" class="btn-primary-gradient">{{
+        $t('button.create')
+      }}</ElButton>
+    </template>
     <EspTable
       ref="espTable"
       :columns="state.emailTemplateData"
       :is-set-col="false"
       :page-search="true"
       :tabs="tabs"
-      :request-api="getEmailTemplateList"
+      :request-api="requestList"
       rowKey="id"
       :initParam="initParam"
-      :activeTab="ProjectStatusEnum.ACTIVE.toString()"
-      :formatTable="initTable"
+      :activeTab="currentTab"
+      statusKey="tab"
       :is-front-pagination="false"
+      :horizontal-overflow-tooltip="true"
+      @tab-change="onTabChange"
     >
-      <template #header="">
-        <ElButton v-if="hasPermission" @click="showCreate" class="btn-primary-gradient">{{
-          $t('button.create')
-        }}</ElButton>
+      <template #name="{ row }">
+        <router-link class="template-name-link" :to="templateUrl(row)">{{ row.name }}</router-link>
+      </template>
+      <template #email_template_type="{ row }">
+        <span class="template-type-cell">
+          <span class="template-type-name" :title="templateTypeName(row)">{{ templateTypeName(row) }}</span>
+          <el-tooltip v-if="row.is_default_system_template"
+            :content="$t('emailTemplate.currentDefaultForType', { templateType: templateTypeName(row) })"
+            placement="top">
+            <span class="default-template-icon" role="img" tabindex="0"
+              :aria-label="$t('emailTemplate.currentDefaultForType', { templateType: templateTypeName(row) })">
+              <el-icon><CircleCheckFilled /></el-icon>
+            </span>
+          </el-tooltip>
+        </span>
+      </template>
+      <template #plan_type="{ row }">
+        {{ $t(planTypeMessageKey(row)) }}
       </template>
       <!-- 表格操作 -->
       <template #operation="{ row }">
-        <el-tooltip :content="$t('opt.edit')" placement="top">
-          <span
-            class="operation-icon"
-            :class="row.status === ProjectStatusEnum.ACTIVE ? '' : 'disabled'"
-          >
-            <i @click="showEdit(row.id)" class="iconfont icon-edit text-primary-gradient"></i>
-          </span>
-        </el-tooltip>
-        <el-tooltip :content="row.status === ProjectStatusEnum.ACTIVE ? $t('opt.inActive') : $t('opt.active')" placement="top">
-          <span class="operation-icon">
-            <i
-              @click="changeStatus(row)"
-              class="iconfont text-primary-gradient"
-              :class="row.status === ProjectStatusEnum.ACTIVE ? 'icon-inactive' : 'icon-active'"
-            ></i>
-          </span>
-        </el-tooltip>
-        <el-tooltip :content="$t('opt.share')" placement="top">
-          <span
-            class="operation-icon"
-            :class="row.status === ProjectStatusEnum.ACTIVE ? '' : 'disabled'"
-          >
-            <i @click="shareTemplate(row)" class="iconfont icon-share text-primary-gradient"></i>
-          </span>
-        </el-tooltip>
+        <template v-if="canEdit(row)">
+          <el-tooltip :content="$t('opt.edit')" placement="top">
+            <span class="operation-icon">
+              <i @click="showEdit(row.id)" class="iconfont icon-edit text-primary-gradient"></i>
+            </span>
+          </el-tooltip>
+          <el-tooltip v-if="hasEdit()" :content="$t('opt.delete')" placement="top">
+            <span class="operation-icon">
+              <i @click="showDelete(row)" class="iconfont icon-delete text-primary-gradient"></i>
+            </span>
+          </el-tooltip>
+        </template>
       </template>
     </EspTable>
-    <EspDialogForm ref="espDialogFormRef" />
   </EspMain>
 </template>
 <script setup lang="ts">
 import { cloneDeep } from 'lodash-es'
+import { CircleCheckFilled } from '@element-plus/icons-vue'
 import { useLocale } from '@/hooks/useLocale'
-import { getEmailTemplateList, changeRowStatusToInactive, shareEmailTemplate } from '@/api/modules/emailTemplate'
-import { getTableTabs, openNewWindow } from '@/utils'
-import { ProjectStatus, ProjectStatusEnum } from '@/enums/projectStatusEnum'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { ResultEnum } from '@/enums/httpEnum'
 import { useGlobalStore } from '@/store/modules/global'
 import mittBus from '@/utils/mittBus'
 import { OPEN_DIALOG } from '@/config'
-import { EMAIL_TEMPLATE_TABLE, USER_FORM } from './data'
+import { EMAIL_TEMPLATE_TABLE } from './data'
 import router from '@/router'
 import {
   ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE,
-  ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT
+  ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT,
+  ROUTER_SETTINGS_EMAIL_TEMPLATE_VIEW
 } from '@/router/routerName'
 import EmailTemplate from '@/api/interface/emailTemplate'
-import { WorkLocation } from '@/enums/workLocationEnum'
-import { RecruitmentType } from '@/enums/recruitmentTypeEnum'
 import { UserPermissionEnum } from '@/enums/userPermission'
-import { getUserList } from '@/api/modules/common'
-import { ShareTypeEnum } from '@/enums/shareTypeEnum'
+import {
+  getAllEmailTemplates,
+  getOwnedEmailTemplates,
+  getSharedEmailTemplates,
+  getSystemEmailTemplates,
+  deleteEmailTemplate
+} from '@/api/modules/emailTemplate'
+import { planTypeMessageKey } from '@/utils/planType'
+import { canEditEmailTemplate } from './access'
 
-const initParam = ref<Record<string, any>>({status: ProjectStatusEnum.ACTIVE})
+const TAB_OWNED = 'owned'
+const TAB_SHARED = 'shared'
+const TAB_TEMPLATES = 'templates'
+const TAB_ALL = 'all_templates'
+
 const espTable = ref()
 const globalStore = useGlobalStore()
 // 是否有按钮操作权限
 const hasPermission = ref(false)
 const { $t } = useLocale()
-const tabs = ref<Form.FormSelect[]>(getTableTabs(ProjectStatus))
+const tabs = ref<Form.FormSelect[]>([
+  { label: $t('interviewProcess.owned'), value: TAB_OWNED, count: 0 },
+  { label: $t('interviewProcess.shared'), value: TAB_SHARED, count: 0 },
+  { label: $t('interviewProcess.systemTemplates'), value: TAB_TEMPLATES, count: 0 },
+  { label: $t('interviewProcess.allPlans'), value: TAB_ALL, count: 0 }
+])
+const currentTab = usePersistentTab(TAB_OWNED, () => tabs.value.map(tab => String(tab.value)))
+const onTabChange = (tab: string) => {
+  currentTab.value = tab
+  showTypeColumn(tab)
+}
+// The Type column is only relevant on the All tab
+const showTypeColumn = (tab: string) => {
+  const col = state.emailTemplateData.find(c => c.prop === 'plan_type')
+  if (col) col.isShow = tab === TAB_ALL
+}
 // 列表表单
 interface StateObj {
   emailTemplateData: Table.ColumnProps[]
@@ -89,26 +123,45 @@ const state = reactive<StateObj>({
   emailTemplateData: cloneDeep(EMAIL_TEMPLATE_TABLE),
   id: 0
 })
-const espDialogFormRef = ref()
+const initParam = ref<Record<string, any>>({ tab: currentTab.value })
+showTypeColumn(currentTab.value)
+
+// The selected tab decides which backend API is called; the tab key itself is not sent
+const requestList = (params: Record<string, any>) => {
+  const { tab, ...query } = params
+  if (tab === TAB_SHARED) return getSharedEmailTemplates(query)
+  if (tab === TAB_TEMPLATES) return getSystemEmailTemplates(query)
+  if (tab === TAB_ALL) return getAllEmailTemplates(query)
+  return getOwnedEmailTemplates(query)
+}
+
+const hasEdit = () => globalStore.permissions.includes(UserPermissionEnum.ETE)
+const hasEtsa = () => globalStore.permissions.includes(UserPermissionEnum.ETSA)
+
+const canEdit = (row: EmailTemplate.ListInfo) =>
+  canEditEmailTemplate(row, globalStore.userInfo?.id, globalStore.permissions)
+
+const templateUrl = (row: EmailTemplate.ListInfo) => {
+  const route = canEdit(row) ? ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT : ROUTER_SETTINGS_EMAIL_TEMPLATE_VIEW
+  return `/${route}/${encodeURIComponent(row.id)}`
+}
+
+const templateTypeName = (row: EmailTemplate.ListInfo) =>
+  row.email_template_type_name || row.email_template_type || ''
+
 onMounted(() => {
   // 有操作权限才显示表格操作栏
-  if (globalStore.permissions.includes(UserPermissionEnum.ETC)) {
-    hasPermission.value = true
+  if (globalStore.permissions.includes(UserPermissionEnum.ETC) || hasEdit() || hasEtsa()) {
+    hasPermission.value = globalStore.permissions.includes(UserPermissionEnum.ETC)
     state.emailTemplateData[0].isShow = true
   }
 })
-// 更改状态
-const changeStatus = (row: EmailTemplate.EmailInfo) => {
+// 删除
+const showDelete = (row: EmailTemplate.ListInfo) => {
   if (row.id) {
     mittBus.emit(OPEN_DIALOG, {
-      title:
-        row.status === ProjectStatusEnum.ACTIVE
-          ? $t('emailTemplate.inactiveTemplateTitle')
-          : $t('emailTemplate.activeTemplateTitle'),
-      content:
-        row.status === ProjectStatusEnum.ACTIVE
-          ? `${$t('message.ques')}${$t('emailTemplate.inactiveTemplateMsg')}`
-          : `${$t('message.ques')}${$t('emailTemplate.activeTemplateMsg')}`,
+      title: $t('emailTemplate.deleteTemplateTitle'),
+      content: `${$t('message.ques')}${$t('emailTemplate.deleteTemplateMsg')}`,
       center: 'center',
       size: 'small',
       confirm: () => messageConfirm(row)
@@ -117,18 +170,11 @@ const changeStatus = (row: EmailTemplate.EmailInfo) => {
 }
 
 // 消息弹窗
-const messageConfirm = (row: EmailTemplate.EmailInfo) => {
-  const status =
-    row.status === ProjectStatusEnum.ACTIVE ? ProjectStatusEnum.INACTIVE : ProjectStatusEnum.ACTIVE
-  changeRowStatusToInactive(row.id, status)
+const messageConfirm = (row: EmailTemplate.ListInfo) => {
+  deleteEmailTemplate(row.id)
     .then(res => {
       if (res?.code === ResultEnum.SUCCESS) {
-        ElMessage.success({
-          message:
-            status === ProjectStatusEnum.ACTIVE
-              ? $t('message.activeSuc')
-              : $t('message.inactiveSuc')
-        })
+        ElMessage.success({ message: $t('message.deleteSuc') })
       } else {
         ElMessage.error({ message: res?.message })
       }
@@ -138,27 +184,17 @@ const messageConfirm = (row: EmailTemplate.EmailInfo) => {
       console.log('res?.message: ', res)
     })
 }
-// 处理work location和recruitment_type名称
-const initTable = (tables: EmailTemplate.EmailInfo[]) => {
-  return tables.map(item => {
-    const workLocationNames: string[] = [];
-    (item?.work_location as number[])?.forEach((data: number) => {
-      workLocationNames.push(WorkLocation?.[data]?.name ?? '')
-    })
-    item.work_location = workLocationNames?.join(', ')
-    const recruitmentTypeNames: string[] = [];
-    (item?.recruitment_type as number[])?.forEach((data: number) => {
-      recruitmentTypeNames.push(RecruitmentType?.[data]?.name ?? '')
-    })
-    item.recruitment_type = recruitmentTypeNames?.join(', ')
-    return item
-  })
-}
 // 打开编辑页面
-const showEdit = (id: number) => {
-  openNewWindow(`${ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT}/${id}`)
+const showEdit = (id: string) => {
+  router.push({ path: `/${ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT}/${encodeURIComponent(id)}` })
 }
 // 打开新增页面
+const showCreateTemplate = () => {
+  router.push({
+    path: `/${ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE}`,
+    query: { template: '1' }
+  })
+}
 const showCreate = () => {
   router.push({
     path: `/${ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE}`
@@ -168,45 +204,30 @@ const showCreate = () => {
 const refreshTable = () => {
   espTable.value.refresh(null, true)
 }
-
-// 分享模版
-const shareTemplate = (emailData: EmailTemplate.EmailInfo) => {
-  getUserList(ShareTypeEnum.EMAIL_TEMPLATE).then(res => {
-    const result = res?.result ?? []
-    const options: Form.FormSelect[] = []
-    result.forEach(user => {
-      options.push({
-        label: user.name,
-        value: user.id,
-        subLabel: user.email,
-        disabled: emailData.share_to_ids?.includes(parseInt(user.id))
-      })
-    })
-    const formData = cloneDeep(USER_FORM)
-    const index = formData.findIndex(info => info.prop === 'share_to_ids')
-    formData[index].options = [...options]
-    espDialogFormRef.value &&
-      espDialogFormRef.value.acceptParams({
-        title: $t('title.shareTemplate'),
-        isView: false,
-        formData: formData,
-        size: 'middle',
-        confirm: (data: any) => {
-          const share_to = data?.data?.share_to_ids ?? []
-          const param: EmailTemplate.ShareParam = {
-            template_id: emailData.id,
-            share_to_ids: share_to
-          }
-          shareEmailTemplate(param).then(res => {
-            if (res?.code === ResultEnum.SUCCESS) {
-              espDialogFormRef.value.closeDialog()
-              ElMessage.success({ message: $t('message.shareSuc') })
-              refreshTable()
-            }
-          })
-        }
-      })
-  })
-}
 </script>
-<style lang="less" scoped></style>
+<style lang="less" scoped>
+.btn-light {
+  color: var(--el-color-primary);
+}
+.template-name-link {
+  color: var(--el-color-primary);
+  &:hover { text-decoration: underline; }
+}
+.template-type-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.template-type-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.default-template-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--el-color-success);
+  font-size: 16px;
+}
+</style>

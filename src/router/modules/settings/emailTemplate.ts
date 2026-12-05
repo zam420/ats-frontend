@@ -3,7 +3,8 @@ import {
   ROUTER_SETTINGS_EMAIL_TEMPLATE,
   ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE,
   ROUTER_SETTINGS_EMAIL_TEMPLATE_DETAIL,
-  ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT
+  ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT,
+  ROUTER_SETTINGS_EMAIL_TEMPLATE_VIEW
 } from '../../routerName'
 import { useLocale } from '@/hooks/useLocale'
 const { $t } = useLocale()
@@ -41,13 +42,25 @@ const emailTemplateRouter: Menu.MenuOptions[] = [
       title: $t('emailTemplate.editEmailTemplate'),
       isHide: true,
       activeMenu: `/${ROUTER_SETTINGS_EMAIL_TEMPLATE}`,
-      permissionCode: UserPermissionEnum.ETE
+      permissionCode: UserPermissionEnum.ETS
+    }
+  },
+  {
+    path: `/${ROUTER_SETTINGS_EMAIL_TEMPLATE_VIEW}/:id`,
+    name: 'ROUTER_SETTINGS_EMAIL_TEMPLATE_VIEW',
+    component: () => import('@/views/settings/emailTemplate/EmailTemplateEdit.vue'),
+    meta: {
+      icon: '',
+      title: $t('emailTemplate.emailTemplateDetail'),
+      isHide: true,
+      activeMenu: `/${ROUTER_SETTINGS_EMAIL_TEMPLATE}`,
+      permissionCode: UserPermissionEnum.ETS
     }
   },
   {
     path: `/${ROUTER_SETTINGS_EMAIL_TEMPLATE_DETAIL}/:id`,
     name: 'ROUTER_SETTINGS_EMAIL_TEMPLATE_DETAIL',
-    component: () => import('@/views/settings/emailTemplate/EmailTemplateDetail.vue'),
+    component: () => import('@/views/settings/emailTemplate/EmailTemplateEdit.vue'),
     meta: {
       icon: '',
       title: $t('emailTemplate.emailTemplateDetail'),

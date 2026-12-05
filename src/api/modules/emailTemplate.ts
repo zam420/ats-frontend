@@ -11,6 +11,57 @@ export const getEmailTemplateList = (params: SearchStatusInfo) => {
   return http.get<ResPage<EmailTemplate.EmailInfo>>('/api/emailTemplate/list', params)
 }
 
+export const getAllEmailTemplates = (params: Record<string, any>) => {
+  return http.get<EmailTemplate.ListInfo[]>('/api/emailtemplate/all', params)
+}
+
+export const getOwnedEmailTemplates = (params: Record<string, any>) => {
+  return http.get<EmailTemplate.ListInfo[]>('/api/emailtemplate/owned', params)
+}
+
+export const getSharedEmailTemplates = (params: Record<string, any>) => {
+  return http.get<EmailTemplate.ListInfo[]>('/api/emailtemplate/shared', params)
+}
+
+export const getSystemEmailTemplates = (params: Record<string, any>) => {
+  return http.get<EmailTemplate.ListInfo[]>('/api/emailtemplate/templates', params)
+}
+
+// 删除 Email Template
+export const deleteEmailTemplate = (id: string) => {
+  return http.post<boolean>(`/api/emailtemplate/deactivate/${encodeURIComponent(id)}`)
+}
+
+export const getEmailTemplateFilters = () => {
+  return http.get<EmailTemplate.Filters>('/api/emailtemplate/filters')
+}
+
+export const getEmailTemplateById = (id: string) => {
+  return http.get<EmailTemplate.Detail>(`/api/emailtemplate/${encodeURIComponent(id)}`, undefined, {
+    preserveHtml: true
+  })
+}
+
+export const createEmailTemplate = (data: EmailTemplate.SaveParam) => {
+  return http.post<ResultCreate>('/api/emailtemplate/create', data)
+}
+
+export const updateEmailTemplate = (data: EmailTemplate.SaveParam) => {
+  return http.post<ResultCreate>('/api/emailtemplate/update', data)
+}
+
+export const saveAsEmailTemplate = (data: EmailTemplate.SaveParam) => {
+  return http.post<ResultCreate>('/api/emailtemplate/saveas', data)
+}
+
+export const createSystemEmailTemplate = (data: EmailTemplate.SaveParam) => {
+  return http.post<ResultCreate>('/api/emailtemplate/templates/create', data)
+}
+
+export const updateSystemEmailTemplate = (data: EmailTemplate.SaveParam) => {
+  return http.post<ResultCreate>('/api/emailtemplate/templates/update', data)
+}
+
 // 创建/修改 Email Template
 export const saveEmailTemplate = (data: EmailTemplate.EmailInfo) => {
   return http.post<ResultCreate>('/api/emailTemplate/save', data)

@@ -348,7 +348,14 @@ const addQuestion = (typeId: number, index = form.questions.length) => {
     default_option: null, is_mandatory: false, is_drop_down_multi_select: false, max_chars: null
   })
 }
-const goBack = () => router.replace(`/${ROUTER_SETTINGS_SCREENING_FORMS}`)
+const goBack = () => {
+  const back = router.options.history.state.back
+  if (typeof back === 'string' && router.resolve(back).path === `/${ROUTER_SETTINGS_SCREENING_FORMS}`) {
+    router.back()
+  } else {
+    router.replace(`/${ROUTER_SETTINGS_SCREENING_FORMS}`)
+  }
+}
 
 const buildPayload = async (): Promise<ScreeningFormRequest | null> => {
   if (!canWrite.value || !formRef.value || !(await formRef.value.validate().catch(() => false))) return null

@@ -6,7 +6,7 @@
     </template>
     <EspTable
       ref="table" :columns="columns" :is-set-col="false" :page-search="true" :tabs="tabs"
-      :request-api="requestList" row-key="id" :init-param="{ tab: 'owned' }" active-tab="owned"
+      :request-api="requestList" row-key="id" :init-param="{ tab: currentTab }" :active-tab="currentTab"
       status-key="tab" :is-front-pagination="false" @tab-change="onTabChange"
     >
       <template #name="{ row }">
@@ -37,6 +37,7 @@ import { TableColumnFixedEnum } from '@/enums/tableColumnFixedEnum'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { useGlobalStore } from '@/store/modules/global'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import mittBus from '@/utils/mittBus'
 import { OPEN_DIALOG } from '@/config'
 import { planTypeMessageKey } from '@/utils/planType'
@@ -47,7 +48,6 @@ const { $t } = useLocale()
 const store = useGlobalStore()
 const router = useRouter()
 const table = ref()
-const currentTab = ref('owned')
 const has = (permission: UserPermissionEnum) => store.permissions.includes(permission)
 const tabs = [
   { label: $t('interviewProcess.owned'), value: 'owned' },
@@ -55,6 +55,7 @@ const tabs = [
   { label: $t('interviewProcess.systemTemplates'), value: 'templates' },
   { label: $t('screeningForms.all'), value: 'all' }
 ]
+const currentTab = usePersistentTab('owned', () => tabs.map(tab => tab.value))
 const columns = reactive<Table.ColumnProps[]>([
   { columnType: TableColumnTypeEnum.OPERATION, label: $t('table.operate'), width: 80, fixed: TableColumnFixedEnum.LEFT, isShow: true },
   { prop: 'name', label: $t('screeningForms.name'), filter: false, minWidth: 30, hideTooltip: true, class: 'screening-text-cell' },
@@ -68,6 +69,7 @@ const onTabChange = (tab: string) => {
   const column = columns.find(item => item.prop === 'form_type')
   if (column) column.isShow = tab === 'all'
 }
+onTabChange(currentTab.value)
 const requestList = (params: Record<string, any>) => {
   const { tab, page_num, page_size, order_by, order } = params
   return getScreeningForms(tab || 'all', { pageNum: page_num, pageSize: page_size, orderBy: order_by, isAsc: order == null ? undefined : order === 1 })

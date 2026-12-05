@@ -12,10 +12,13 @@
     </div>
     <div class="el-form" v-else>
       <div class="el-form-item">
-        <label class="el-form-item__label" v-if="!hideLabel"
-          >{{ props.label || $t('emailTemplate.emailContent')
-          }}<span class="red" v-if="props.required">*</span></label
-        >
+        <div v-if="!hideLabel" :class="{ 'editor-label-row': $slots['label-extra'] }">
+          <label class="el-form-item__label"
+            >{{ props.label || $t('emailTemplate.emailContent')
+            }}<span class="red" v-if="props.required">*</span></label
+          >
+          <slot name="label-extra" />
+        </div>
         <div class="quill-editor-wrap" :class="{ error: state.isError && !props.readOnly, compact: props.compact, full: props.fullToolbar, 'matched-readonly': props.readOnly }">
           <QuillEditor
             ref="quillEditorRef"
@@ -28,6 +31,7 @@
             @update:content="validate"
             @ready="initTooltips"
             @blur="updateContent"
+            @selectionChange="rememberSelection"
           />
           <div class="el-form-item__error" v-if="state.isError && state.content === ''">
             {{ $t('form.required') }}
@@ -67,6 +71,7 @@ import { OPEN_EMAIL_PREVIEW } from '@/config'
 import { stringToBlob } from '@/utils'
 const { $t } = useLocale()
 const quillEditorRef = ref()
+const lastSelectionIndex = ref<number | null>(null)
 interface QuillEditorProps {
   content: string
   selectOptions: Form.FormSelect[]
@@ -79,6 +84,8 @@ interface QuillEditorProps {
   label?: string // overrides the default "Email content" label
   placeholder?: string
   hideInsertField?: boolean // hides the toolbar button that inserts a template field
+  hideCodeBlock?: boolean
+  allowImage?: boolean
   required?: boolean
   fullToolbar?: boolean // shows every standard toolbar option except image, video and formula
   basicToolbar?: boolean
@@ -140,7 +147,7 @@ const state = reactive<QuillEditorState>({
               ['bold', 'italic', 'underline', 'strike'], // toggled buttons
               [{ list: 'ordered' }, { list: 'bullet' }, { align: [] }],
               [{ color: [] }, { background: [] }], // dropdown with defaults from theme
-              ['code-block', 'link'],
+              [...(props.hideCodeBlock ? [] : ['code-block']), 'link'],
               ['clean'], // remove formatting button
               ['select'],
               ['preview']
@@ -150,7 +157,7 @@ const state = reactive<QuillEditorState>({
               ['bold', 'italic', 'underline', 'strike'], // toggled buttons
               [{ list: 'ordered' }, { list: 'bullet' }, { align: [] }],
               [{ color: [] }, { background: [] }], // dropdown with defaults from theme
-              [...(props.compact ? [] : ['code-block']), 'link'],
+              [...(props.compact || props.hideCodeBlock ? [] : ['code-block']), 'link', ...(props.allowImage ? ['image'] : [])],
               ['clean'], // remove formatting button
               ...(props.hideInsertField ? [] : [['select']])
             ], // 自定义工具栏
@@ -394,6 +401,18 @@ const getContent = () => {
 const hideSelect = () => {
   state.showSelect = false
 }
+const rememberSelection = ({ range }: { range: { index: number } | null }) => {
+  if (range) lastSelectionIndex.value = range.index
+}
+const insertText = (text: string) => {
+  if (props.readOnly) return
+  const quill = quillEditorRef.value?.getQuill()
+  if (!quill) return
+  const index = Math.min(quill.getSelection()?.index ?? lastSelectionIndex.value ?? quill.getLength() - 1, quill.getLength() - 1)
+  quill.insertText(index, text, Quill.sources.USER)
+  quill.setSelection(index + text.length, 0, Quill.sources.USER)
+  lastSelectionIndex.value = index + text.length
+}
 const validate = () => {
   state.isError = false
   if (props.required && !getContent()) {
@@ -424,6 +443,7 @@ const TOOLBAR_TIPS: Record<string, string> = {
   '.ql-background': 'Background color',
   '.ql-code-block': 'Code block',
   '.ql-link': 'Link',
+  '.ql-image': 'Insert image',
   '.ql-clean': 'Clear formatting',
   '.ql-select': 'Insert field',
   '.ql-preview': 'Preview'
@@ -444,9 +464,15 @@ onMounted(() => {
 
 defineExpose({
   getContent,
-  validate
+  validate,
+  insertText
 })
 </script>
 <style lang="less" scoped>
 @import 'index';
+.editor-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
 </style>

@@ -17,7 +17,7 @@
       :request-api="requestList"
       rowKey="id"
       :initParam="initParam"
-      :activeTab="TAB_OWNED"
+      :activeTab="currentTab"
       statusKey="tab"
       :is-front-pagination="false"
       :horizontal-overflow-tooltip="true"
@@ -51,6 +51,7 @@
 <script setup lang="ts">
 import { cloneDeep } from 'lodash-es'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { ResultEnum } from '@/enums/httpEnum'
 import { useGlobalStore } from '@/store/modules/global'
 import mittBus from '@/utils/mittBus'
@@ -89,7 +90,7 @@ const tabs = ref<Form.FormSelect[]>([
   { label: $t('interviewProcess.systemTemplates'), value: TAB_TEMPLATES, count: 0 },
   { label: $t('interviewProcess.allPlans'), value: TAB_ALL, count: 0 }
 ])
-const currentTab = ref<string>(TAB_OWNED)
+const currentTab = usePersistentTab(TAB_OWNED, () => tabs.value.map(tab => String(tab.value)))
 const onTabChange = (tab: string) => {
   currentTab.value = tab
   showTypeColumn(tab)
@@ -108,7 +109,8 @@ const state = reactive<StateObj>({
   interviewProcessData: cloneDeep(INTERVIEW_PROCESS_TABLE),
   id: 0
 })
-const initParam = ref<Record<string, any>>({ tab: TAB_OWNED })
+const initParam = ref<Record<string, any>>({ tab: currentTab.value })
+showTypeColumn(currentTab.value)
 
 // The selected tab decides which backend API is called; the tab key itself is not sent
 const requestList = (params: Record<string, any>) => {

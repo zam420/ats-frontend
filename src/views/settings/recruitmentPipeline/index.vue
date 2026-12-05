@@ -17,7 +17,7 @@
       :request-api="requestList"
       rowKey="id"
       :initParam="initParam"
-      :activeTab="defaultTab"
+      :activeTab="currentTab"
       statusKey="tab"
       :is-front-pagination="false"
       :horizontal-overflow-tooltip="true"
@@ -50,6 +50,7 @@
 <script setup lang="ts">
 import { cloneDeep } from 'lodash-es'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { ResultEnum } from '@/enums/httpEnum'
 import { useGlobalStore } from '@/store/modules/global'
 import mittBus from '@/utils/mittBus'
@@ -95,7 +96,7 @@ const tabs = ref<Form.FormSelect[]>(
     { label: $t('interviewProcess.allPlans'), value: TAB_ALL, count: 0 }
   ].filter(tab => tab.value !== TAB_OWNED || hasRptc())
 )
-const currentTab = ref<string>(defaultTab)
+const currentTab = usePersistentTab(defaultTab, () => tabs.value.map(tab => String(tab.value)))
 const onTabChange = (tab: string) => {
   currentTab.value = tab
   showTypeColumn(tab)
@@ -111,7 +112,8 @@ interface StateObj {
 const state = reactive<StateObj>({
   pipelineData: cloneDeep(RECRUITMENT_PIPELINE_TABLE)
 })
-const initParam = ref<Record<string, any>>({ tab: defaultTab })
+const initParam = ref<Record<string, any>>({ tab: currentTab.value })
+showTypeColumn(currentTab.value)
 
 // The selected tab decides which backend API is called; the tab key itself is not sent
 const requestList = (params: Record<string, any>) => {

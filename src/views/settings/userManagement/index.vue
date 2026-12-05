@@ -15,11 +15,13 @@
       :is-set-col="false"
       :page-search="true"
       :tabs="tabs"
+      :active-tab="currentTab"
       :request-api="requestList"
       :initParam="initParam"
       :selectable="activeSelected"
       :isFrontPagination="false"
       row-key="id"
+      @tab-change="onTabChange"
     >
       <template #header>
         <ElButton @click="showCreate" class="btn-primary-gradient">{{
@@ -115,6 +117,7 @@ import { InfoFilled, Lock, Unlock } from '@element-plus/icons-vue'
 import { cloneDeep } from 'lodash-es'
 import moment from 'moment'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { getUserManagementList } from '@/api/modules/common'
 import { getTableTabs } from '@/utils'
 import { ProjectStatus } from '@/enums/projectStatusEnum'
@@ -147,7 +150,6 @@ const roleIds = ref<Record<string, number>>({})
 const roleNames = ref<Record<number, string>>({})
 const roleCodes = ref<Record<number, string>>({})
 const inviteRoles = computed(() => roleOptions.value.filter(role => role.value !== 'cdt' && (role.value !== 'sa' || isTenantAdmin.value)))
-const initParam = ref<Record<string, any>>({ type: 0 })
 const requestList = (params: Record<string, unknown>) => getUserManagementList({
   pageNum: params.page_num,
   pageSize: params.page_size,
@@ -163,6 +165,12 @@ const requestList = (params: Record<string, unknown>) => getUserManagementList({
 })
 
 const tabs = ref<Form.FormSelect[]>([...getTableTabs(ProjectStatus), { label: $t('userManagement.locked'), value: 'locked' }])
+const currentTab = usePersistentTab('all', () => tabs.value.map(tab => String(tab.value)))
+const initParam = computed<Record<string, any>>(() => ({
+  type: 0,
+  ...(currentTab.value === 'all' ? {} : { status: currentTab.value })
+}))
+const onTabChange = (tab: string) => { currentTab.value = tab }
 // 列表表单
 interface StateObj {
   userTableData: Table.ColumnProps[]

@@ -140,7 +140,7 @@ router.beforeEach(async (to, from, next) => {
       path: to.path,
       query: to.query
     } : {
-      path: globalStore.defaultUrl
+      path: `/${globalStore.defaultUrl}`
     }
     redirect(nextParam)
     return
@@ -149,7 +149,7 @@ router.beforeEach(async (to, from, next) => {
     ? UserPermissionEnum.SQTSA : to.meta.permissionCode as string
   if (!to.meta.authOnly && !canAccessRoute(to, permissionCode)) {
     return redirect({
-      path: ROUTER_404
+      path: `/${ROUTER_404}`
     })
   }
   // 6.正常访问页面

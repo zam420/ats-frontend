@@ -2,6 +2,17 @@ import http from '@/api'
 import type { ResPage } from '@/api/interface'
 
 export type SubscriptionTier = 'CORE' | 'PLUS' | 'PRO'
+export type SmtpSecurityType = 'STARTTLS' | 'TLS' | 'NONE'
+export interface EnumOption<T extends string> {
+  id: number
+  name: string
+  code: T
+  description: string
+}
+export interface TenantFilters {
+  subscription_tiers: EnumOption<SubscriptionTier>[]
+  smtp_security_types: EnumOption<SmtpSecurityType>[]
+}
 export interface SidebarBranding {
   subscription_tier: SubscriptionTier
   header_logo_url: string | null
@@ -23,14 +34,15 @@ export interface Tenant {
   has_menubar_logo: boolean
   customize_sidebar: boolean
   has_login_sidebar: boolean
-  smtp_settings: Omit<TenantSmtpSettings, 'password'> & { has_password: boolean } | null
+  smtp_accounts: Array<Omit<TenantSmtpSettings, 'password'> & { id: string; has_password: boolean }>
 }
 
 export interface TenantSmtpSettings {
+  id?: string
   host: string
   port: number | null
   username: string
-  security: 'STARTTLS' | 'TLS' | 'NONE'
+  security: SmtpSecurityType
   password: string
 }
 
@@ -44,8 +56,10 @@ export interface TenantRequest {
   remove_menubar_logo?: boolean
   remove_login_sidebar?: boolean
   customize_sidebar?: boolean
-  smtp_settings?: TenantSmtpSettings
+  smtp_accounts?: TenantSmtpSettings[]
 }
+
+export const getTenantFilters = () => http.get<TenantFilters>('/api/tenant/filters')
 
 export const getTenants = (params: Record<string, unknown>) =>
   http.get<ResPage<Tenant>>('/api/tenant/all', params)
@@ -82,3 +96,9 @@ export const saveTenant = (data: TenantRequest, images: { logo: File | null; hea
 
 export const deactivateTenant = (id: string) =>
   http.post<boolean>(`/api/tenant/deactivate/${encodeURIComponent(id)}`)
+
+export const testTenantSmtp = (account: TenantSmtpSettings, id: string | undefined, currentBrand: boolean) =>
+  http.post<{ sent: boolean; reason: string | null }>(
+    currentBrand ? '/api/brand/smtp-test' : id ? `/api/tenant/${encodeURIComponent(id)}/smtp-test` : '/api/tenant/smtp-test',
+    account
+  )

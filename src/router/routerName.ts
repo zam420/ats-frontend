@@ -75,4 +75,5 @@ export const ROUTER_SETTINGS_SCREENING_FORMS_VIEW = 'settings/screeningquestions
 export const ROUTER_SETTINGS_EMAIL_TEMPLATE = 'settings/emailtemplates'
 export const ROUTER_SETTINGS_EMAIL_TEMPLATE_CREATE = 'settings/emailtemplates/create'
 export const ROUTER_SETTINGS_EMAIL_TEMPLATE_EDIT = 'settings/emailtemplates/edit'
-export const ROUTER_SETTINGS_EMAIL_TEMPLATE_DETAIL = '/settings/emailtemplates/detail'
+export const ROUTER_SETTINGS_EMAIL_TEMPLATE_VIEW = 'settings/emailtemplates/view'
+export const ROUTER_SETTINGS_EMAIL_TEMPLATE_DETAIL = 'settings/emailtemplates/detail'

@@ -1,8 +1,8 @@
 <template>
   <EspMain :title="$t(isEdit ? 'tenantManagement.edit' : 'tenantManagement.create')">
     <template #right>
-      <el-button :disabled="saving || (isBrand && loadingTenant)" @click="goBack">{{ $t('button.cancel') }}</el-button>
-      <el-button class="btn-primary-gradient" :loading="saving" :disabled="!ready || validatingImage" @click="save">
+      <el-button :disabled="saving || testingSmtp || (isBrand && loadingTenant)" @click="goBack">{{ $t('button.cancel') }}</el-button>
+      <el-button class="btn-primary-gradient" :loading="saving" :disabled="!ready || !filtersReady || validatingImage || testingSmtp" @click="save">
         {{ $t('button.save') }}
       </el-button>
     </template>
@@ -19,7 +19,7 @@
           </el-form-item>
           <el-form-item :label="isBrand ? `${$t('tenantManagement.subscriptionTier')}: ${tierLabel(form.subscription_tier)}` : $t('tenantManagement.subscriptionTier')">
             <el-select v-if="!isBrand" v-model="form.subscription_tier" class="subscription-tier">
-              <el-option v-for="tier in tiers" :key="tier" :label="tierLabel(tier)" :value="tier" />
+              <el-option v-for="tier in tiers" :key="tier.code" :label="tier.name" :value="tier.code" />
             </el-select>
           </el-form-item>
         </el-form>
@@ -74,9 +74,22 @@
           :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.emailSetup')" name="email">
-        <el-form ref="smtpFormRef" :model="smtp" :disabled="!ready || saving" label-position="top"
-          require-asterisk-position="right" class="tenant-form smtp-form" @submit.prevent="save">
-          <p>{{ $t('tenantManagement.smtpSaveOnly') }}</p>
+        <p>{{ $t('tenantManagement.smtpSaveOnly') }}</p>
+        <el-button :icon="Plus" :disabled="!ready || !filtersReady || saving || testingSmtp || smtpAccounts.length >= 5" @click="openSmtpDialog()">
+          {{ $t('tenantManagement.smtpAdd') }}
+        </el-button>
+        <div v-for="(account, index) in smtpAccounts" :key="account.id || index" class="smtp-account">
+          <span>{{ account.username }}</span>
+          <el-button :disabled="saving || testingSmtp" @click="openSmtpDialog(index)">{{ $t('tenantManagement.smtpEdit') }}</el-button>
+          <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('test', index)">{{ $t('tenantManagement.smtpTest') }}</el-button>
+          <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('remove', index)">{{ $t('tenantManagement.smtpRemove') }}</el-button>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
+    <el-dialog v-model="smtpDialogVisible" :title="$t(smtpEditingIndex === null ? 'tenantManagement.smtpAdd' : 'tenantManagement.smtpEdit')"
+      width="min(480px, 95vw)" align-center destroy-on-close>
+        <el-form ref="smtpFormRef" :model="smtp" label-position="top"
+          require-asterisk-position="right" class="tenant-form smtp-form" @submit.prevent="saveSmtpDraft">
           <el-form-item :label="$t('tenantManagement.smtpHost')" prop="host" :rules="smtpRequired">
             <el-input v-model="smtp.host" maxlength="255" />
           </el-form-item>
@@ -84,7 +97,7 @@
             <el-input-number v-model="smtp.port" class="smtp-port" :min="1" :max="65535" :precision="0" :controls="false" />
           </el-form-item>
           <el-form-item :label="$t('tenantManagement.smtpSecurity')" prop="security" :rules="smtpRequired">
-            <el-select v-model="smtp.security" class="smtp-security"><el-option label="STARTTLS" value="STARTTLS" /><el-option label="TLS" value="TLS" /><el-option :label="$t('tenantManagement.smtpNone')" value="NONE" /></el-select>
+            <el-select v-model="smtp.security" class="smtp-security"><el-option v-for="item in smtpSecurityTypes" :key="item.code" :label="item.name" :value="item.code" /></el-select>
           </el-form-item>
           <el-form-item :label="$t('tenantManagement.smtpUsername')" prop="username" :rules="smtpEmailRules">
             <el-input v-model="smtp.username" maxlength="255" autocomplete="off" />
@@ -94,8 +107,18 @@
             <span v-if="hasSmtpPassword" class="smtp-hint">{{ $t('tenantManagement.smtpPasswordUnchanged') }}</span>
           </el-form-item>
         </el-form>
-      </el-tab-pane>
-    </el-tabs>
+        <template #footer>
+          <el-button @click="smtpDialogVisible = false">{{ $t('button.cancel') }}</el-button>
+          <el-button type="primary" @click="saveSmtpDraft">{{ $t('button.confirm') }}</el-button>
+        </template>
+    </el-dialog>
+    <el-dialog v-model="smtpNotice.visible" :title="smtpNotice.title" width="min(480px, 95vw)" align-center destroy-on-close>
+      <p class="smtp-notice">{{ smtpNotice.message }}</p>
+      <template #footer>
+        <el-button v-if="smtpNotice.kind !== 'result'" @click="smtpNotice.visible = false">{{ $t('button.cancel') }}</el-button>
+        <el-button type="primary" @click="confirmSmtpNotice">{{ $t('button.confirm') }}</el-button>
+      </template>
+    </el-dialog>
     <el-dialog v-model="previewVisible" :title="$t('tenantManagement.previewBoard')" width="min(1200px, 95vw)" align-center destroy-on-close>
       <p class="preview-note">{{ $t('tenantManagement.previewDraftNote') }}</p>
       <div class="preview-window" inert>
@@ -117,7 +140,7 @@
 
 <script setup lang="ts">
 import type { FormInstance, UploadFile } from 'element-plus'
-import { getTenant, getTenantImage, getCurrentBrand, getCurrentBrandImage, saveTenant, type TenantRequest, type TenantSmtpSettings, type SubscriptionTier } from '@/api/modules/tenant'
+import { getTenant, getTenantImage, getCurrentBrand, getCurrentBrandImage, getTenantFilters, saveTenant, testTenantSmtp, type TenantRequest, type TenantSmtpSettings, type TenantFilters, type SubscriptionTier } from '@/api/modules/tenant'
 import { getPublicBoardFilters, getPublicBoardJobs, type CandidateJobSummary } from '@/api/modules/jobs'
 import type JobPosition from '@/api/interface/jobPosition'
 import CandidateLayout from '@/layout/CandidateLayout.vue'
@@ -127,15 +150,18 @@ import { emptyJobSearch } from '@/views/jobs/jobSearch'
 import TenantImageField from './TenantImageField.vue'
 import { ROUTER_SETTINGS_TENANT_MANAGEMENT } from '@/router/routerName'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import mittBus from '@/utils/mittBus'
+import { Plus } from '@element-plus/icons-vue'
+import { useGlobalStore } from '@/store/modules/global'
 
 const { $t } = useLocale()
 const route = useRoute()
 const router = useRouter()
+const globalStore = useGlobalStore()
 const isBrand = route.name === 'ROUTER_SETTINGS_BRAND'
 const id = typeof route.params.id === 'string' ? route.params.id : ''
 const isEdit = isBrand || Boolean(id)
-const activeTab = ref('profile')
 const ready = ref(!isEdit)
 const loadingTenant = ref(false)
 const formRef = ref<FormInstance>()
@@ -143,16 +169,32 @@ const boardFormRef = ref<FormInstance>()
 const smtpFormRef = ref<FormInstance>()
 const saving = ref(false)
 const form = reactive<TenantRequest & { job_board_path: string; subscription_tier: SubscriptionTier }>({ name: '', description: '', job_board_path: '', subscription_tier: 'CORE' })
-const tiers: SubscriptionTier[] = ['CORE', 'PLUS', 'PRO']
-const tierLabel = (tier: SubscriptionTier) => tier === 'CORE' ? 'Core' : tier === 'PLUS' ? 'Plus' : 'Pro'
+const activeTab = usePersistentTab('profile', () => [
+  'profile', 'images', ...(form.subscription_tier !== 'CORE' ? ['advanced'] : []), 'email'
+], ready)
+const filters = ref<TenantFilters>()
+const filtersReady = computed(() => !!filters.value)
+const tiers = computed(() => filters.value?.subscription_tiers ?? [])
+const smtpSecurityTypes = computed(() => filters.value?.smtp_security_types ?? [])
+const tierLabel = (tier: SubscriptionTier) => tiers.value.find(item => item.code === tier)?.name ?? ''
 watch(() => form.subscription_tier, tier => { if (tier === 'CORE' && activeTab.value === 'advanced') activeTab.value = 'profile' })
 const boardEnabled = ref(false)
 const customizeSidebar = ref(false)
 const savedBoardPath = ref('')
+type SmtpDraft = TenantSmtpSettings & { hasPassword: boolean }
+const smtpAccounts = ref<SmtpDraft[]>([])
+const originalSmtpAccounts = new Map<string, Omit<TenantSmtpSettings, 'password'>>()
+const smtpDialogVisible = ref(false)
+const smtpEditingIndex = ref<number | null>(null)
+const testingSmtp = ref(false)
 const smtp = reactive<TenantSmtpSettings>({ host: '', port: null, username: '', security: 'STARTTLS', password: '' })
-const hasSmtpPassword = ref(false)
-const smtpConfigured = ref(false)
-const smtpEntered = computed(() => smtpConfigured.value || !!(smtp.host || smtp.port || smtp.username || smtp.password))
+const hasSmtpPassword = computed(() => {
+  const account = smtpEditingIndex.value === null ? undefined : smtpAccounts.value[smtpEditingIndex.value]
+  const original = account?.id ? originalSmtpAccounts.get(account.id) : undefined
+  return !!account?.hasPassword && !!original && original.host === smtp.host.trim()
+    && original.port === smtp.port && original.username.toLowerCase() === smtp.username.trim().toLowerCase()
+    && original.security === smtp.security
+})
 const smtpRequired = [{ required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' }]
 const smtpPortRules = [{ required: true, type: 'number' as const, min: 1, max: 65535, message: $t('tenantManagement.smtpInvalidPort'), trigger: 'change' }]
 const smtpPasswordRules = computed(() => [{ required: !hasSmtpPassword.value, message: $t('form.required'), trigger: 'blur' }])
@@ -208,18 +250,11 @@ const loadTenant = async () => {
     savedBoardPath.value = res.result.job_board_path ?? ''
     boardEnabled.value = !!savedBoardPath.value
     customizeSidebar.value = res.result.customize_sidebar
-    Object.assign(smtp, { host: '', port: null, username: '', security: 'STARTTLS', password: '' })
-    hasSmtpPassword.value = false
-    smtpConfigured.value = false
+    smtpAccounts.value = res.result.smtp_accounts.map(account => ({ ...account, password: '', hasPassword: account.has_password }))
+    originalSmtpAccounts.clear()
+    for (const account of res.result.smtp_accounts) originalSmtpAccounts.set(account.id, account)
     formRef.value?.clearValidate()
     boardFormRef.value?.clearValidate()
-    smtpFormRef.value?.clearValidate()
-    if (res.result.smtp_settings) {
-      const { has_password, host, port, username, security } = res.result.smtp_settings
-      Object.assign(smtp, { host, port, username, security })
-      hasSmtpPassword.value = has_password
-      smtpConfigured.value = true
-    }
     const present: Record<ImageKey, boolean> = {
       logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner,
       favicon: res.result.has_favicon, menubarLogo: res.result.has_menubar_logo, loginSidebar: res.result.has_login_sidebar
@@ -253,7 +288,95 @@ const loadTenant = async () => {
     loadingTenant.value = false
   }
 }
-onMounted(loadTenant)
+const loadFilters = async () => {
+  try {
+    const response = await getTenantFilters()
+    if (!response?.success || !response.result || !Array.isArray(response.result.subscription_tiers)
+        || !Array.isArray(response.result.smtp_security_types) || !response.result.subscription_tiers.length
+        || !response.result.smtp_security_types.length) throw new Error('Invalid tenant filters')
+    if (!disposed) filters.value = response.result
+  } catch (error) {
+    if (!disposed) {
+      console.error('Failed to load tenant filters', error)
+      ElMessage.error($t('tenantManagement.loadError'))
+    }
+  }
+}
+onMounted(() => { void loadTenant(); void loadFilters() })
+
+const openSmtpDialog = (index?: number) => {
+  smtpEditingIndex.value = index ?? null
+  const account = index === undefined ? undefined : smtpAccounts.value[index]
+  Object.assign(smtp, account
+    ? { id: account.id, host: account.host, port: account.port, username: account.username, security: account.security, password: account.password }
+    : { id: undefined, host: '', port: null, username: '', security: 'STARTTLS', password: '' })
+  smtpDialogVisible.value = true
+}
+
+const saveSmtpDraft = async () => {
+  if (!(await smtpFormRef.value?.validate().catch(() => false))) return
+  const username = smtp.username.trim()
+  if (smtpAccounts.value.some((account, index) => index !== smtpEditingIndex.value && account.username.toLowerCase() === username.toLowerCase())) {
+    ElMessage.error($t('tenantManagement.smtpDuplicate'))
+    return
+  }
+  const draft: SmtpDraft = { ...smtp, host: smtp.host.trim(), username,
+    hasPassword: smtpEditingIndex.value !== null && smtpAccounts.value[smtpEditingIndex.value].hasPassword }
+  if (smtpEditingIndex.value === null) smtpAccounts.value.push(draft)
+  else smtpAccounts.value[smtpEditingIndex.value] = draft
+  smtpDialogVisible.value = false
+}
+
+const smtpPayload = (account: SmtpDraft): TenantSmtpSettings => ({
+  id: account.id, host: account.host, port: account.port, username: account.username,
+  security: account.security, password: account.password
+})
+
+const smtpNotice = reactive({ visible: false, kind: 'result' as 'test' | 'remove' | 'result', title: '', message: '', index: 0 })
+const showSmtpNotice = (kind: 'test' | 'remove' | 'result', title: string, message: string, index = 0) => {
+  Object.assign(smtpNotice, { visible: true, kind, title, message, index })
+}
+const openSmtpNotice = (kind: 'test' | 'remove', index: number) => {
+  const username = smtpAccounts.value[index].username
+  if (kind === 'test') {
+    showSmtpNotice(kind, $t('tenantManagement.smtpTest'), $t('tenantManagement.smtpTestConfirm', { email: globalStore.email }), index)
+  } else {
+    showSmtpNotice(kind, $t('tenantManagement.smtpRemove'), $t('tenantManagement.smtpRemoveConfirm', { email: username }), index)
+  }
+}
+const confirmSmtpNotice = () => {
+  smtpNotice.visible = false
+  if (smtpNotice.kind === 'remove') smtpAccounts.value.splice(smtpNotice.index, 1)
+  else if (smtpNotice.kind === 'test') void testSmtp(smtpNotice.index)
+}
+
+const testSmtp = async (index: number) => {
+  const account = smtpPayload(smtpAccounts.value[index])
+  testingSmtp.value = true
+  let message: string
+  let sent = false
+  try {
+    const response = await testTenantSmtp(account, id || undefined, isBrand)
+    if (!response?.success || !response.result) throw new Error('Invalid SMTP test response')
+    sent = response.result.sent
+    const reasons: Record<string, string> = {
+      authentication: 'tenantManagement.smtpTestAuthFailure',
+      host: 'tenantManagement.smtpTestHostFailure',
+      timeout: 'tenantManagement.smtpTestTimeout',
+      tls: 'tenantManagement.smtpTestTlsFailure',
+      connection: 'tenantManagement.smtpTestConnectionFailure',
+      rejected: 'tenantManagement.smtpTestRejected'
+    }
+    message = sent ? $t('tenantManagement.smtpTestSuccess')
+      : $t(reasons[response.result.reason ?? ''] || 'tenantManagement.smtpTestDeliveryFailure')
+  } catch {
+    console.error('SMTP test request failed')
+    message = $t('tenantManagement.smtpTestRequestFailure')
+  } finally {
+    testingSmtp.value = false
+  }
+  showSmtpNotice('result', $t('tenantManagement.smtpTest'), message)
+}
 
 const svgDimensions = async (file: File, rules: typeof imageFields[number]): Promise<[number, number]> => {
   const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml')
@@ -372,17 +495,13 @@ const save = async () => {
     ElMessage.error($t('tenantManagement.menubarLogoRequired'))
     return
   }
-  if (smtpEntered.value && !(await smtpFormRef.value?.validate().catch(() => false))) {
-    activeTab.value = 'email'
-    return
-  }
   saving.value = true
   try {
     const res = await saveTenant({ ...form, name: form.name.trim(), job_board_path: boardEnabled.value ? form.job_board_path : null,
       customize_sidebar: form.subscription_tier !== 'CORE' && customizeSidebar.value,
       remove_favicon: customizeSidebar.value && images.favicon.removed,
       remove_menubar_logo: customizeSidebar.value && images.menubarLogo.removed, remove_login_sidebar: images.loginSidebar.removed,
-      smtp_settings: smtpEntered.value ? { ...smtp, host: smtp.host.trim(), username: smtp.username.trim() } : undefined }, {
+      smtp_accounts: smtpAccounts.value.map(smtpPayload) }, {
       logo: images.logo.file, headerLogo: boardEnabled.value ? images.headerLogo.file : null, banner: boardEnabled.value ? images.banner.file : null,
       favicon: form.subscription_tier !== 'CORE' && customizeSidebar.value ? images.favicon.file : null,
       menubarLogo: form.subscription_tier !== 'CORE' && customizeSidebar.value ? images.menubarLogo.file || autoMenubarFile.value : null,
@@ -419,6 +538,8 @@ onBeforeUnmount(() => {
 .board-section + .image-field { margin-top: 24px; }
 .board-heading { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
 .smtp-form :deep(.el-form-item) { max-width: 300px; }
+.smtp-account { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.smtp-account span { min-width: 220px; overflow-wrap: anywhere; }
 .smtp-port, .smtp-security { width: 100%; }
 .smtp-port :deep(.el-input__inner) { text-align: left; }
 .smtp-hint { color: var(--el-text-color-secondary); font-size: 12px; }

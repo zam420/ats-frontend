@@ -149,6 +149,7 @@ import { WorkLocation, WorkLocationEnum } from '@/enums/workLocationEnum'
 import { JobStatusEnum, JobStatus } from '@/enums/jobStatusEnum'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { OPEN_DIALOG } from '@/config'
 import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import mittBus from '@/utils/mittBus'
@@ -187,7 +188,7 @@ const router = useRouter()
 const route = useRoute()
 const { $t } = useLocale()
 
-const activeTab = ref('description')
+const activeTab = usePersistentTab('description', () => ['description', 'questions', 'configuration', 'pipeline', 'evaluation'])
 const jobReady = ref(!props.isEdit)
 const saving = ref(false)
 const screeningForms = ref<ScreeningFormListItem[]>([])

@@ -19,6 +19,8 @@ export enum UserPermissionEnum {
   ETC = 'etc', // email template create
   ETE = 'ete', // email template edit
   ETS = 'ets', // email template search
+  ETA = 'eta', // email template owner assignment
+  ETSA = 'etsa', // email template system template admin
   IPTM = 'iptm', // interview process menu
   IPTC = 'iptc', // interview process create
   IPTE = 'ipte', // interview process edit
