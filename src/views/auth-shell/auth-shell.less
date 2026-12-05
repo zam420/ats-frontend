@@ -140,43 +140,9 @@
     height: 100%;
     object-fit: cover;
   }
-  &__hero {
-    flex: 0 0 50vh;
-    min-height: 0;
-    background: @dark-green;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 16px 0;
-    overflow: hidden;
-  }
-  &__promo {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 40px 100px 64px;
-    text-align: center;
-    h3 {
-      margin: 0 0 24px;
-      font-family: var(--font-family-heading);
-      font-weight: 700;
-      font-size: 18px;
-      line-height: 28px;
-      color: @gray-600;
-    }
-    p {
-      margin: 0 0 24px;
-      font-size: 16px;
-      line-height: 24px;
-      color: @gray-600;
-    }
-  }
-  &__muted {
-    color: @gray-400 !important;
+  &__default-sidebar-image {
+    object-fit: contain;
+    background: #fff;
   }
 }
 
@@ -332,69 +298,6 @@
     background: @gray-50;
     box-shadow: 0 1px 2px rgba(18, 51, 43, 0.08), inset 0 0 0 1px @gray-200;
     cursor: not-allowed;
-  }
-  &--solid {
-    width: auto;
-    height: auto;
-    margin-top: 0;
-    padding: 10px 20px;
-  }
-}
-
-.rp-cand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 146px;
-  height: 36px;
-  padding: 0 14px 0 8px;
-  box-sizing: border-box;
-  border-radius: 9999px;
-  background: #2a4740;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  position: relative;
-  &__avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    font-size: 12px;
-    font-weight: 700;
-    color: @dark-green;
-    flex: none;
-  }
-  &__arrow {
-    position: absolute;
-    left: calc(100% + 8px);
-    color: #fff;
-    font-size: 14px;
-  }
-  &--faded {
-    opacity: 0.45;
-  }
-  &--active {
-    width: 146px;
-    margin-right: 60px;
-    transform: translateX(-24px);
-    background: @lime;
-    color: @dark-green;
-    box-shadow: 52px 0 0 -1px transparent;
-    outline: 1px dashed rgba(255, 255, 255, 0.25);
-    outline-offset: 8px;
-    padding-right: 14px;
-  }
-  &--next {
-    transform: translateX(28px);
-    background: #f2f2ed;
-    color: @dark-green;
-    .rp-cand__arrow {
-      color: #fff;
-    }
   }
 }
 

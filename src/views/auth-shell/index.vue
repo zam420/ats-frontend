@@ -22,31 +22,9 @@
     </div>
 
     <div class="rp-login__right">
-      <img v-if="sidebarImage" class="rp-login__sidebar-image" :src="sidebarImage" alt="" @error="imageFailed('sidebar')" />
-      <template v-else>
-      <div class="rp-login__hero" aria-hidden="true">
-        <div
-          v-for="c in candidates"
-          :key="c.name"
-          class="rp-cand"
-          :class="[`rp-cand--${c.state}`]"
-        >
-          <span class="rp-cand__avatar" :style="{ background: c.color }">{{ c.name.charAt(0) }}</span>
-          <span>{{ c.name }}</span>
-          <span v-if="c.state === 'active' || c.state === 'next'" class="rp-cand__arrow">→</span>
-        </div>
-      </div>
-      <div class="rp-login__promo">
-        <h3>{{ $t('auth.referTitle').toUpperCase() }}</h3>
-        <p>
-          {{ $t('auth.referBodyPre') }} <strong>{{ $t('auth.referBodyBrand') }}</strong>
-          {{ $t('auth.referBodyPost') }}
-        </p>
-        <p class="rp-login__muted">{{ $t('auth.referSpread') }}</p>
-        <a class="rp-btn rp-btn--solid" href="https://remotepeople.com" target="_blank" rel="noopener">
-          {{ $t('auth.referButton') }}
-        </a>
-      </div>
+      <template v-if="!route.meta.tenantAuth || !brandingLoading">
+        <img v-if="route.meta.tenantAuth && sidebarImage" class="rp-login__sidebar-image" :src="sidebarImage" alt="" @error="imageFailed('sidebar')" />
+        <img v-else class="rp-login__sidebar-image rp-login__default-sidebar-image" :src="defaultSidebarImage" alt="Recruit. Employ. Incorporate. Anywhere." />
       </template>
     </div>
   </div>
@@ -54,6 +32,7 @@
 
 <script setup lang="ts" name="AuthShell">
 import logoMark from '@/assets/brand/rp-mark.svg'
+import defaultSidebarImage from '@/assets/imgs/auth-sidebar.png'
 import { useRoute } from 'vue-router'
 import { resolveJobLogoUrl } from '@/api/modules/jobs'
 import { getPublicBranding, type PublicBranding } from '@/api/modules/tenant'
@@ -110,16 +89,6 @@ const imageFailed = (kind: 'brand' | 'sidebar') => {
   else sidebarImage.value = ''
 }
 
-// Decorative candidate pipeline shown on the right-hand panel
-const candidates = [
-  { name: 'Sameer Shah', color: '#6aad1e', state: 'faded' },
-  { name: 'Emily Watson', color: '#fc9e62', state: 'idle' },
-  { name: 'Lina Chen', color: '#ffffff', state: 'active' },
-  { name: 'Darius Walker', color: '#70d4c9', state: 'idle' },
-  { name: 'Olivia Smith', color: '#a3e059', state: 'next' },
-  { name: 'Liang Chen', color: '#fc8d4a', state: 'idle' },
-  { name: 'Rahul Verma', color: '#5c8d7b', state: 'faded' }
-]
 </script>
 
 <style lang="less" src="./auth-shell.less"></style>
