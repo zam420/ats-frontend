@@ -108,7 +108,7 @@
             <div v-for="(account, index) in smtpAccounts" :key="account.id || index" class="smtp-account">
               <span>{{ account.username }}</span>
               <el-button :disabled="saving || testingSmtp" @click="openSmtpDialog(index)">{{ $t('tenantManagement.smtpEdit') }}</el-button>
-              <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('test', index)">{{ $t('tenantManagement.smtpTest') }}</el-button>
+              <el-button :disabled="saving || testingSmtp || validatingImage" @click="openSmtpNotice('test', index)">{{ $t('tenantManagement.smtpTest') }}</el-button>
               <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('remove', index)">{{ $t('tenantManagement.smtpRemove') }}</el-button>
             </div>
           </div>
@@ -401,7 +401,14 @@ const testSmtp = async (index: number) => {
   let message: string
   let sent = false
   try {
-    const response = await testTenantSmtp(account, id || undefined, isBrand)
+    const response = await testTenantSmtp(account, id || undefined, isBrand, isEdit ? {
+      emailHeaderBannerEnabled: emailBannerEnabled.emailHeaderBanner,
+      emailFooterBannerEnabled: emailBannerEnabled.emailFooterBanner,
+      removeEmailHeaderBanner: images.emailHeaderBanner.removed,
+      removeEmailFooterBanner: images.emailFooterBanner.removed,
+      emailHeaderBanner: images.emailHeaderBanner.file,
+      emailFooterBanner: images.emailFooterBanner.file
+    } : undefined)
     if (!response?.success || !response.result) throw new Error('Invalid SMTP test response')
     sent = response.result.sent
     const reasons: Record<string, string> = {

@@ -122,8 +122,27 @@ export const saveTenant = (data: TenantRequest, images: { logo: File | null; hea
 export const deactivateTenant = (id: string) =>
   http.post<boolean>(`/api/tenant/deactivate/${encodeURIComponent(id)}`)
 
-export const testTenantSmtp = (account: TenantSmtpSettings, id: string | undefined, currentBrand: boolean) =>
-  http.post<{ sent: boolean; reason: string | null }>(
-    currentBrand ? '/api/brand/smtp-test' : id ? `/api/tenant/${encodeURIComponent(id)}/smtp-test` : '/api/tenant/smtp-test',
-    account
-  )
+export interface SmtpTestBanners {
+  emailHeaderBannerEnabled: boolean
+  emailFooterBannerEnabled: boolean
+  removeEmailHeaderBanner: boolean
+  removeEmailFooterBanner: boolean
+  emailHeaderBanner: File | null
+  emailFooterBanner: File | null
+}
+
+export const testTenantSmtp = (account: TenantSmtpSettings, id: string | undefined, currentBrand: boolean, banners?: SmtpTestBanners) => {
+  const url = currentBrand ? '/api/brand/smtp-test' : id ? `/api/tenant/${encodeURIComponent(id)}/smtp-test` : '/api/tenant/smtp-test'
+  if (!banners) return http.post<{ sent: boolean; reason: string | null }>(url, account)
+  const body = new FormData()
+  body.append('test', new Blob([JSON.stringify({
+    account,
+    email_header_banner_enabled: banners.emailHeaderBannerEnabled,
+    email_footer_banner_enabled: banners.emailFooterBannerEnabled,
+    remove_email_header_banner: banners.removeEmailHeaderBanner,
+    remove_email_footer_banner: banners.removeEmailFooterBanner
+  })], { type: 'application/json' }))
+  if (banners.emailHeaderBanner) body.append('emailHeaderBanner', banners.emailHeaderBanner)
+  if (banners.emailFooterBanner) body.append('emailFooterBanner', banners.emailFooterBanner)
+  return http.post<{ sent: boolean; reason: string | null }>(url, body)
+}
