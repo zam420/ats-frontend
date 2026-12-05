@@ -1,7 +1,7 @@
 <template>
   <EspMain :title="$t(isEdit ? 'tenantManagement.edit' : 'tenantManagement.create')">
     <template #right>
-      <el-button :disabled="saving || testingSmtp || (isBrand && loadingTenant)" @click="goBack">{{ $t('button.cancel') }}</el-button>
+      <el-button v-if="!isBrand" :disabled="saving || testingSmtp" @click="goBack">{{ $t('button.cancel') }}</el-button>
       <el-button class="btn-primary-gradient" :loading="saving" :disabled="!ready || !filtersReady || validatingImage || testingSmtp" @click="save">
         {{ $t('button.save') }}
       </el-button>
@@ -30,21 +30,29 @@
             :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
             :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
             :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
-        </section>
-        <section class="board-section">
-          <div class="board-heading">
-            <el-checkbox v-model="boardEnabled" :disabled="!ready || saving">{{ $t('tenantManagement.enableJobBoard') }}</el-checkbox>
-            <el-button class="btn-light" :disabled="!boardComplete || !ready || saving || validatingImage" @click="openBoardPreview">{{ $t('tenantManagement.previewBoard') }}</el-button>
-          </div>
-          <el-form ref="boardFormRef" :model="form" :disabled="!boardEnabled || !ready || saving" label-position="top"
+          <el-form ref="brandUrlFormRef" :model="form" :disabled="!ready || saving" label-position="top"
             require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
-            <el-form-item :label="$t('tenantManagement.jobBoardPath')" prop="job_board_path"
+            <el-form-item :label="$t('tenantManagement.brandUrl')" prop="job_board_path"
               :rules="[
                 { required: boardEnabled, message: $t('form.required'), trigger: 'blur' },
                 { pattern: /^[a-z0-9-]{3,50}$/, message: $t('tenantManagement.invalidJobBoardPath'), trigger: 'blur' },
                 { pattern: reservedPathPattern, message: $t('tenantManagement.reservedJobBoardPath'), trigger: 'blur' }
               ]">
               <el-input v-model="form.job_board_path" maxlength="50">
+                <template #prepend>{{ jobBoardHost }}</template>
+              </el-input>
+            </el-form-item>
+          </el-form>
+        </section>
+        <section class="board-section">
+          <div class="board-heading">
+            <el-checkbox v-model="boardEnabled" :disabled="!ready || saving">{{ $t('tenantManagement.enableJobBoard') }}</el-checkbox>
+            <el-button class="btn-light" :disabled="!boardComplete || !ready || saving || validatingImage" @click="openBoardPreview">{{ $t('tenantManagement.previewBoard') }}</el-button>
+          </div>
+          <el-form :model="form" :disabled="!boardEnabled || !ready || saving" label-position="top"
+            require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
+            <el-form-item :label="$t('tenantManagement.jobBoardPath')" :required="boardEnabled">
+              <el-input :model-value="form.job_board_path" disabled>
                 <template #prepend>{{ jobBoardHost }}</template>
                 <template #append>/jobs</template>
               </el-input>
@@ -60,11 +68,12 @@
       <el-tab-pane v-if="form.subscription_tier !== 'CORE'" :label="$t('tenantManagement.advancedJobBoardSetup')" name="advanced">
         <section class="board-section">
           <div class="board-heading">
-            <el-checkbox v-model="customizeSidebar" :disabled="!ready || saving">{{ $t('tenantManagement.customizeSidebar') }}</el-checkbox>
+            <el-checkbox v-model="customizeSidebar" :disabled="!ready || saving" @change="onCustomizeSidebarChange">{{ $t('tenantManagement.customizeSidebar') }}</el-checkbox>
           </div>
           <TenantImageField v-for="image in imageFields.filter(item => item.key === 'favicon' || item.key === 'menubarLogo')"
             :key="image.key" :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
-            :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl || (image.key === 'menubarLogo' && autoMenubarFile ? images.headerLogo.newUrl || images.headerLogo.originalUrl : '')" :file="images[image.key].file"
+            :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl || (image.key === 'menubarLogo' && autoMenubarFile ? images.headerLogo.newUrl || images.headerLogo.originalUrl : '')"
+            :file="images[image.key].file || (image.key === 'menubarLogo' ? autoMenubarFile : null)"
             :has-original="images[image.key].hasOriginal && !images[image.key].removed" clearable
             :required="customizeSidebar" :disabled="!customizeSidebar || !ready || saving"
             :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
@@ -183,9 +192,8 @@ const isBrand = route.name === 'ROUTER_SETTINGS_BRAND'
 const id = typeof route.params.id === 'string' ? route.params.id : ''
 const isEdit = isBrand || Boolean(id)
 const ready = ref(!isEdit)
-const loadingTenant = ref(false)
 const formRef = ref<FormInstance>()
-const boardFormRef = ref<FormInstance>()
+const brandUrlFormRef = ref<FormInstance>()
 const smtpFormRef = ref<FormInstance>()
 const saving = ref(false)
 const form = reactive<TenantRequest & { job_board_path: string; subscription_tier: SubscriptionTier }>({ name: '', description: '', job_board_path: '', subscription_tier: 'CORE' })
@@ -247,8 +255,18 @@ interface ImageState { file: File | null; originalUrl: string; newUrl: string; v
 const newImageState = (): ImageState => ({ file: null, originalUrl: '', newUrl: '', version: 0, validating: false, removed: false, hasOriginal: false })
 const images = reactive<Record<ImageKey, ImageState>>({ headerLogo: newImageState(), logo: newImageState(), banner: newImageState(), favicon: newImageState(), menubarLogo: newImageState(), loginSidebar: newImageState(), emailHeaderBanner: newImageState(), emailFooterBanner: newImageState() })
 const originalHeaderFile = ref<File | null>(null)
-const autoMenubarFile = computed(() => customizeSidebar.value && boardEnabled.value && !images.menubarLogo.hasOriginal && !images.menubarLogo.file && !images.menubarLogo.removed
+const autoMenubarFile = computed(() => customizeSidebar.value && !images.menubarLogo.hasOriginal && !images.menubarLogo.file && !images.menubarLogo.removed
   ? images.headerLogo.file || originalHeaderFile.value : null)
+const onCustomizeSidebarChange = (enabled: string | number | boolean) => {
+  const menubar = images.menubarLogo
+  const header = images.headerLogo.file || originalHeaderFile.value
+  if (enabled === true && !menubar.file && (!menubar.hasOriginal || menubar.removed) && header) {
+    if (menubar.newUrl) URL.revokeObjectURL(menubar.newUrl)
+    menubar.file = header
+    menubar.newUrl = URL.createObjectURL(header)
+    menubar.removed = false
+  }
+}
 const validatingImage = computed(() => imageFields.some(image => images[image.key].validating))
 const boardComplete = computed(() => boardEnabled.value && /^[a-z0-9-]{3,50}$/.test(form.job_board_path)
   && reservedPathPattern.test(form.job_board_path)
@@ -259,7 +277,6 @@ const goBack = () => isBrand ? loadTenant() : router.push(`/${ROUTER_SETTINGS_TE
 
 const loadTenant = async () => {
   if (!isEdit) return
-  loadingTenant.value = true
   ready.value = false
   try {
     const res = await (isBrand ? getCurrentBrand() : getTenant(id))
@@ -274,8 +291,8 @@ const loadTenant = async () => {
       Object.assign(state, newImageState(), { version: state.version })
     }
     Object.assign(form, { id: res.result.id, name: res.result.name, description: res.result.description ?? '', job_board_path: res.result.job_board_path ?? '', subscription_tier: res.result.subscription_tier })
-    savedBoardPath.value = res.result.job_board_path ?? ''
-    boardEnabled.value = !!savedBoardPath.value
+    savedBoardPath.value = res.result.job_board_enabled ? res.result.job_board_path ?? '' : ''
+    boardEnabled.value = res.result.job_board_enabled
     customizeSidebar.value = res.result.customize_sidebar
     emailBannerEnabled.emailHeaderBanner = res.result.email_header_banner_enabled
     emailBannerEnabled.emailFooterBanner = res.result.email_footer_banner_enabled
@@ -283,7 +300,7 @@ const loadTenant = async () => {
     originalSmtpAccounts.clear()
     for (const account of res.result.smtp_accounts) originalSmtpAccounts.set(account.id, account)
     formRef.value?.clearValidate()
-    boardFormRef.value?.clearValidate()
+    brandUrlFormRef.value?.clearValidate()
     const present: Record<ImageKey, boolean> = {
       logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner,
       favicon: res.result.has_favicon, menubarLogo: res.result.has_menubar_logo, loginSidebar: res.result.has_login_sidebar,
@@ -314,8 +331,6 @@ const loadTenant = async () => {
       console.error('Failed to load tenant', error)
       ElMessage.error($t('tenantManagement.loadError'))
     }
-  } finally {
-    loadingTenant.value = false
   }
 }
 const loadFilters = async () => {
@@ -506,7 +521,7 @@ const save = async () => {
     activeTab.value = 'profile'
     return
   }
-  if (boardEnabled.value && !(await boardFormRef.value?.validate().catch(() => false))) {
+  if (!(await brandUrlFormRef.value?.validate().catch(() => false))) {
     activeTab.value = 'images'
     return
   }
@@ -527,7 +542,7 @@ const save = async () => {
   }
   saving.value = true
   try {
-    const res = await saveTenant({ ...form, name: form.name.trim(), job_board_path: boardEnabled.value ? form.job_board_path : null,
+    const res = await saveTenant({ ...form, name: form.name.trim(), job_board_path: form.job_board_path || null, job_board_enabled: boardEnabled.value,
       customize_sidebar: form.subscription_tier !== 'CORE' && customizeSidebar.value,
       remove_favicon: customizeSidebar.value && images.favicon.removed,
       remove_menubar_logo: customizeSidebar.value && images.menubarLogo.removed, remove_login_sidebar: images.loginSidebar.removed,

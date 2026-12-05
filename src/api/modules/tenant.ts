@@ -1,5 +1,6 @@
 import http from '@/api'
-import type { ResPage } from '@/api/interface'
+import axios from 'axios'
+import type { ResPage, ResultData } from '@/api/interface'
 
 export type SubscriptionTier = 'CORE' | 'PLUS' | 'PRO'
 export type SmtpSecurityType = 'STARTTLS' | 'TLS' | 'NONE'
@@ -18,6 +19,12 @@ export interface SidebarBranding {
   header_logo_url: string | null
   favicon_url: string | null
 }
+export interface PublicBranding {
+  name: string
+  favicon_url: string | null
+  menubar_logo_url: string | null
+  login_sidebar_url: string | null
+}
 type TenantImage = 'logo' | 'header-logo' | 'banner' | 'favicon' | 'menubar-logo' | 'login-sidebar' | 'email-header-banner' | 'email-footer-banner'
 
 export interface Tenant {
@@ -25,6 +32,7 @@ export interface Tenant {
   name: string
   description: string | null
   job_board_path: string | null
+  job_board_enabled: boolean
   owner_id: string
   has_logo: boolean
   has_header_logo: boolean
@@ -55,6 +63,7 @@ export interface TenantRequest {
   name: string
   description: string
   job_board_path: string | null
+  job_board_enabled?: boolean
   subscription_tier?: SubscriptionTier
   remove_favicon?: boolean
   remove_menubar_logo?: boolean
@@ -77,6 +86,14 @@ export const getTenant = (id: string) =>
 
 export const getCurrentBrand = () =>
   http.get<Tenant>('/api/brand')
+
+export const getPublicBranding = async (path: string) => {
+  const response = await axios.get<ResultData<PublicBranding>>(`/api/public/branding/${encodeURIComponent(path)}`, {
+    baseURL: import.meta.env.VITE_API_URL as string,
+    timeout: 10000
+  })
+  return response.data
+}
 
 export const getCurrentSidebarBranding = () =>
   http.get<SidebarBranding>('/api/tenant/current/sidebar-branding', undefined, { noLoading: true })

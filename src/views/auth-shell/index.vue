@@ -16,7 +16,6 @@
         <div class="rp-login-content">
           <h1>{{ title }}</h1>
           <p v-if="subtitle" class="rp-login__subtitle">{{ subtitle }}</p>
-          <el-alert v-if="brandingError" :title="$t('auth.loginBrandingError')" type="error" :closable="false" />
           <slot />
         </div>
       </div>
@@ -56,15 +55,15 @@
 <script setup lang="ts" name="AuthShell">
 import logoMark from '@/assets/brand/rp-mark.svg'
 import { useRoute } from 'vue-router'
-import { getPublicBoardForAuth, resolveJobLogoUrl, type PublicJobBoard } from '@/api/modules/jobs'
+import { resolveJobLogoUrl } from '@/api/modules/jobs'
+import { getPublicBranding, type PublicBranding } from '@/api/modules/tenant'
 import Language from '@/layout/components/Header/components/Language.vue'
 
 defineProps<{ title: string; subtitle?: string; centerContent?: boolean }>()
 const route = useRoute()
-const board = ref<PublicJobBoard>()
+const board = ref<PublicBranding>()
 const brandLogo = ref('')
 const sidebarImage = ref('')
-const brandingError = ref(false)
 const brandingLoading = ref(false)
 const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
 const originalIcon = icon?.getAttribute('href') ?? ''
@@ -83,12 +82,11 @@ watch([() => route.meta.tenantAuth, () => route.params.boardPath], async ([tenan
   board.value = undefined
   brandLogo.value = ''
   sidebarImage.value = ''
-  brandingError.value = false
   brandingLoading.value = !!tenantAuth && typeof path === 'string' && !!path
   restoreIcon()
   if (!tenantAuth || typeof path !== 'string' || !path) return
   try {
-    const response = await getPublicBoardForAuth(path)
+    const response = await getPublicBranding(path)
     if (!response?.success || !response.result) throw new Error('Invalid tenant authentication branding response')
     if (version !== brandingVersion) return
     board.value = response.result
@@ -101,7 +99,6 @@ watch([() => route.meta.tenantAuth, () => route.params.boardPath], async ([tenan
   } catch (error) {
     if (version !== brandingVersion) return
     console.error('Failed to load tenant authentication branding', error)
-    brandingError.value = true
   } finally {
     if (version === brandingVersion) brandingLoading.value = false
   }
@@ -111,7 +108,6 @@ const imageFailed = (kind: 'brand' | 'sidebar') => {
   console.error('Failed to load tenant authentication image', kind)
   if (kind === 'brand') brandLogo.value = ''
   else sidebarImage.value = ''
-  brandingError.value = true
 }
 
 // Decorative candidate pipeline shown on the right-hand panel

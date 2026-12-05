@@ -2,7 +2,7 @@
   <div class="image-field">
     <label>{{ $t(label) }} <span v-if="required" class="required">*</span> <span v-if="description" class="image-description">{{ $t(description) }}</span></label>
     <div v-if="url" class="preview-wrap">
-      <img class="image-preview" :class="{ 'header-preview': kind === 'headerLogo' || kind === 'menubarLogo', 'job-preview': kind === 'logo', 'favicon-preview': kind === 'favicon' }"
+      <img class="image-preview" :class="{ 'header-preview': kind === 'headerLogo' || kind === 'menubarLogo' || kind === 'emailHeaderBanner' || kind === 'emailFooterBanner', 'job-preview': kind === 'logo', 'favicon-preview': kind === 'favicon' }"
         :src="url" :alt="$t(label)" />
       <button v-if="clearable" type="button" class="remove-image preview-remove" :disabled="disabled"
         :aria-label="$t('button.delete') + ' ' + $t(label)" @click="$emit('remove')"><el-icon><Close /></el-icon></button>
