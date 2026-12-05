@@ -136,7 +136,7 @@ export default {
     emailHeaderBanner: 'Banner de cabeçalho do e-mail',
     enableEmailFooterBanner: 'Ativar banner de rodapé do e-mail',
     emailFooterBanner: 'Banner de rodapé do e-mail',
-    emailBannerHint: 'JPG, PNG ou SVG; 400–600 px de largura, 120–250 px de altura; máximo 500 KB.',
+    emailBannerHint: 'JPG, PNG ou SVG; 150–600 px de largura, 50–250 px de altura; máximo 500 KB.',
     previewBoard: 'Pré-visualizar',
     previewDraftNote: 'Pré-visualização das alterações não guardadas. São apresentadas as vagas publicadas; a pré-visualização não é interativa.',
     boardImagesRequired: 'Carregue um logótipo de cabeçalho e um banner para ativar o portal de emprego.',
@@ -1115,6 +1115,7 @@ export default {
     resetResumeMsg: 'Ativar este currículo para o estado Sem triagem?'
   },
   emailTemplate: {
+    testConfirm: 'Será enviado um e-mail de teste para o seu endereço ({email}) usando a conta selecionada. Continuar?',
     templateName: 'Nome do modelo de e-mail',
     emailSubject: 'Assunto do e-mail',
     templateType: 'Tipo de modelo de e-mail',

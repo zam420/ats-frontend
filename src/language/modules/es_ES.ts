@@ -136,7 +136,7 @@ export default {
     emailHeaderBanner: 'Banner de encabezado del correo',
     enableEmailFooterBanner: 'Activar banner de pie del correo',
     emailFooterBanner: 'Banner de pie del correo',
-    emailBannerHint: 'JPG, PNG o SVG; 400–600 px de ancho, 120–250 px de alto; máximo 500 KB.',
+    emailBannerHint: 'JPG, PNG o SVG; 150–600 px de ancho, 50–250 px de alto; máximo 500 KB.',
     previewBoard: 'Vista previa',
     previewDraftNote: 'Vista previa de los cambios sin guardar. Se muestran las ofertas publicadas; la vista previa no es interactiva.',
     boardImagesRequired: 'Sube un logotipo de encabezado y un banner para activar el portal de empleo.',
@@ -1115,6 +1115,7 @@ export default {
     resetResumeMsg: '¿Activar este currículum al estado Sin cribar?'
   },
   emailTemplate: {
+    testConfirm: 'Se enviará un correo de prueba a su dirección ({email}) desde la cuenta seleccionada. ¿Continuar?',
     templateName: 'Nombre de plantilla de correo',
     emailSubject: 'Asunto del correo',
     templateType: 'Tipo de plantilla de correo',

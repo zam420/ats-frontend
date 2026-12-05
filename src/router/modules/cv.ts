@@ -19,6 +19,7 @@ const cvRouter: Menu.MenuOptions[] = [
     meta: {
       icon: 'cv',
       title: $t('menu.cvManagement'),
+      isHide: true,
       index: 2,
       permissionCode: UserPermissionEnum.CRM
     }

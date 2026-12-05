@@ -42,6 +42,9 @@ export const getEmailTemplateById = (id: string) => {
   })
 }
 
+export const testEmailTemplate = (id: string, data: { from_email_address: string; subject: string; content: string }) =>
+  http.post<{ sent: boolean; reason: string | null }>(`/api/emailtemplate/${encodeURIComponent(id)}/test`, data)
+
 export const createEmailTemplate = (data: EmailTemplate.SaveParam) => {
   return http.post<ResultCreate>('/api/emailtemplate/create', data)
 }

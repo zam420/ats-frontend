@@ -136,7 +136,7 @@ export default {
     emailHeaderBanner: 'E-Mail-Kopfzeilenbanner',
     enableEmailFooterBanner: 'E-Mail-Fußzeilenbanner aktivieren',
     emailFooterBanner: 'E-Mail-Fußzeilenbanner',
-    emailBannerHint: 'JPG, PNG oder SVG; 400–600 px breit, 120–250 px hoch; maximal 500 KB.',
+    emailBannerHint: 'JPG, PNG oder SVG; 150–600 px breit, 50–250 px hoch; maximal 500 KB.',
     previewBoard: 'Vorschau',
     previewDraftNote: 'Vorschau ungespeicherter Einstellungen. Veröffentlichte Stellen werden angezeigt; die Vorschau ist nicht interaktiv.',
     boardImagesRequired: 'Laden Sie ein Kopfzeilenlogo und ein Banner hoch, um die Stellenbörse zu aktivieren.',
@@ -1115,6 +1115,7 @@ export default {
     resetResumeMsg: 'Diesen Lebenslauf wieder auf den Status „Ungeprüft“ setzen?'
   },
   emailTemplate: {
+    testConfirm: 'Eine Test-E-Mail wird über das ausgewählte Konto an Ihre E-Mail-Adresse ({email}) gesendet. Fortfahren?',
     templateName: 'Name der E-Mail-Vorlage',
     emailSubject: 'E-Mail-Betreff',
     templateType: 'E-Mail-Vorlagentyp',

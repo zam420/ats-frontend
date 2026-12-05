@@ -136,7 +136,7 @@ export default {
     emailHeaderBanner: 'Bannière d’en-tête e-mail',
     enableEmailFooterBanner: 'Activer la bannière de pied de page e-mail',
     emailFooterBanner: 'Bannière de pied de page e-mail',
-    emailBannerHint: 'JPG, PNG ou SVG ; largeur 400–600 px, hauteur 120–250 px ; 500 Ko maximum.',
+    emailBannerHint: 'JPG, PNG ou SVG ; largeur 150–600 px, hauteur 50–250 px ; 500 Ko maximum.',
     previewBoard: 'Aperçu',
     previewDraftNote: 'Aperçu des modifications non enregistrées. Les offres publiées sont affichées ; l’aperçu n’est pas interactif.',
     boardImagesRequired: 'Ajoutez un logo d’en-tête et une bannière pour activer le site d’offres.',
@@ -1115,6 +1115,7 @@ export default {
     resetResumeMsg: 'Replacer ce CV au statut À présélectionner ?'
   },
   emailTemplate: {
+    testConfirm: 'Un e-mail de test sera envoyé à votre adresse ({email}) depuis le compte sélectionné. Continuer ?',
     templateName: 'Nom du modèle d’e-mail',
     emailSubject: 'Objet de l’e-mail',
     templateType: 'Type de modèle d’e-mail',

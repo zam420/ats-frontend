@@ -136,7 +136,7 @@ auth: {
     emailHeaderBanner: '邮件页眉横幅',
     enableEmailFooterBanner: '启用邮件页脚横幅',
     emailFooterBanner: '邮件页脚横幅',
-    emailBannerHint: 'JPG、PNG 或 SVG；宽 400–600 像素，高 120–250 像素；最大 500 KB。',
+    emailBannerHint: 'JPG、PNG 或 SVG；宽 150–600 像素，高 50–250 像素；最大 500 KB。',
     previewBoard: '预览',
     previewDraftNote: '预览未保存的设置。存在已发布职位时将显示职位；预览不可交互。',
     boardImagesRequired: '请上传页眉标志和横幅以启用招聘网站。',
@@ -1115,6 +1115,7 @@ auth: {
     resetResumeMsg: '确定要将此简历激活至“待筛选”状态吗？'
   },
   emailTemplate: {
+    testConfirm: '将使用所选账户向您的邮箱（{email}）发送测试邮件。是否继续？',
     templateName: '邮件模板名称',
     emailSubject: '邮件主题',
     templateType: '邮件模板类型',

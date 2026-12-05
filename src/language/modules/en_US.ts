@@ -136,7 +136,7 @@ export default {
     emailHeaderBanner: 'Email Header Banner',
     enableEmailFooterBanner: 'Enable Email Footer Banner',
     emailFooterBanner: 'Email Footer Banner',
-    emailBannerHint: 'JPG, PNG or SVG; 400–600 px wide, 120–250 px high; maximum 500 KB.',
+    emailBannerHint: 'JPG, PNG or SVG; 150–600 px wide, 50–250 px high; maximum 500 KB.',
     previewBoard: 'Preview',
     previewDraftNote: 'Preview of unsaved settings. Published jobs are shown when available; the preview is not interactive.',
     boardImagesRequired: 'Upload a header logo and banner to enable the job board.',
@@ -1115,6 +1115,7 @@ export default {
     resetResumeMsg: 'Activate this resume to Unscreen status?'
   },
   emailTemplate: {
+    testConfirm: 'A test email will be sent to your email address ({email}) using the selected account. Continue?',
     templateName: 'Email Template Name',
     emailSubject: 'Email Subject',
     templateType: 'Email Template Type',

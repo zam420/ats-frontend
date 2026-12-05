@@ -1,11 +1,14 @@
 <template>
   <EspMain :title="isReadOnly ? $t('emailTemplate.emailTemplateDetail') : title">
     <template #right>
-      <ElButton @click="goBack">{{ $t(isReadOnly ? 'button.back' : 'button.cancel') }}</ElButton>
-      <ElButton v-if="accessReady && isEdit && canSaveAsEmailTemplate(isSystemTemplate, globalStore.permissions)" @click="saveAs" class="btn-light">{{
+      <ElButton :disabled="testing" @click="goBack">{{ $t(isReadOnly ? 'button.back' : 'button.cancel') }}</ElButton>
+      <ElButton v-if="accessReady && isEdit && !isReadOnly" :loading="testing" class="btn-light" @click="testTemplate">{{
+        $t('tenantManagement.smtpTest')
+      }}</ElButton>
+      <ElButton v-if="accessReady && isEdit && canSaveAsEmailTemplate(isSystemTemplate, globalStore.permissions)" :disabled="testing" @click="saveAs" class="btn-light">{{
         $t('interviewProcess.saveAs')
       }}</ElButton>
-      <ElButton v-if="accessReady && !isReadOnly" @click="save" class="btn-primary-gradient">{{
+      <ElButton v-if="accessReady && !isReadOnly" :disabled="testing" @click="save" class="btn-primary-gradient">{{
         $t('button.save')
       }}</ElButton>
     </template>
@@ -118,6 +121,7 @@ import EmailTemplate from '@/api/interface/emailTemplate'
 import {
   getEmailTemplateById,
   getEmailTemplateFilters,
+  testEmailTemplate,
   createEmailTemplate,
   updateEmailTemplate,
   saveAsEmailTemplate,
@@ -155,6 +159,7 @@ const templateRef = ref()
 const emailFieldsRef = ref()
 const subjectRef = ref()
 const quillEditorRef = ref()
+const testing = ref(false)
 
 const props = withDefaults(defineProps<ParamsProps>(), {
   isEdit: false,
@@ -305,6 +310,57 @@ const save = async () => {
   } else {
     submit(props.isTemplate ? createSystemEmailTemplate : createEmailTemplate, formData)
   }
+}
+
+const testTemplate = async () => {
+  const from = state.baseForm.find(item => item.prop === 'from_email_address')?.value
+  const subject = state.baseForm.find(item => item.prop === 'subject')?.value
+  const subjectValid = await subjectRef.value?.validateFrom()
+  const bodyValid = quillEditorRef.value?.validate()
+  if (typeof from !== 'string' || !from.trim()) {
+    ElMessage.error($t('form.required'))
+    return
+  }
+  if (!subjectValid || !bodyValid || typeof subject !== 'string' || !props.id) return
+  const content = quillEditorRef.value.getContent()
+  try {
+    await ElMessageBox.confirm(
+      $t('emailTemplate.testConfirm', { email: globalStore.email }),
+      $t('tenantManagement.smtpTest'),
+      { confirmButtonText: $t('button.confirm'), cancelButtonText: $t('button.cancel') }
+    )
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      console.error('Failed to open test email confirmation', error)
+      ElMessage.error($t('tenantManagement.smtpTestRequestFailure'))
+    }
+    return
+  }
+  testing.value = true
+  let message: string
+  try {
+    const response = await testEmailTemplate(props.id, { from_email_address: from, subject, content })
+    if (!response?.success || !response.result) throw new Error('Invalid test email response')
+    const reasons: Record<string, string> = {
+      authentication: 'tenantManagement.smtpTestAuthFailure',
+      host: 'tenantManagement.smtpTestHostFailure',
+      timeout: 'tenantManagement.smtpTestTimeout',
+      tls: 'tenantManagement.smtpTestTlsFailure',
+      connection: 'tenantManagement.smtpTestConnectionFailure',
+      rejected: 'tenantManagement.smtpTestRejected'
+    }
+    message = response.result.sent ? $t('tenantManagement.smtpTestSuccess')
+      : $t(reasons[response.result.reason ?? ''] || 'tenantManagement.smtpTestDeliveryFailure')
+  } catch {
+    console.error('Email template test request failed')
+    message = $t('tenantManagement.smtpTestRequestFailure')
+  } finally {
+    testing.value = false
+  }
+  await ElMessageBox.alert(message, $t('tenantManagement.smtpTest'), { confirmButtonText: $t('button.confirm') })
+    .catch(error => {
+      if (error !== 'cancel' && error !== 'close') console.error('Failed to show test email result', error)
+    })
 }
 
 // Save the current content as a new template under a name entered in a dialog
