@@ -211,7 +211,8 @@ export default {
     tenantManagement: 'Mandantenverwaltung',
     interviewProcess: 'Bewertungspläne',
     recruitmentPipeline: 'Recruiting-Pipelines',
-    emailTemplate: 'E-Mail-Vorlage'
+    emailTemplate: 'E-Mail-Vorlage',
+    emailTemplates: 'E-Mail-Vorlagen'
   },
   tabs: {
     more: 'Mehr',

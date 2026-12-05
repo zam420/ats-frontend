@@ -34,7 +34,7 @@
         <template v-if="canOperate(row)">
           <el-tooltip :content="$t('opt.edit')" placement="top">
             <span class="operation-icon">
-              <i @click="showEdit(row.id)" class="iconfont icon-edit text-primary-gradient"></i>
+              <i @click="showEdit(row)" class="iconfont icon-edit text-primary-gradient"></i>
             </span>
           </el-tooltip>
           <el-tooltip :content="$t('opt.delete')" placement="top">
@@ -126,7 +126,10 @@ const requestList = (params: Record<string, any>) => {
 
 const planUrl = (row: RecruitmentPipeline.ListInfo) => {
   const userId = globalStore.userInfo?.id
-  const route = (userId && row.owner_id === userId) || hasRpta()
+  const canEdit = row.is_system_template
+    ? hasRptsa()
+    : (userId && row.owner_id === userId) || hasRpta()
+  const route = canEdit
     ? ROUTER_SETTINGS_RECRUITMENT_PIPELINE_EDIT
     : ROUTER_SETTINGS_RECRUITMENT_PIPELINE_VIEW
   return `/${route}/${encodeURIComponent(row.id)}`
@@ -178,14 +181,7 @@ const messageConfirm = (row: RecruitmentPipeline.ListInfo) => {
       console.log('res?.message: ', res)
     })
 }
-// Shared and system template records open read-only
-const showEdit = (id: string) => {
-  const readonly = currentTab.value === TAB_SHARED || currentTab.value === TAB_TEMPLATES
-  router.push({
-    path: `/${ROUTER_SETTINGS_RECRUITMENT_PIPELINE_EDIT}/${encodeURIComponent(id)}`,
-    query: readonly ? { readonly: '1' } : {}
-  })
-}
+const showEdit = (row: RecruitmentPipeline.ListInfo) => router.push(planUrl(row))
 const showCreateTemplate = () => {
   router.push({
     path: `/${ROUTER_SETTINGS_RECRUITMENT_PIPELINE_CREATE}`,

@@ -211,7 +211,8 @@ export default {
     tenantManagement: 'Gestão de organizações',
     interviewProcess: 'Planos de avaliação',
     recruitmentPipeline: 'Pipelines de recrutamento',
-    emailTemplate: 'Modelo de e-mail'
+    emailTemplate: 'Modelo de e-mail',
+    emailTemplates: 'Modelos de e-mail'
   },
   tabs: {
     more: 'Mais',

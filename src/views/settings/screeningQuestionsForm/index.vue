@@ -20,7 +20,7 @@
           <el-tooltip :content="$t('opt.edit')" placement="top">
             <span class="operation-icon"><i class="iconfont icon-edit text-primary-gradient" @click="openEdit(row)" /></span>
           </el-tooltip>
-          <el-tooltip v-if="!row.is_system_template && has(SQTE)" :content="$t('opt.delete')" placement="top">
+          <el-tooltip :content="$t('opt.delete')" placement="top">
             <span class="operation-icon"><i class="iconfont icon-delete text-primary-gradient" @click="remove(row)" /></span>
           </el-tooltip>
         </template>
@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { getScreeningForms, deactivateScreeningForm } from '@/api/modules/screeningQuestionsForm'
+import { getScreeningForms, deactivateScreeningForm, deactivateScreeningFormTemplate } from '@/api/modules/screeningQuestionsForm'
 import type { ScreeningFormListItem } from '@/api/interface/screeningQuestionsForm'
 import { TableColumnTypeEnum } from '@/enums/tableColumnTypeEnum'
 import { TableColumnFixedEnum } from '@/enums/tableColumnFixedEnum'
@@ -97,7 +97,7 @@ const remove = (row: ScreeningFormListItem) => {
       if (deleting.value) return
       deleting.value = true
       try {
-        const result = await deactivateScreeningForm(row.id)
+        const result = await (row.is_system_template ? deactivateScreeningFormTemplate : deactivateScreeningForm)(row.id)
         if (!result?.success || result.result !== true) {
           ElMessage.error(result?.message || $t('screeningForms.deleteError'))
           return

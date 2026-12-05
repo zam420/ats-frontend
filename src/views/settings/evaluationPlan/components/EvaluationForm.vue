@@ -321,6 +321,7 @@ const selfUserId = computed(() => {
 const isReadOnly = computed(() => {
   if (props.roundsOnly) return false
   if (props.readOnly) return true
+  if (props.isEdit && isSystemTemplate.value) return !globalStore.permissions.includes(UserPermissionEnum.IPTSA)
   if (!props.isEdit || planOwnerId.value == null || selfUserId.value == null) return false
   if (String(planOwnerId.value) === String(selfUserId.value)) return false
   // Admins may edit plans they don't own: ipta for normal plans, iptsa for system templates

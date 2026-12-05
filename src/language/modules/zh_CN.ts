@@ -211,7 +211,8 @@ auth: {
     tenantManagement: '租户管理',
     interviewProcess: '评估计划',
     recruitmentPipeline: '招聘流程',
-    emailTemplate: '邮件模板'
+    emailTemplate: '邮件模板',
+    emailTemplates: '邮件模板'
   },
   tabs: {
     more: '更多',

@@ -284,6 +284,7 @@ const selfUserId = computed(() => {
 })
 const isReadOnly = computed(() => {
   if (props.readOnly) return true
+  if (props.isEdit && !props.stagesOnly && isSystemTemplate.value) return !globalStore.permissions.includes(UserPermissionEnum.RPTSA)
   if (!props.isEdit || planOwnerId.value == null || selfUserId.value == null) return false
   if (String(planOwnerId.value) === String(selfUserId.value)) return false
   // Admins may edit pipelines they don't own: rpta for normal pipelines, rptsa for system templates

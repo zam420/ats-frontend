@@ -22,3 +22,5 @@ export const updateScreeningFormTemplate = (data: ScreeningFormRequest) =>
   http.post<ResultCreate>('/api/sqform/templates/update', data)
 export const deactivateScreeningForm = (id: string) =>
   http.post<boolean>(`/api/sqform/deactivate/${encodeURIComponent(id)}`)
+export const deactivateScreeningFormTemplate = (id: string) =>
+  http.post<boolean>(`/api/sqform/templates/deactivate/${encodeURIComponent(id)}`)

@@ -16,7 +16,7 @@ const emailTemplateRouter: Menu.MenuOptions[] = [
     name: 'ROUTER_SETTINGS_EMAIL_TEMPLATE',
     component: () => import('@/views/settings/emailTemplate/index.vue'),
     meta: {
-      title: $t('menu.emailTemplate'),
+      title: $t('menu.emailTemplates'),
       index: 2,
       permissionCode: UserPermissionEnum.ETM
     }

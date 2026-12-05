@@ -35,7 +35,7 @@
         <template v-if="canOperate(row)">
           <el-tooltip :content="$t('opt.edit')" placement="top">
             <span class="operation-icon">
-              <i @click="showEdit(row.id)" class="iconfont icon-edit text-primary-gradient"></i>
+              <i @click="showEdit(row)" class="iconfont icon-edit text-primary-gradient"></i>
             </span>
           </el-tooltip>
           <el-tooltip :content="$t('opt.delete')" placement="top">
@@ -126,7 +126,10 @@ const hasIptsa = () => globalStore.permissions.includes(UserPermissionEnum.IPTSA
 
 const planUrl = (row: InterviewProcess.ListInfo) => {
   const userId = globalStore.userInfo?.id
-  const route = (userId && row.owner_id === userId) || hasIpta()
+  const canEdit = row.is_system_template
+    ? hasIptsa()
+    : (userId && row.owner_id === userId) || hasIpta()
+  const route = canEdit
     ? ROUTER_SETTINGS_EVALUATION_PLAN_EDIT
     : ROUTER_SETTINGS_EVALUATION_PLAN_VIEW
   return `/${route}/${encodeURIComponent(row.id)}`
@@ -186,14 +189,7 @@ const messageConfirm = (row: InterviewProcess.ListInfo) => {
       console.log('res?.message: ', res)
     })
 }
-// 打开编辑页面; shared and system template records open read-only
-const showEdit = (id: string) => {
-  const readonly = currentTab.value === TAB_SHARED || currentTab.value === TAB_TEMPLATES
-  router.push({
-    path: `/${ROUTER_SETTINGS_EVALUATION_PLAN_EDIT}/${encodeURIComponent(id)}`,
-    query: readonly ? { readonly: '1' } : {}
-  })
-}
+const showEdit = (row: InterviewProcess.ListInfo) => router.push(planUrl(row))
 // 打开新增页面
 const showCreateTemplate = () => {
   router.push({

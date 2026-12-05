@@ -65,7 +65,12 @@ export async function checkEditAccess(to: RouteLocationNormalized) {
   const isScreeningSystemAdmin = to.name === 'ROUTER_SETTINGS_SCREENING_FORMS_EDIT'
     && 'is_system_template' in response.result && response.result.is_system_template
     && globalStore.permissions.includes(UserPermissionEnum.SQTSA)
-  if (!isOwner && !isScreeningSystemAdmin && !globalStore.permissions.includes(permission)) {
+  const systemTemplate = evaluationResponse?.result?.is_system_template || pipelineResponse?.result?.is_system_template
+  const systemPermission = evaluationResponse?.result?.is_system_template
+    ? UserPermissionEnum.IPTSA : UserPermissionEnum.RPTSA
+  if (systemTemplate
+    ? !globalStore.permissions.includes(systemPermission)
+    : !isOwner && !isScreeningSystemAdmin && !globalStore.permissions.includes(permission)) {
     return `/${ROUTER_404}`
   }
   if (to.name === 'ROUTER_SETTINGS_SCREENING_FORMS_EDIT' && 'questions' in response.result) {
