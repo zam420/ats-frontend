@@ -55,6 +55,7 @@ window.history.replaceState(window.history.state, '', window.location.pathname +
 const validate = async () => {
   state.value = 'loading'
   validationError.value = ''
+  showFullScreenLoading()
   try {
     email.value = await validateInvitationApi(token)
     state.value = 'ready'
@@ -67,6 +68,8 @@ const validate = async () => {
       console.error('Failed to validate invitation', e)
       state.value = 'unavailable'
     }
+  } finally {
+    tryHideFullScreenLoading()
   }
 }
 onMounted(validate)

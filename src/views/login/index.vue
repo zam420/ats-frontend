@@ -78,6 +78,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { loginApi } from '@/api/modules/auth'
+import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import { useGlobalStore } from '@/store/modules/global'
 import { authLocation, loginDestination } from '@/router/authRoutes'
 import AuthShell from '@/views/auth-shell/index.vue'
@@ -98,6 +99,7 @@ const canSubmit = computed(() => !!form.email.trim() && !!form.password)
 const submit = async () => {
   if (!canSubmit.value || loading.value) return
   loading.value = true
+  showFullScreenLoading()
   try {
     const email = form.email.trim()
     const res = await loginApi({ email, password: form.password, rememberMe: remember.value })
@@ -114,6 +116,7 @@ const submit = async () => {
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.loginFailed'))
   } finally {
+    tryHideFullScreenLoading()
     loading.value = false
   }
 }

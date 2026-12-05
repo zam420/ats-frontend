@@ -40,9 +40,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { registerApi } from '@/api/modules/auth'
+import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import { useGlobalStore } from '@/store/modules/global'
 import AuthShell from '@/views/auth-shell/index.vue'
-import { authLocation } from '@/router/authRoutes'
+import { authBoardPath, authLocation } from '@/router/authRoutes'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -74,8 +75,9 @@ const validate = () => {
 }
 
 const submit = async () => {
-  if (!validate()) return
+  if (loading.value || !validate()) return
   loading.value = true
+  showFullScreenLoading()
   try {
     const email = form.email.trim()
     // The email doubles as the user name; login accepts either
@@ -83,12 +85,15 @@ const submit = async () => {
       userName: email,
       email,
       password: form.password
-    })
+    }, authBoardPath(route))
     await globalStore.login(res)
-    router.replace(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
+    router.replace(res.activationRequired
+      ? authLocation(route, 'activate')
+      : typeof route.query.redirect === 'string' ? route.query.redirect : '/')
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.registerFailed'))
   } finally {
+    tryHideFullScreenLoading()
     loading.value = false
   }
 }

@@ -9,7 +9,7 @@
       </label>
       <button type="submit" class="rp-btn" :disabled="loading">{{ $t('auth.activate') }}</button>
       <div class="rp-center">
-        <a class="rp-link" href="javascript:;" @click="globalStore.logOut()">{{ $t('auth.logout') }}</a>
+        <a class="rp-link" href="javascript:;" @click="logout">{{ $t('auth.logout') }}</a>
       </div>
     </form>
   </AuthShell>
@@ -20,6 +20,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { activateApi } from '@/api/modules/auth'
+import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import { useGlobalStore } from '@/store/modules/global'
 import { loginDestination } from '@/router/authRoutes'
 import AuthShell from '@/views/auth-shell/index.vue'
@@ -34,9 +35,11 @@ const form = reactive({ activationCode: '' })
 const error = ref('')
 
 const submit = async () => {
+  if (loading.value) return
   error.value = form.activationCode.trim() ? '' : t('auth.activationCodeRequired')
   if (error.value) return
   loading.value = true
+  showFullScreenLoading()
   try {
     await activateApi(globalStore.email, form.activationCode.trim())
     await globalStore.onActivated()
@@ -48,6 +51,19 @@ const submit = async () => {
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.activateFailed'))
   } finally {
+    tryHideFullScreenLoading()
+    loading.value = false
+  }
+}
+
+const logout = async () => {
+  if (loading.value) return
+  loading.value = true
+  showFullScreenLoading()
+  try {
+    await globalStore.logOut()
+  } finally {
+    tryHideFullScreenLoading()
     loading.value = false
   }
 }

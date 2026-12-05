@@ -57,7 +57,7 @@ import { useI18n } from 'vue-i18n'
 import { forgotPasswordApi, resetPasswordApi } from '@/api/modules/auth'
 import { showFullScreenLoading, tryHideFullScreenLoading } from '@/config/serviceLoading'
 import AuthShell from '@/views/auth-shell/index.vue'
-import { authLocation } from '@/router/authRoutes'
+import { authBoardPath, authLocation } from '@/router/authRoutes'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -99,7 +99,7 @@ const requestCode = async () => {
   loading.value = true
   showFullScreenLoading()
   try {
-    await forgotPasswordApi(form.email.trim())
+    await forgotPasswordApi(form.email.trim(), authBoardPath(route))
     step.value = 2
     ElMessage.success(t('auth.resetCodeSent'))
   } catch (e: any) {

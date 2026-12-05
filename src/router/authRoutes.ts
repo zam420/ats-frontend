@@ -2,6 +2,11 @@ import type { RouteLocationNormalized } from 'vue-router'
 
 type AuthPage = 'login' | 'register' | 'forgot-password' | 'activate' | 'accept-invitation'
 
+export const authBoardPath = (route: Pick<RouteLocationNormalized, 'meta' | 'params'>) => {
+  const path = route.meta.tenantAuth ? route.params.boardPath : undefined
+  return typeof path === 'string' && path ? path : undefined
+}
+
 export const authPath = (boardPath: unknown, page: AuthPage) =>
   typeof boardPath === 'string' && boardPath ? `/${encodeURIComponent(boardPath)}/${page}` : `/${page}`
 
@@ -11,12 +16,12 @@ export const logoutLoginPath = (route: Pick<RouteLocationNormalized, 'params'>, 
 }
 
 export const authLocation = (route: Pick<RouteLocationNormalized, 'meta' | 'params' | 'query'>, page: AuthPage) => ({
-  path: authPath(route.meta.tenantAuth ? route.params.boardPath : undefined, page),
+  path: authPath(authBoardPath(route), page),
   query: typeof route.query.redirect === 'string' ? { redirect: route.query.redirect } : undefined
 })
 
 export const authLandingPath = (route: Pick<RouteLocationNormalized, 'meta' | 'params'>) => {
-  const boardPath = route.meta.tenantAuth ? route.params.boardPath : undefined
+  const boardPath = authBoardPath(route)
   return typeof boardPath === 'string' && boardPath ? `/${encodeURIComponent(boardPath)}/jobs` : '/'
 }
 

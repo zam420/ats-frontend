@@ -56,8 +56,8 @@ const request = async (url: string, data: object): Promise<LoginRes> => {
 export const loginApi = (data: LoginReq) =>
   request('/api/auth/login', { email: data.email, password: data.password, remember_me: !!data.rememberMe })
 
-export const registerApi = (data: RegisterReq) =>
-  request('/api/auth/register', {
+export const registerApi = (data: RegisterReq, jobBoardPath?: string) =>
+  request(jobBoardPath ? `/api/auth/register/${encodeURIComponent(jobBoardPath)}` : '/api/auth/register', {
     user_name: data.userName,
     email: data.email,
     password: data.password,
@@ -80,7 +80,8 @@ const postNoResult = async (url: string, data: object): Promise<void> => {
   }
 }
 
-export const forgotPasswordApi = (email: string) => postNoResult('/api/auth/forgotPassword', { email })
+export const forgotPasswordApi = (email: string, boardPath?: string) =>
+  postNoResult(boardPath ? `/api/auth/forgotPassword/${encodeURIComponent(boardPath)}` : '/api/auth/forgotPassword', { email })
 
 export const validateInvitationApi = async (token: string): Promise<string> => {
   const res = await authHttp.post('/api/auth/invitation/validate', { token })
