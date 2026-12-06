@@ -5,6 +5,7 @@
     </template>
     <template #right>
       <ElButton :disabled="!jobReady || saving" @click="preview">{{ $t('jobPosition.previewButton') }}</ElButton>
+      <ElButton v-if="isPublished && publicPath" :disabled="saving" @click="copyUrl">{{ $t('jobPosition.copyPublicUrl') }}</ElButton>
       <ElButton v-if="!readOnly && isEdit && (state.status === 'DRAFT' || state.status === JobStatusEnum.Draft)" :disabled="!jobReady || templateLoading || saving" @click="confirmStatusChange('publish')">{{ $t('jobPosition.publishJob') }}</ElButton>
       <ElButton v-if="!readOnly && isEdit && (state.status === 'OPEN' || state.status === JobStatusEnum.Published)" :disabled="!jobReady || templateLoading || saving" @click="confirmStatusChange('close')">{{ $t('jobPosition.closeJob') }}</ElButton>
       <ElButton :disabled="saving" @click="goBack">{{ $t(readOnly ? 'button.back' : 'button.cancel') }}</ElButton>
@@ -147,6 +148,7 @@ import InterviewProcess from '@/api/interface/evaluationPlan'
 import RecruitmentPipeline from '@/api/interface/recruitmentPipeline'
 import { WorkLocation, WorkLocationEnum } from '@/enums/workLocationEnum'
 import { JobStatusEnum, JobStatus } from '@/enums/jobStatusEnum'
+import { copyJobPublicUrl, isOpenStatus } from '../copyPublicUrl'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { useLocale } from '@/hooks/useLocale'
 import { usePersistentTab } from '@/hooks/usePersistentTab'
@@ -226,6 +228,12 @@ const state = reactive<ReactiveParams>({
   internalDetailsForm: cloneDeep(JOB_POSITION_INTERNAL_DETAILS_FORM),
   hiringTeamForm: cloneDeep(JOB_POSITION_HIRING_TEAM_FORM)
 })
+const publicPath = ref('')
+const isPublished = computed(() => isOpenStatus(state.status, JobStatusEnum.Published))
+const copyUrl = async () => {
+  if (await copyJobPublicUrl(publicPath.value)) ElMessage.success($t('jobPosition.linkCopied'))
+  else ElMessage.error($t('jobPosition.linkCopyError'))
+}
 const internalDetailsRules: FormRules = {
   requisition_id: [
     { required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' },
@@ -740,6 +748,7 @@ const initData = () => {
       }
       screeningDisplayMode.value = result.application_questions_display_mode === 'WITH_DESCRIPTION' || result.application_questions_display_mode === 0 ? 'description' : 'tab'
       state.status = result?.status ?? 0
+      publicPath.value = result?.public_path ?? ''
       state.baseForm = getFormsByRes(state.baseForm, result, espBasicRef.value)
       state.jobDesc = jobRichTextToHtml(result?.description)
       const index = state.baseForm.findIndex(item => item.prop === 'work_location')

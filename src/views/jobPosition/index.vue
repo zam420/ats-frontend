@@ -61,6 +61,13 @@
             <i @click="showDelete(row)" class="iconfont icon-delete text-primary-gradient"></i>
           </span>
         </el-tooltip>
+        <el-tooltip v-if="isOpenStatus(row.status, JobStatusEnum.Published)" :content="$t('jobPosition.copyPublicUrl')" placement="top">
+          <span class="operation-icon">
+            <button type="button" class="preview-icon" :aria-label="$t('jobPosition.copyPublicUrl')" @click="copyUrl(row)">
+              <el-icon><CopyDocument /></el-icon>
+            </button>
+          </span>
+        </el-tooltip>
       </template>
     </EspTable>
   </EspMain>
@@ -69,7 +76,9 @@
 import { JOB_POSITION_TABLE } from './data'
 import { ROUTER_JOB_POSITION_CREATE, ROUTER_JOB_POSITION_EDIT, ROUTER_JOB_POSITION_VIEW, ROUTER_JOB_POSITION_LIST_PREVIEW, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerName'
 import { brandHref } from '@/router/brandRoutes'
-import { View } from '@element-plus/icons-vue'
+import { View, CopyDocument } from '@element-plus/icons-vue'
+import { JobStatusEnum } from '@/enums/jobStatusEnum'
+import { copyJobPublicUrl, isOpenStatus } from './copyPublicUrl'
 import { useLocale } from '@/hooks/useLocale'
 import { deactivateJobPosition, getJobFieldsData, getJobPositionList } from '@/api/modules/jobPosition'
 import JobPosition from '@/api/interface/jobPosition'
@@ -197,6 +206,10 @@ const showPreview = (id: string) => {
   }
   page.opener = null
 }
+const copyUrl = async (row: JobPosition.JobPositionListItem) => {
+  if (await copyJobPublicUrl(row.public_path)) ElMessage.success($t('jobPosition.linkCopied'))
+  else ElMessage.error($t('jobPosition.linkCopyError'))
+}
 const showDelete = (row: JobPosition.JobPositionListItem) => {
   if (deleting.value) return
   mittBus.emit(OPEN_DIALOG, {
@@ -230,12 +243,16 @@ const showDelete = (row: JobPosition.JobPositionListItem) => {
 
 </script>
 <style lang="less" scoped>
+.operation-icon {
+  i { font-size: 1em; }
+  & + .operation-icon { margin-left: .6em; }
+}
 .preview-icon {
   appearance: none;
   display: inline-flex;
   align-items: center;
   padding: 0;
-  margin-bottom:4px;
+  margin-bottom:2px;
   border: none;
   background: none;
   box-shadow: none;

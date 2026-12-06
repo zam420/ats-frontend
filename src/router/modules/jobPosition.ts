@@ -130,7 +130,7 @@ const jobPositionRouter: Menu.MenuOptions[] = [
     name: ROUTER_CANDIDATES,
     component: () => import('@/views/candidates/index.vue'),
     meta: {
-      icon: 'user',
+      icon: 'candidates',
       title: $t('candidateDirectory.title'),
       index: 1.25,
       permissionCode: UserPermissionEnum.JPS

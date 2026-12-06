@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="28px" height="28px" viewBox="0 0 28 28" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <title>candidates_blue</title>
+    <g fill="none" fill-rule="evenodd" transform="translate(14 14) scale(1.2727) translate(-14 -14)">
+        <rect x="3" y="5" width="22" height="18" rx="3" fill="#6672FB"/>
+        <circle cx="10.5" cy="12" r="2.6" fill="#FFFFFF"/>
+        <path d="M5.9,19.4 C6.3,16.9 8.1,15.6 10.5,15.6 C12.9,15.6 14.7,16.9 15.1,19.4 Z" fill="#FFFFFF"/>
+        <rect x="17" y="10.2" width="5.4" height="1.8" rx="0.9" fill="#FFFFFF"/>
+        <rect x="17" y="14" width="5.4" height="1.8" rx="0.9" fill="#FFFFFF"/>
+        <rect x="17" y="17.8" width="3.4" height="1.8" rx="0.9" fill="#FFFFFF"/>
+    </g>
+</svg>
