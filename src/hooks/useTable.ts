@@ -115,8 +115,7 @@ export const useTable = (
    */
   const initTableList = (result: any, isInitTabs: boolean = false) => {
     const total_count = result?.total_count ?? 0
-    let dataList = result?.data_list ?? []
-    dataList = !isEmpty(result?.total_count) ? dataList : result
+    const dataList = Array.isArray(result?.data_list) ? result.data_list : result
     const { page_size, page_num } = state.pageable
     state.tableTotalData = dataList || []
     if (!isPageable) {

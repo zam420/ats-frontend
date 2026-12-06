@@ -17,6 +17,7 @@ export const ROUTER_DEMO2 = 'demo2'
 // Job Position
 export const ROUTER_JOB_POSITION = 'job'
 export const ROUTER_CANDIDATE_PIPELINE = 'job/pipeline'
+export const ROUTER_CANDIDATES = 'candidates'
 export const ROUTER_CANDIDATE_DETAIL = 'candidatePipelineDetail'
 export const ROUTER_MY_INTERVIEWS = 'interviews'
 export const ROUTER_JOBS = 'jobs'
@@ -38,9 +39,6 @@ export const ROUTER_CV_MANAGEMENT_DETAIL = 'cvManagement/detail'
 export const ROUTER_CV_MANAGEMENT_EDIT = 'cvManagement/edit'
 export const ROUTER_CV_MANAGEMENT_SCHEDULE_INTERVIEW = 'cvManagement/scheduleInterview'
 
-//Talent Pool
-export const ROUTER_TALENT_POOL = 'talentPool'
-export const ROUTER_TALENT_POOL_DETAIL = 'talentPool/detail'
 
 //Settings
 export const ROUTER_SETTINGS = 'settings'

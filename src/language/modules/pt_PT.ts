@@ -431,7 +431,6 @@ export default {
   title: {
     jobPosition: 'Posições de trabalho',
     userManagement: 'Gestão de utilizadores',
-    talentPool: 'Banco de talentos',
     duplicationResumes: 'Currículos duplicados',
     resumeEditor: 'Editar currículo de {name}',
     resumeDetail: 'Detalhe do currículo de {name}',
@@ -666,6 +665,12 @@ export default {
     retry: 'Tentar novamente',
     viewCandidate: 'Ver candidato',
     duration: '{count} min'
+  },
+  candidateDirectory: {
+    title: 'Candidatos', inProgress: 'Em curso', onboarded: 'Integrados', closed: 'Fechados',
+    future: 'Potenciais contratações futuras', phone: 'Número de telefone', location: 'Localização atual',
+    cv: 'CV', appliedFor: 'Vaga candidatada', stage: 'Fase da candidatura', loadError: 'Não foi possível carregar os candidatos.',
+    exportError: 'Não foi possível exportar os candidatos.'
   },
   candidatePipeline: {
     candidateDetail: 'Detalhes do candidato',
@@ -1079,40 +1084,7 @@ export default {
     pooledAt: 'Adicionado ao banco em'
   },
   talentPool: {
-    talentPoolDetail: 'Detalhe do banco de talentos',
-    positionApplied: 'Posição pretendida: ',
-    appliedAt: 'Candidatou-se em: ',
-    workExperience: '{year} anos de experiência profissional',
-    ageYears: '{age} anos',
-    currentlyLives: 'reside atualmente em {address}',
-    dateOfBirth: 'Data de nascimento: ',
-    placeOfBirth: 'Local de nascimento - Distrito/Cidade: ',
-    highestDegree: 'Grau mais elevado: ',
-    lastCompanyName: 'Última empresa: ',
-    currentStatus: 'Situação profissional: ',
-    jobPosition: 'Posição de trabalho: ',
-    expectedWorkLocations: 'Locais preferenciais: ',
-    expectedSalary: 'Pretensão salarial: ',
-    accessRecruitingInformationFrom: 'Origem da informação de recrutamento: ',
-    basicInformation: 'Informações básicas',
-    jobIntention: 'Candidatura',
-    educationBackground: 'Habilitações académicas',
-    workExperienceTitle: 'Experiência profissional',
-    majorAchievement: 'Principal conquista: ',
-    projectDescription: 'Descrição do projeto: ',
-    projectExperience: 'Experiência em projetos',
-    skillsProficiency: 'Domínio de competências',
-    languageProficiency: 'Domínio de idiomas',
-    selfAssessment: 'Autoavaliação',
-    otherInformation: 'Outras informações',
-    tags: 'Etiquetas: ',
-    notes: 'Notas: ',
-    originalResume: 'Currículo original',
-    otherDocuments: 'Outros documentos',
-    resumePortal: 'Portal de currículos: ',
-    referralCode: 'Código de referência: ',
-    resetResume: 'Ativar currículo',
-    resetResumeMsg: 'Ativar este currículo para o estado Sem triagem?'
+    resumePortal: 'Portal de currículos: '
   },
   emailTemplate: {
     testConfirm: 'Será enviado um e-mail de teste para o seu endereço ({email}) usando a conta selecionada. Continuar?',

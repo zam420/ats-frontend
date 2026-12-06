@@ -1,0 +1,37 @@
+import type { CandidateDirectoryItem } from '@/api/modules/candidatePipeline'
+
+export type CandidateTab = 'inProgress' | 'onboarded' | 'closed' | 'future'
+export type CandidateRow = CandidateDirectoryItem & {
+  applied_on: string
+  application_stage: string
+  rejected_stage: string
+  potential_future_hire: string
+}
+
+export function candidateMatchesTab(candidate: CandidateDirectoryItem, tab: CandidateTab) {
+  if (tab === 'closed') return candidate.closed
+  if (tab === 'future') return candidate.closed && candidate.consider_for_other_openings === true
+  return !candidate.closed && (tab === 'onboarded'
+    ? candidate.stage_type === 'ONBOARDED' : candidate.stage_type !== 'ONBOARDED')
+}
+
+export function filterCandidates(rows: CandidateRow[], params: Record<string, unknown>) {
+  const keys: (keyof CandidateRow)[] = ['name', 'email', 'phone', 'current_location',
+    'job_title', 'applied_on', 'application_stage', 'rejected_stage', 'potential_future_hire']
+  const filtered = rows.filter(row => keys.every(key => {
+    const term = params[key]
+    return typeof term !== 'string' || !term.trim()
+      || String(row[key] ?? '').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
+  }))
+  const sortKey = params.order_by
+  if (typeof sortKey === 'string' && keys.includes(sortKey as keyof CandidateRow)) {
+    const key = sortKey as keyof CandidateRow
+    const direction = params.order === 1 ? 1 : -1
+    filtered.sort((a, b) => direction * (key === 'applied_on'
+      ? a.created_at.localeCompare(b.created_at)
+      : String(a[key] ?? '').localeCompare(String(b[key] ?? ''), undefined, { sensitivity: 'base', numeric: true })))
+  }
+  const page = Math.max(1, Number(params.page_num) || 1)
+  const size = Math.max(1, Number(params.page_size) || 100)
+  return { data_list: filtered.slice((page - 1) * size, page * size), total_count: filtered.length }
+}

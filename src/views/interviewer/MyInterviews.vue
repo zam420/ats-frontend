@@ -52,11 +52,13 @@ import { getAssignedInterviews, type MyInterview } from '@/api/modules/candidate
 import { getSelectedLocale } from '@/language/locale'
 import { ROUTER_CANDIDATE_DETAIL } from '@/router/routerName'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { evaluationEnumKey } from '@/views/jobPosition/evaluationProgress'
 
 const { $t } = useLocale()
+const route = useRoute()
 const router = useRouter()
-const activeTab = ref<'ongoing' | 'past'>('ongoing')
+const activeTab = usePersistentTab('ongoing', () => ['ongoing', 'past'])
 const interviews = ref<MyInterview[]>([])
 const loading = ref(false)
 const loadError = ref(false)
@@ -79,8 +81,9 @@ const interviewTime = (item: MyInterview) => {
   return `${time(start)} – ${time(end)}`
 }
 const openCandidate = (item: MyInterview, evaluation: boolean) => {
-  void router.push({ name: ROUTER_CANDIDATE_DETAIL, params: { jobId: item.job_id, candidateId: item.candidate_id },
-    query: { from: 'interviews', tab: evaluation ? 'evaluations' : 'overview', ...(evaluation ? { feedbackRound: item.round_id } : {}) } })
+  void router.push({ name: ROUTER_CANDIDATE_DETAIL, params: { boardPath: route.params.boardPath, jobId: item.job_id, candidateId: item.candidate_id },
+    query: { from: 'interviews', tab: evaluation ? 'evaluations' : 'overview', ...(evaluation ? { feedbackRound: item.round_id } : {}) },
+    state: { returnToTab: { path: route.path, tab: activeTab.value } } })
 }
 const load = async () => {
   loading.value = true

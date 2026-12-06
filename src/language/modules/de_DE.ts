@@ -431,7 +431,6 @@ export default {
   title: {
     jobPosition: 'Stellenanzeigen',
     userManagement: 'Benutzerverwaltung',
-    talentPool: 'Talentpool',
     duplicationResumes: 'Doppelte Lebensläufe',
     resumeEditor: 'Lebenslauf von {name} bearbeiten',
     resumeDetail: 'Lebenslaufdetails von {name}',
@@ -666,6 +665,12 @@ export default {
     retry: 'Erneut versuchen',
     viewCandidate: 'Bewerber ansehen',
     duration: '{count} Min.'
+  },
+  candidateDirectory: {
+    title: 'Kandidaten', inProgress: 'In Bearbeitung', onboarded: 'Eingearbeitet', closed: 'Abgeschlossen',
+    future: 'Potenzielle zukünftige Mitarbeiter', phone: 'Telefonnummer', location: 'Aktueller Standort',
+    cv: 'Lebenslauf', appliedFor: 'Beworben für', stage: 'Bewerbungsphase', loadError: 'Kandidaten konnten nicht geladen werden.',
+    exportError: 'Kandidaten konnten nicht exportiert werden.'
   },
   candidatePipeline: {
     candidateDetail: 'Bewerberdetails',
@@ -1079,40 +1084,7 @@ export default {
     pooledAt: 'In Talentpool verschoben am'
   },
   talentPool: {
-    talentPoolDetail: 'Talentpool-Details',
-    positionApplied: 'Beworbene Stelle: ',
-    appliedAt: 'Beworben am: ',
-    workExperience: '{year} Jahre Berufserfahrung',
-    ageYears: '{age} Jahre alt',
-    currentlyLives: 'wohnt derzeit in {address}',
-    dateOfBirth: 'Geburtsdatum: ',
-    placeOfBirth: 'Geburtsort - Provinz/Stadt: ',
-    highestDegree: 'Höchster Abschluss: ',
-    lastCompanyName: 'Letztes Unternehmen: ',
-    currentStatus: 'Beruflicher Status: ',
-    jobPosition: 'Stelle: ',
-    expectedWorkLocations: 'Bevorzugte Arbeitsorte: ',
-    expectedSalary: 'Gehaltsvorstellung: ',
-    accessRecruitingInformationFrom: 'Quelle der Stellenanzeige: ',
-    basicInformation: 'Grundinformationen',
-    jobIntention: 'Bewerbung',
-    educationBackground: 'Ausbildung',
-    workExperienceTitle: 'Berufserfahrung',
-    majorAchievement: 'Wichtigster Erfolg: ',
-    projectDescription: 'Projektbeschreibung: ',
-    projectExperience: 'Projekterfahrung',
-    skillsProficiency: 'Kenntnisse & Fähigkeiten',
-    languageProficiency: 'Sprachkenntnisse',
-    selfAssessment: 'Selbsteinschätzung',
-    otherInformation: 'Weitere Informationen',
-    tags: 'Tags: ',
-    notes: 'Notizen: ',
-    originalResume: 'Original-Lebenslauf',
-    otherDocuments: 'Weitere Dokumente',
-    resumePortal: 'Bewerberportal: ',
-    referralCode: 'Empfehlungscode: ',
-    resetResume: 'Lebenslauf aktivieren',
-    resetResumeMsg: 'Diesen Lebenslauf wieder auf den Status „Ungeprüft“ setzen?'
+    resumePortal: 'Bewerberportal: '
   },
   emailTemplate: {
     testConfirm: 'Eine Test-E-Mail wird über das ausgewählte Konto an Ihre E-Mail-Adresse ({email}) gesendet. Fortfahren?',

@@ -2,7 +2,6 @@
 
 // 表头设置
 export const CV_MANAGEMENT_HEADER = 'CV_MANAGEMENT_HEADER'
-export const TALENT_POOL_HEADER = 'TALENT_POOL_HEADER'
 
 // 打开 dialog
 export const OPEN_DIALOG = 'open_dialog'

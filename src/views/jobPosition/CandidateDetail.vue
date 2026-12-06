@@ -64,7 +64,7 @@ import { saveAs } from 'file-saver'
 import { ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import { getCandidateApplication, getCandidateList, getCandidateResume } from '@/api/modules/candidatePipeline'
 import type { CandidateApplication } from '@/api/modules/candidatePipeline'
-import { ROUTER_CANDIDATE_DETAIL, ROUTER_CANDIDATE_PIPELINE, ROUTER_MY_INTERVIEWS } from '@/router/routerName'
+import { ROUTER_CANDIDATE_DETAIL } from '@/router/routerName'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { isHasPermission } from '@/utils'
 import { useLocale } from '@/hooks/useLocale'
@@ -72,6 +72,7 @@ import CandidateEvaluations from './components/CandidateEvaluations.vue'
 import CandidateResumePreview from './components/CandidateResumePreview.vue'
 import CandidateJobDescription from './components/CandidateJobDescription.vue'
 import { jobRichTextToHtml } from './jobRichText'
+import { candidateDetailBack } from './candidateNavigation'
 import './jobRichText.less'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 
@@ -138,14 +139,16 @@ const loadApplicants = async (job: string) => {
 }
 const selectCandidate = (id: string) => {
   if (id === candidateId.value) return
-  void router.replace({ name: ROUTER_CANDIDATE_DETAIL, params: { jobId: jobId.value, candidateId: id },
-    state: { candidatePipelineFromSidebar: window.history.state?.candidatePipelineFromSidebar === true, candidateDetailTab: activeTab.value, applicantsCached: true } })
+  void router.replace({ name: ROUTER_CANDIDATE_DETAIL, params: { boardPath: route.params.boardPath, jobId: jobId.value, candidateId: id },
+    query: route.query.from === 'interviews' || route.query.from === 'candidates' ? { from: route.query.from } : undefined,
+    state: { candidatePipelineFromSidebar: window.history.state?.candidatePipelineFromSidebar === true,
+      candidateDetailTab: activeTab.value, applicantsCached: true, returnToTab: window.history.state?.returnToTab ?? null } })
 }
 const formatDate = (value: string) => new Date(value).toLocaleString()
-const back = () => route.query.from === 'interviews' || !isHasPermission(UserPermissionEnum.JPS)
-  ? router.push({ name: ROUTER_MY_INTERVIEWS })
-  : router.push({ name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: jobId.value },
-    state: { candidatePipelineFromSidebar: window.history.state?.candidatePipelineFromSidebar === true } })
+const back = () => router.push(candidateDetailBack(
+  route.query.from, isHasPermission(UserPermissionEnum.JPS), route.params.boardPath, jobId.value,
+  window.history.state?.returnToTab ?? null, window.history.state?.candidatePipelineFromSidebar === true
+))
 
 watch([jobId, candidateId], async ([job, candidate]) => {
   const current = ++version

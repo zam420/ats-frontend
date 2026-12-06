@@ -97,7 +97,9 @@
       <el-tab-pane name="rejected" :label="$t('candidatePipeline.rejectedTab', { count: board.rejected_candidates.length })">
         <EspTable :key="loadVersion" :columns="rejectedColumns" :request-api="loadRejectedCandidates" :is-front-pagination="true"
           :is-set-col="false" :is-custom-header="true">
-          <template #first_name="{ row }">{{ displayName(row) }}</template>
+          <template #first_name="{ row }">
+            <router-link v-if="row.id" class="candidate-name-link" :to="candidateLink(row.id)">{{ displayName(row) }}</router-link>
+          </template>
           <template #closed_at_stage_name="{ row }">
             <span v-if="row.closed_at_stage_name" class="rejected-stage"
               :style="{ backgroundColor: rejectedStageColor(row) }">{{ row.closed_at_stage_name }}</span>
@@ -114,7 +116,11 @@
         </EspTable>
       </el-tab-pane>
       <el-tab-pane v-for="tab in emptyTabs" :key="tab.name" :name="tab.name" :label="$t(tab.label, { count: 0 })">
-        <EspTable :columns="emptyColumns" :is-front-pagination="true" :is-set-col="false" :is-custom-header="true" />
+        <EspTable :columns="emptyColumns" :is-front-pagination="true" :is-set-col="false" :is-custom-header="true">
+          <template #first_name="{ row }">
+            <router-link v-if="row.id" class="candidate-name-link" :to="candidateLink(row.id)">{{ displayName(row) }}</router-link>
+          </template>
+        </EspTable>
       </el-tab-pane>
     </el-tabs>
     <el-dialog v-model="rejectDialogOpen" :title="$t('candidatePipeline.rejectTitle', { name: rejectTarget?.name ?? '' })"
@@ -144,13 +150,15 @@ import { ArrowDown, ArrowUp, Calendar, ChatDotRound, CircleCheck, CircleClose, C
 import { escape } from 'lodash-es'
 import moment from 'moment'
 import { useLocale } from '@/hooks/useLocale'
+import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { DATE_FORMAT, OPEN_DIALOG } from '@/config'
 import mittBus from '@/utils/mittBus'
-import { ROUTER_JOB_POSITION, ROUTER_CANDIDATE_PIPELINE, ROUTER_CANDIDATE_DETAIL } from '@/router/routerName'
+import { ROUTER_JOB_POSITION, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerName'
 import { getCandidatePipeline, getPipelineJobs, moveCandidate, rejectCandidate } from '@/api/modules/candidatePipeline'
 import type { CandidatePipeline, PipelineCandidate, PipelineJob, PipelineStageType } from '@/api/modules/candidatePipeline'
 import { applicationAgeDays } from './candidateApplicationAge'
 import { evaluationColor, evaluationPercentage, evaluationEnumKey } from './evaluationProgress'
+import { pipelineCandidateLink } from './candidateNavigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -190,7 +198,8 @@ const loadRejectedCandidates = async () => {
   if (!board.value) throw new Error('Candidate pipeline is not loaded')
   return { result: board.value.rejected_candidates }
 }
-const activeTab = ref('pipeline')
+const activeTab = usePersistentTab('pipeline', () => ['pipeline', 'rejected', ...emptyTabs.map(tab => tab.name)],
+  undefined, () => route.name === ROUTER_CANDIDATE_PIPELINE || route.name === `/${ROUTER_CANDIDATE_PIPELINE}`)
 const moving = ref(false)
 const jobMenuOpen = ref(false)
 const jobSearch = ref('')
@@ -255,7 +264,10 @@ const loadBoard = async () => {
     for (const stage of response.result.stages) {
       if (!Object.prototype.hasOwnProperty.call(stageColors, stage.stage_type)) throw new Error('Invalid pipeline stage type')
       if (!Array.isArray(stage.candidates)) throw new Error('Invalid pipeline candidates')
-      for (const candidate of stage.candidates) applicationAgeDays(candidate.created_at, now.value)
+      for (const candidate of stage.candidates) {
+        if (typeof candidate.id !== 'string' || !candidate.id.trim()) throw new Error('Invalid pipeline candidate ID')
+        applicationAgeDays(candidate.created_at, now.value)
+      }
       for (const candidate of stage.candidates) {
         const evaluation = candidate.evaluation
         if (evaluation && (![0, 1, 3, 4, 5, 6].includes(evaluation.current_status)
@@ -277,6 +289,7 @@ const loadBoard = async () => {
       }
     }
     for (const candidate of response.result.rejected_candidates) {
+      if (typeof candidate.id !== 'string' || !candidate.id.trim()) throw new Error('Invalid rejected candidate ID')
       applicationAgeDays(candidate.created_at, now.value)
       if (candidate.closed_at) applicationAgeDays(candidate.closed_at, now.value)
       if (candidate.closed_at_stage_type && !Object.prototype.hasOwnProperty.call(stageColors, candidate.closed_at_stage_type)) {
@@ -297,7 +310,6 @@ watch(jobId, (id, previousId) => {
   if (previousId && id !== previousId) {
     rejectDialogOpen.value = false
     rejectTarget.value = undefined
-    activeTab.value = 'pipeline'
   }
   void loadBoard()
   if (!id && jobs.value.length) {
@@ -330,12 +342,14 @@ onBeforeUnmount(() => {
   if (clockTimer) clearInterval(clockTimer)
 })
 const selectJob = (id: string) => {
-  if (!moving.value && !rejectSubmitting.value && id !== jobId.value) router.push({ name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: id }, state: { candidatePipelineFromSidebar: fromSidebar.value } })
+  if (!moving.value && !rejectSubmitting.value && id !== jobId.value) router.push({ name: ROUTER_CANDIDATE_PIPELINE, params: { boardPath: route.params.boardPath, jobId: id }, state: { candidatePipelineFromSidebar: fromSidebar.value } })
 }
+const candidateLink = (candidateId: string, evaluating = false, candidateJobId = jobId.value) => pipelineCandidateLink(
+  route.params.boardPath, candidateJobId, candidateId, route.path, activeTab.value, fromSidebar.value, evaluating
+)
 const openCandidate = (candidateId: string, stageType: PipelineStageType) => {
   if (!board.value || moving.value || rejectSubmitting.value || dragging.value) return
-  void router.push({ name: ROUTER_CANDIDATE_DETAIL, params: { jobId: board.value.job_id, candidateId },
-    state: { candidatePipelineFromSidebar: fromSidebar.value, candidateEvaluationTab: stageType === 'EVALUATING' } })
+  void router.push(candidateLink(candidateId, stageType === 'EVALUATING', board.value.job_id))
 }
 const handleCandidateAction = (command: string, candidate: PipelineCandidate, index: number, stageId: string) => {
   if (moving.value || rejectSubmitting.value || !board.value) return
@@ -432,6 +446,8 @@ const advance = (id: string, fromIndex: number) => {
 .actions { display: flex; white-space: nowrap; }
 .ats-tabs :deep(.el-tabs__header) { margin-bottom: 15px;}
 .ats-tabs :deep(.el-tabs__item) { font-size:12px; font-weight: 600;}
+.candidate-name-link { color: var(--el-color-primary); }
+.candidate-name-link:hover { text-decoration: underline; }
 .board { display: flex; gap: 8px; overflow-x: auto; align-items: stretch; padding-bottom: 20px; }
 .stage { flex: 0 0 225px; border-radius: 8px; min-height: 650px; box-shadow: inset 0 0 0 1px #e3edf7; }
 .stage-header { margin-bottom: 10px; padding: 14px 10px; border-radius: 6px; }

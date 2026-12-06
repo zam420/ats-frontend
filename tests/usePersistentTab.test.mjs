@@ -14,12 +14,13 @@ function entry(path, position, tab) {
   return { current: path, position, back: '/previous', ...(tab ? { atsSelectedTab: { path, tab } } : {}) }
 }
 
-function mountTab(path, defaultTab, availableTabs, ready) {
+function mountTab(path, defaultTab, availableTabs, ready, followRoute) {
   const app = createApp({})
-  app.provide(routeLocationKey, reactive({ path, fullPath: path }))
+  const route = reactive({ path, fullPath: path, name: 'pipeline' })
+  app.provide(routeLocationKey, route)
   const scope = effectScope()
-  const tab = scope.run(() => app.runWithContext(() => usePersistentTab(defaultTab, availableTabs, ready)))
-  return { tab, stop: () => scope.stop() }
+  const tab = scope.run(() => app.runWithContext(() => usePersistentTab(defaultTab, availableTabs, ready, followRoute && (() => followRoute(route)))))
+  return { tab, route, stop: () => scope.stop() }
 }
 
 test('refresh and Back restore the entry, while a new visit starts at the default', () => {
@@ -89,4 +90,35 @@ test('an old component cannot overwrite the next navigation entry', () => {
   old.tab.value = 'email'
   assert.equal(history.state.atsSelectedTab, undefined)
   old.stop()
+})
+
+test('a reused pipeline restores each job history entry without modifying other routes', () => {
+  const firstPath = '/acme/job/pipeline/1'
+  const secondPath = '/acme/job/pipeline/2'
+  const tabs = () => ['pipeline', 'rejected', 'notJoined']
+  history.state = entry(firstPath, 1)
+  const page = mountTab(firstPath, 'pipeline', tabs, undefined, route => route.name === 'pipeline')
+  page.tab.value = 'rejected'
+  const firstEntry = history.state
+  history.state = entry(secondPath, 2)
+  page.route.path = secondPath
+  page.route.fullPath = secondPath
+  assert.equal(page.tab.value, 'pipeline')
+  page.tab.value = 'notJoined'
+  const secondEntry = history.state
+  history.state = firstEntry
+  page.route.path = firstPath
+  page.route.fullPath = firstPath
+  assert.equal(page.tab.value, 'rejected')
+  history.state = secondEntry
+  page.route.path = secondPath
+  page.route.fullPath = secondPath
+  assert.equal(page.tab.value, 'notJoined')
+  history.state = entry('/acme/interviews', 3)
+  page.route.name = 'interviews'
+  page.route.path = '/acme/interviews'
+  page.route.fullPath = '/acme/interviews'
+  page.tab.value = 'rejected'
+  assert.equal(history.state.atsSelectedTab, undefined)
+  page.stop()
 })

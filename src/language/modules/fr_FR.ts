@@ -431,7 +431,6 @@ export default {
   title: {
     jobPosition: 'Postes',
     userManagement: 'Gestion des utilisateurs',
-    talentPool: 'Vivier de talents',
     duplicationResumes: 'CV en double',
     resumeEditor: 'Modification du CV de {name}',
     resumeDetail: 'Détail du CV de {name}',
@@ -666,6 +665,12 @@ export default {
     retry: 'Réessayer',
     viewCandidate: 'Voir le candidat',
     duration: '{count} min'
+  },
+  candidateDirectory: {
+    title: 'Candidats', inProgress: 'En cours', onboarded: 'Intégrés', closed: 'Clôturés',
+    future: 'Recrutements futurs potentiels', phone: 'Numéro de téléphone', location: 'Lieu actuel',
+    cv: 'CV', appliedFor: 'Poste demandé', stage: 'Étape de candidature', loadError: 'Impossible de charger les candidats.',
+    exportError: 'Impossible d’exporter les candidats.'
   },
   candidatePipeline: {
     candidateDetail: 'Détails du candidat',
@@ -1079,40 +1084,7 @@ export default {
     pooledAt: 'Ajouté au vivier le'
   },
   talentPool: {
-    talentPoolDetail: 'Détail du vivier de talents',
-    positionApplied: 'Poste visé : ',
-    appliedAt: 'Date de candidature : ',
-    workExperience: '{year} ans d’expérience professionnelle',
-    ageYears: '{age} ans',
-    currentlyLives: 'réside actuellement à {address}',
-    dateOfBirth: 'Date de naissance : ',
-    placeOfBirth: 'Lieu de naissance - Province/Ville : ',
-    highestDegree: 'Diplôme le plus élevé : ',
-    lastCompanyName: 'Dernière entreprise : ',
-    currentStatus: 'Statut professionnel : ',
-    jobPosition: 'Poste : ',
-    expectedWorkLocations: 'Lieux souhaités : ',
-    expectedSalary: 'Prétentions salariales : ',
-    accessRecruitingInformationFrom: 'Source de l’offre d’emploi : ',
-    basicInformation: 'Informations de base',
-    jobIntention: 'Candidature',
-    educationBackground: 'Formation',
-    workExperienceTitle: 'Expérience professionnelle',
-    majorAchievement: 'Réalisation principale : ',
-    projectDescription: 'Description du projet : ',
-    projectExperience: 'Expérience projet',
-    skillsProficiency: 'Compétences',
-    languageProficiency: 'Langues',
-    selfAssessment: 'Auto-évaluation',
-    otherInformation: 'Autres informations',
-    tags: 'Étiquettes : ',
-    notes: 'Notes : ',
-    originalResume: 'CV original',
-    otherDocuments: 'Autres documents',
-    resumePortal: 'Portail de CV : ',
-    referralCode: 'Code de parrainage : ',
-    resetResume: 'Activer le CV',
-    resetResumeMsg: 'Replacer ce CV au statut À présélectionner ?'
+    resumePortal: 'Portail de CV : '
   },
   emailTemplate: {
     testConfirm: 'Un e-mail de test sera envoyé à votre adresse ({email}) depuis le compte sélectionné. Continuer ?',

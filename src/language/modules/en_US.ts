@@ -431,7 +431,6 @@ export default {
   title: {
     jobPosition: 'Job Positions',
     userManagement: 'User Management',
-    talentPool: 'Talent Pool',
     duplicationResumes: 'Duplication Resumes',
     resumeEditor: '{name} Resume Edit',
     resumeDetail: '{name} Resume Detail',
@@ -666,6 +665,12 @@ export default {
     retry: 'Try again',
     viewCandidate: 'View Candidate',
     duration: '{count} min'
+  },
+  candidateDirectory: {
+    title: 'Candidates', inProgress: 'In Progress', onboarded: 'Onboarded', closed: 'Closed',
+    future: 'Potential Future Hires', phone: 'Phone Number', location: 'Current Location',
+    cv: 'CV', appliedFor: 'Applied for Job', stage: 'Application Stage', loadError: 'Could not load candidates.',
+    exportError: 'Could not export candidates.'
   },
   candidatePipeline: {
     candidateDetail: 'Candidate details',
@@ -1079,40 +1084,7 @@ export default {
     pooledAt: 'Pooled at'
   },
   talentPool: {
-    talentPoolDetail: 'Talent Pool Detail',
-    positionApplied: 'Position applied: ',
-    appliedAt: 'Applied at: ',
-    workExperience: '{year} years work experience',
-    ageYears: '{age} years old',
-    currentlyLives: 'currently lives in {address}',
-    dateOfBirth: 'Date of Birth: ',
-    placeOfBirth: 'Place of Birth - Province/City: ',
-    highestDegree: 'Highest Degree: ',
-    lastCompanyName: 'Last Company Name: ',
-    currentStatus: 'Job Status: ',
-    jobPosition: 'Job Position: ',
-    expectedWorkLocations: 'Preferred Locations: ',
-    expectedSalary: 'Expected Salary: ',
-    accessRecruitingInformationFrom: 'Access Recruiting Information from: ',
-    basicInformation: 'Basic Information',
-    jobIntention: 'Job Application',
-    educationBackground: 'Education Background',
-    workExperienceTitle: 'Work Experience',
-    majorAchievement: 'Major Achievement: ',
-    projectDescription: 'Project Description: ',
-    projectExperience: 'Project Experience',
-    skillsProficiency: 'Skills Proficiency',
-    languageProficiency: 'Language Proficiency',
-    selfAssessment: 'Self Assessment',
-    otherInformation: 'Other Information',
-    tags: 'Tags: ',
-    notes: 'Notes: ',
-    originalResume: 'Original Resume',
-    otherDocuments: 'Other Documents',
-    resumePortal: 'Resume Portal: ',
-    referralCode: 'Referral Code: ',
-    resetResume: 'Activate Resume',
-    resetResumeMsg: 'Activate this resume to Unscreen status?'
+    resumePortal: 'Resume Portal: '
   },
   emailTemplate: {
     testConfirm: 'A test email will be sent to your email address ({email}) using the selected account. Continue?',

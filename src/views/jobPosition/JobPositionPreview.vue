@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import { getCurrentTenant, getCurrentTenantLogo, type Tenant } from '@/api/modules/tenant'
 import EspMain from '@/components/EspMain/index.vue'
-import { getJobFieldsData, getJobPositionDetail } from '@/api/modules/jobPosition'
+import { getJobFieldsData, getJobPositionPreview } from '@/api/modules/jobPosition'
 import { WorkLocation } from '@/enums/workLocationEnum'
 import { jobRichTextToHtml } from './jobRichText'
 import { readJobPreview, toPreviewQuestions, type JobPreview } from './jobPreview'
@@ -145,10 +145,11 @@ const scrollToApplication = () => {
 onMounted(async () => {
   if (props.embedded) return
   loading.value = true
+  let savedBrand: { name: string; logoUrl: string } | null = null
   try {
     if (typeof route.params.id === 'string') {
       const [jobResponse, fieldsResponse] = await Promise.all([
-        getJobPositionDetail(route.params.id),
+        getJobPositionPreview(route.params.id),
         getJobFieldsData()
       ])
       const job = jobResponse.result
@@ -182,6 +183,8 @@ onMounted(async () => {
         questions: toPreviewQuestions(questions, fields.screening_question_types)
       }
       if (disposed) return
+      if (typeof job.brand_name !== 'string') throw new Error('Job preview brand is missing')
+      savedBrand = { name: job.brand_name, logoUrl: job.company_logo_url ?? '' }
       preview.value = savedPreview
     } else {
       preview.value = readJobPreview(route.query.preview)
@@ -193,6 +196,12 @@ onMounted(async () => {
     if (!preview.value) loading.value = false
   }
   if (!preview.value) return
+  if (savedBrand) {
+    company.value = { name: savedBrand.name, has_logo: !!savedBrand.logoUrl }
+    logoUrl.value = savedBrand.logoUrl
+    loading.value = false
+    return
+  }
   try {
     const response = await getCurrentTenant()
     if (!response?.result || typeof response.result.name !== 'string') {

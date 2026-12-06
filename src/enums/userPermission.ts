@@ -6,13 +6,11 @@ export enum UserPermissionEnum {
   JPA = 'jpa', // job position admin
   TPC = 'tpc', // talent pool create
   TPE = 'tpe', // talent pool edit
-  TPS = 'tps', // talent pool search
   CRC = 'crc', // candidate resume create
   CRE = 'cre', // candidate resume edit
   CRD = 'crd', // candidate resume delete
   CRS = 'crs', // candidate resume search
   CRM = 'crm', // candidate resume menu
-  TPM = 'tpm', // talent pool menu
   JPM = 'jpm', // job position menu
   STM = 'stm', // settings menu
   ETM = 'etm', // email template menu

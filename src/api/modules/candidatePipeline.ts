@@ -1,6 +1,25 @@
 import http from '@/api'
 
 export interface PipelineJob { id: string; title: string }
+export interface CandidateDirectoryItem {
+  id: string
+  job_id: string
+  name: string
+  email: string
+  phone: string
+  current_location: string
+  resume_name: string
+  job_title: string
+  job_status: number
+  created_at: string
+  closed: boolean
+  stage_name: string | null
+  stage_type: PipelineStageType | null
+  closed_at_stage_name: string | null
+  closed_at_stage_type: PipelineStageType | null
+  consider_for_other_openings: boolean | null
+}
+export const getCandidateDirectory = () => http.get<CandidateDirectoryItem[]>('api/pipeline/candidates/list')
 export interface CandidateListItem {
   id: string
   name: string

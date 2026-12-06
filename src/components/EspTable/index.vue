@@ -688,6 +688,7 @@ onBeforeUnmount(() => {
 defineExpose({
   searchParam,
   refresh: refreshData,
+  tableData,
   tableTotalData,
   selection: { selectedListIds, isSelected, list: selectedList },
   initTable,

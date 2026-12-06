@@ -2,6 +2,7 @@ import { useLocale } from '@/hooks/useLocale'
 import {
   ROUTER_JOB_POSITION,
   ROUTER_CANDIDATE_PIPELINE,
+  ROUTER_CANDIDATES,
   ROUTER_CANDIDATE_DETAIL,
   ROUTER_MY_INTERVIEWS,
   ROUTER_JOBS,
@@ -121,6 +122,17 @@ const jobPositionRouter: Menu.MenuOptions[] = [
       icon: 'recruitment',
       title: $t('candidatePipeline.title'),
       index: 1,
+      permissionCode: UserPermissionEnum.JPS
+    }
+  },
+  {
+    path: `/${ROUTER_CANDIDATES}`,
+    name: ROUTER_CANDIDATES,
+    component: () => import('@/views/candidates/index.vue'),
+    meta: {
+      icon: 'user',
+      title: $t('candidateDirectory.title'),
+      index: 1.25,
       permissionCode: UserPermissionEnum.JPS
     }
   },

@@ -48,6 +48,12 @@ export const closeJobPosition = (id: string) => {
 }
 
 // 获取 Job Position 的详情
+export const getJobPositionPreview = (id: string | number) => {
+  return http.get<JobPosition.JobPositionDetail & { brand_name: string; job_posting_logo_path: string | null; company_logo_url: string | null }>(`api/job/preview/${encodeURIComponent(id)}`, undefined, {
+    preserveHtml: true
+  })
+}
+
 export const getJobPositionDetail = (id: string | number) => {
   return http.get<JobPosition.JobPositionDetail>(`api/job/${encodeURIComponent(id)}`, undefined, {
     preserveHtml: true

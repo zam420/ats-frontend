@@ -431,7 +431,6 @@ auth: {
   title: {
     jobPosition: '职位管理',
     userManagement: '用户管理',
-    talentPool: '人才库',
     duplicationResumes: '简历查重',
     resumeEditor: '{name} 简历编辑',
     resumeDetail: '{name} 简历详情',
@@ -666,6 +665,12 @@ auth: {
     retry: '重试',
     viewCandidate: '查看候选人',
     duration: '{count} 分钟'
+  },
+  candidateDirectory: {
+    title: '候选人', inProgress: '进行中', onboarded: '已入职', closed: '已关闭',
+    future: '潜在未来员工', phone: '电话号码', location: '当前位置',
+    cv: '简历', appliedFor: '申请职位', stage: '申请阶段', loadError: '无法加载候选人。',
+    exportError: '无法导出候选人。'
   },
   candidatePipeline: {
     candidateDetail: '候选人详情',
@@ -1079,40 +1084,7 @@ auth: {
     pooledAt: '入库时间'
   },
   talentPool: {
-    talentPoolDetail: '人才库详情',
-    positionApplied: '申请职位：',
-    appliedAt: '申请时间：',
-    workExperience: '{year} 年工作经验',
-    ageYears: '{age} 岁',
-    currentlyLives: '现居 {address}',
-    dateOfBirth: '出生日期：',
-    placeOfBirth: '出生省市：',
-    highestDegree: '最高学历：',
-    lastCompanyName: '最后一家公司名称：',
-    currentStatus: '求职状态：',
-    jobPosition: '职位：',
-    expectedWorkLocations: '期望工作地点：',
-    expectedSalary: '期望薪资：',
-    accessRecruitingInformationFrom: '获取招聘信息渠道：',
-    basicInformation: '基本信息',
-    jobIntention: '求职意向',
-    educationBackground: '教育背景',
-    workExperienceTitle: '工作经历',
-    majorAchievement: '主要成就：',
-    projectDescription: '项目描述：',
-    projectExperience: '项目经验',
-    skillsProficiency: '技能熟练度',
-    languageProficiency: '语言能力',
-    selfAssessment: '自我评价',
-    otherInformation: '其他信息',
-    tags: '标签：',
-    notes: '备注：',
-    originalResume: '原始简历',
-    otherDocuments: '其他文档',
-    resumePortal: '简历来源：',
-    referralCode: '推荐码：',
-    resetResume: '激活简历',
-    resetResumeMsg: '确定要将此简历激活至“待筛选”状态吗？'
+    resumePortal: '简历来源：'
   },
   emailTemplate: {
     testConfirm: '将使用所选账户向您的邮箱（{email}）发送测试邮件。是否继续？',
