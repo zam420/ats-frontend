@@ -13,6 +13,10 @@ export enum UserPermissionEnum {
   CRM = 'crm', // candidate resume menu
   JPM = 'jpm', // job position menu
   STM = 'stm', // settings menu
+  DPTM = 'dptm', // department menu
+  DPTC = 'dptc', // department create
+  DPTE = 'dpte', // department edit
+  DPTA = 'dpta', // department tenant admin
   ETM = 'etm', // email template menu
   ETC = 'etc', // email template create
   ETE = 'ete', // email template edit

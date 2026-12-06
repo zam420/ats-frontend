@@ -1,4 +1,6 @@
 export default {
+  departmentNavigation: { viewParent: 'Voir l’organisation parente' },
+  departments: { title: 'Départements/Équipes', loadError: 'Impossible de charger la hiérarchie des départements.', rootType: 'Marque', nodeType: 'Département/Équipe', childCount: 'Entités enfants : {count}', search: 'Rechercher une organisation', viewChildren: 'Voir les entités enfants', add: 'Ajouter un département/équipe', edit: 'Modifier le département/équipe', delete: 'Supprimer le département/équipe', showMore: 'Afficher plus', showLess: 'Afficher moins', name: 'Nom', description: 'Description', nameRequired: 'Saisissez un nom.', saved: 'Enregistré.', saveError: 'Impossible d’enregistrer.', deleteConfirm: 'Voulez-vous vraiment supprimer ?', deleted: 'Supprimé.', deleteError: 'Impossible de supprimer.', hasChildren: 'Supprimez d’abord les départements/équipes enfants.' },
   candidateLayout: { poweredBy: 'Propulsé par' },
   screeningForms: {
     title: 'Formulaires de questions de présélection',

@@ -1,4 +1,6 @@
 export default {
+  departments: { title: 'Departments/Teams', loadError: 'Unable to load the department hierarchy.', rootType: 'Brand', nodeType: 'Department/Team', childCount: 'Children: {count}', search: 'Search organization name', viewChildren: 'View child organization', add: 'Add Department/Team', edit: 'Edit Department/Team', delete: 'Delete Department/Team', showMore: 'Show More', showLess: 'Show Less', name: 'Name', description: 'Description', nameRequired: 'Enter a name.', saved: 'Saved successfully.', saveError: 'Unable to save the department/team.', deleteConfirm: 'Are you sure you want to delete?', deleted: 'Deleted successfully.', deleteError: 'Unable to delete the department/team.', hasChildren: 'Remove the child departments/teams first.' },
+  departmentNavigation: { viewParent: 'View parent organization' },
   candidateLayout: { poweredBy: 'Powered by' },
   screeningForms: {
     title: 'Screening Questions Forms',

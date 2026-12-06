@@ -1,4 +1,6 @@
 export default {
+  departmentNavigation: { viewParent: 'Ver organización principal' },
+  departments: { title: 'Departamentos/Equipos', loadError: 'No se pudo cargar la jerarquía de departamentos.', rootType: 'Marca', nodeType: 'Departamento/Equipo', childCount: 'Entidades dependientes: {count}', search: 'Buscar organización', viewChildren: 'Ver entidades dependientes', add: 'Añadir departamento/equipo', edit: 'Editar departamento/equipo', delete: 'Eliminar departamento/equipo', showMore: 'Mostrar más', showLess: 'Mostrar menos', name: 'Nombre', description: 'Descripción', nameRequired: 'Introduce un nombre.', saved: 'Guardado correctamente.', saveError: 'No se pudo guardar.', deleteConfirm: '¿Seguro que deseas eliminarlo?', deleted: 'Eliminado correctamente.', deleteError: 'No se pudo eliminar.', hasChildren: 'Elimina primero los departamentos/equipos dependientes.' },
   candidateLayout: { poweredBy: 'Desarrollado por' },
   screeningForms: {
     title: 'Formularios de preguntas de filtro',

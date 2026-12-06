@@ -42,6 +42,7 @@ export const ROUTER_CV_MANAGEMENT_SCHEDULE_INTERVIEW = 'cvManagement/scheduleInt
 
 //Settings
 export const ROUTER_SETTINGS = 'settings'
+export const ROUTER_SETTINGS_DEPARTMENTS = 'settings/departments'
 
 //Settings -> User Management
 export const ROUTER_SETTINGS_USER_MANAGEMENT = 'settings/users'

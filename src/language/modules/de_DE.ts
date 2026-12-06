@@ -1,4 +1,6 @@
 export default {
+  departmentNavigation: { viewParent: 'Übergeordnete Organisation anzeigen' },
+  departments: { title: 'Abteilungen/Teams', loadError: 'Die Abteilungshierarchie konnte nicht geladen werden.', rootType: 'Marke', nodeType: 'Abteilung/Team', childCount: 'Untergeordnete Einheiten: {count}', search: 'Organisation suchen', viewChildren: 'Untergeordnete Organisation anzeigen', add: 'Abteilung/Team hinzufügen', edit: 'Abteilung/Team bearbeiten', delete: 'Abteilung/Team löschen', showMore: 'Mehr anzeigen', showLess: 'Weniger anzeigen', name: 'Name', description: 'Beschreibung', nameRequired: 'Geben Sie einen Namen ein.', saved: 'Gespeichert.', saveError: 'Speichern fehlgeschlagen.', deleteConfirm: 'Wirklich löschen?', deleted: 'Gelöscht.', deleteError: 'Löschen fehlgeschlagen.', hasChildren: 'Entfernen Sie zuerst die untergeordneten Abteilungen/Teams.' },
   candidateLayout: { poweredBy: 'Bereitgestellt von' },
   screeningForms: {
     title: 'Vorauswahl-Fragebögen',
