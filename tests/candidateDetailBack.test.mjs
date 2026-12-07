@@ -7,6 +7,112 @@ import { compile, createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { parse } from '@vue/compiler-sfc'
 import { createServer } from 'vite'
+import { closureAction } from '../src/views/jobPosition/candidateClosureAction.ts'
+import { evaluationResultColor } from '../src/views/jobPosition/evaluationProgress.ts'
+
+test('closure actions use stage order, including custom stages and boundaries', () => {
+  const stages = [
+    { stage_type: 'HIRED', order: 40 },
+    { stage_type: 'ONBOARDED', order: 60 },
+    { stage_type: 'EVALUATING', order: 20 }
+  ]
+  for (const [type, order, expected] of [
+    ['APPLIED', 10, undefined], ['EVALUATING', 20, undefined],
+    ['CUSTOM', 30, 'cancelOffer'], ['HIRED', 40, 'notJoining'],
+    ['CUSTOM', 50, 'notJoining'], ['ONBOARDED', 60, undefined], ['CUSTOM', 70, undefined]
+  ]) {
+    assert.equal(closureAction({ stage_type: type, order }, stages), expected)
+  }
+  assert.equal(closureAction({ stage_type: 'CUSTOM', order: 30 }, stages.slice(0, 2)), undefined)
+  assert.equal(closureAction({ stage_type: 'CUSTOM', order: 50 }, [stages[0]]), undefined)
+})
+
+test('job application counts are blank for draft jobs', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/index.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<template #application_count="\{ row \}">([\s\S]*?)<\/template>/)[1]
+  const render = compile(`<div>${fragment}</div>`)
+  for (const [status, count, visible] of [[0, 3, false], ['DRAFT', 3, false], [1, 0, true], [2, 4, true]]) {
+    const app = createSSRApp({
+      setup: () => ({ row: { id: 'job', status, application_count: count }, JobStatusEnum: { Draft: 0 },
+        brandHref: (_, target) => target, router: {}, ROUTER_CANDIDATE_PIPELINE: 'job/pipeline' }),
+      render
+    })
+    app.component('RouterLink', defineComponent({
+      setup: (_, { slots }) => () => h('a', slots.default?.())
+    }))
+    const html = await renderToString(app)
+    if (visible) assert.match(html, new RegExp(`<a[^>]*>\\s*${count}\\s*</a>`))
+    else assert.doesNotMatch(html, /<a/)
+  }
+})
+
+test('scheduled and awaiting-feedback rounds show Reschedule', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/components/CandidateEvaluations.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const button = template.match(/<el-button[^>]*@click="openSchedule\(round\)"[^>]*>[\s\S]*?<\/el-button>/)[0]
+  const render = compile(`<div>${button}</div>`)
+  for (const [status, label] of [[0, 'schedule'], [1, 'reschedule'], [3, 'reschedule'], [4, null]]) {
+    const app = createSSRApp({
+      setup: () => ({ editable: true, currentRound: { id: 'round' }, round: { id: 'round', status },
+        saving: false, canSchedule: () => true }),
+      render
+    })
+    app.config.globalProperties.$t = key => key
+    app.component('ElButton', defineComponent({ setup: (_, { slots }) => () => h('button', slots.default?.()) }))
+    const html = await renderToString(app)
+    if (label) assert.match(html, new RegExp(`candidatePipeline\\.${label}`))
+    else assert.doesNotMatch(html, /<button/)
+  }
+})
+
+test('final hiring decision shows radio choices and requires a selection', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/components/CandidateEvaluations.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<div v-if="editable && evaluations\.can_decide && !currentRound"[^>]*>[\s\S]*?<\/div>/)[0]
+  const render = compile(fragment)
+  for (const [decision, saving, editable, canDecide, currentRound, visible, disabled] of [
+    [null, false, true, true, null, true, true], [0, false, true, true, null, true, false],
+    [1, false, true, true, null, true, false], [1, true, true, true, null, true, true],
+    [null, false, false, true, null, false, true],
+    [null, false, true, false, null, false, true], [null, false, true, true, {}, false, true]
+  ]) {
+    const app = createSSRApp({
+      setup: () => ({ decision, saving, editable, evaluations: { can_decide: canDecide }, currentRound,
+        decisionLabel: value => value === 0 ? 'Hire' : 'No Hire', openDecision: () => {} }),
+      render
+    })
+    app.config.globalProperties.$t = key => key
+    app.component('ElRadioGroup', defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }))
+    app.component('ElRadio', defineComponent({ props: ['label'], setup: (props, { slots }) =>
+      () => h('span', { 'data-value': props.label }, slots.default?.()) }))
+    app.component('ElButton', defineComponent({ props: ['disabled'], setup: (props, { slots }) =>
+      () => h('button', { disabled: props.disabled }, slots.default?.()) }))
+    const html = await renderToString(app)
+    if (!visible) { assert.doesNotMatch(html, /<button/); continue }
+    assert.match(html, /candidatePipeline.finalHiringDecision/)
+    assert.match(html, /data-value="0">Hire/)
+    assert.match(html, /data-value="1">No Hire/)
+    assert.match(html, /button.confirm/)
+    assert.equal(/<button[^>]*disabled/.test(html), disabled)
+  }
+})
+
+test('confirmed final hiring decision remains visible without editable controls', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/components/CandidateEvaluations.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<div v-else-if="evaluations\.decision !== null"[^>]*>[\s\S]*?<\/div>/)[0]
+    .replace('v-else-if=', 'v-if=')
+  for (const [decision, label] of [[0, 'Hire'], [1, 'No Hire'], [null, null]]) {
+    const app = createSSRApp({
+      setup: () => ({ evaluations: { decision }, decisionLabel: value => value === 0 ? 'Hire' : 'No Hire', evaluationResultColor }),
+      render: compile(fragment)
+    })
+    app.config.globalProperties.$t = key => key
+    const html = await renderToString(app)
+    if (label) {
+      assert.match(html, /candidatePipeline.finalHiringDecision:/)
+      assert.match(html, new RegExp(`<span class="result-tag" style="background-color:${evaluationResultColor(decision)};">${label}</span>`))
+    } else assert.doesNotMatch(html, /candidatePipeline.finalHiringDecision/)
+    assert.doesNotMatch(html, /<button|<input/)
+  }
+})
 
 test('candidate Back returns to the source with its selected tab and brand', async () => {
   const cacheDir = mkdtempSync(join(tmpdir(), 'ats-navigation-test-'))

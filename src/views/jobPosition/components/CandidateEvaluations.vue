@@ -10,13 +10,17 @@
           </el-progress>
           <el-button v-if="editable && currentRound" :disabled="saving" @click="openAdd">{{ $t('candidatePipeline.addRound') }}</el-button>
         </div>
-        <div v-if="editable && evaluations.can_decide && !currentRound" class="controls">
-          <el-select v-model="decision" :placeholder="$t('candidatePipeline.selectResult')" :disabled="saving">
-            <el-option :label="decisionLabel(0)" :value="0" /><el-option :label="decisionLabel(1)" :value="1" />
-          </el-select>
-          <el-popconfirm :title="$t('candidatePipeline.confirmDecision')" @confirm="saveDecision">
-            <template #reference><el-button type="primary" :disabled="decision === null || saving">{{ $t('candidatePipeline.decideResult') }}</el-button></template>
-          </el-popconfirm>
+        <div v-if="editable && evaluations.can_decide && !currentRound" class="controls final-decision-controls">
+          <span id="final-hiring-decision-label" class="final-hiring-decision-label">{{ $t('candidatePipeline.finalHiringDecision') }}</span>
+          <el-radio-group v-model="decision" :disabled="saving" aria-labelledby="final-hiring-decision-label">
+            <el-radio :label="0">{{ decisionLabel(0) }}</el-radio>
+            <el-radio :label="1">{{ decisionLabel(1) }}</el-radio>
+          </el-radio-group>
+          <el-button type="primary" :disabled="decision === null || saving" @click="openDecision">{{ $t('button.confirm') }}</el-button>
+        </div>
+        <div v-else-if="evaluations.decision !== null" class="controls final-decision-controls">
+          <span class="final-hiring-decision-label">{{ $t('candidatePipeline.finalHiringDecision') }}:</span>
+          <span class="result-tag" :style="{ backgroundColor: evaluationResultColor(evaluations.decision) }">{{ decisionLabel(evaluations.decision) }}</span>
         </div>
         <section v-for="(round, index) in evaluations.rounds" :key="round.id" class="round" :class="{ 'round-completed': round.status === 5, 'round-current': currentRound?.id === round.id }">
           <span class="round-status-icon" :class="{ 'round-status-completed': round.status === 5, 'round-status-current': currentRound?.id === round.id }" aria-hidden="true">
@@ -42,7 +46,7 @@
             <div class="controls">
               <el-button v-if="editable && currentRound?.id === round.id && (round.status === 0 || round.status === 1)" :disabled="saving" @click="openInterviewers(round)">{{ $t('candidatePipeline.changeInterviewers') }}</el-button>
               <el-button v-if="editable && currentRound?.id === round.id && round.status !== 4 && canSchedule(round)" :disabled="saving" @click="openCancelRound(round)">{{ $t('candidatePipeline.cancelRound') }}</el-button>
-              <el-button v-if="editable && currentRound?.id === round.id && round.status !== 4 && canSchedule(round)" :disabled="saving" @click="openSchedule(round)">{{ $t(round.status === 3 ? 'candidatePipeline.reschedule' : 'candidatePipeline.schedule') }}</el-button>
+              <el-button v-if="editable && currentRound?.id === round.id && round.status !== 4 && canSchedule(round)" :disabled="saving" @click="openSchedule(round)">{{ $t(round.status === 1 || round.status === 3 ? 'candidatePipeline.reschedule' : 'candidatePipeline.schedule') }}</el-button>
             </div>
           </div>
           <div>
@@ -115,6 +119,7 @@
       :close-on-click-modal="!saving" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form label-position="top" :disabled="saving" @submit.prevent="submitDialog">
         <p v-if="dialogMode === 'cancel'">{{ $t('candidatePipeline.confirmCancelRound') }}</p>
+        <p v-if="dialogMode === 'decision'">{{ $t('candidatePipeline.confirmDecision') }}</p>
         <template v-if="dialogMode === 'add'">
           <el-form-item :label="$t('candidatePipeline.addAfter')" required>
             <el-select v-model="form.addAfterRoundId" class="full-width">
@@ -187,13 +192,13 @@ const feedbackRoundName = ref('')
 const feedback = reactive<{ result: EvaluationResult | null; result_name: string | null; overall_feedback: string; strengths: string; areas_for_improvement: string }>({
   result: null, result_name: null, overall_feedback: '', strengths: '', areas_for_improvement: ''
 })
-const dialogMode = ref<'schedule' | 'interviewers' | 'add' | 'cancel'>('add')
+const dialogMode = ref<'schedule' | 'interviewers' | 'add' | 'cancel' | 'decision'>('add')
 const selectedRound = ref<string>()
 const form = reactive<{ name: string; description: string; roundType: 0 | 1 | 2 | 3; scheduledAt: Date | null; durationMinutes: number | undefined; interviewers: string[]; addAfterRoundId: string }>({
   name: '', description: '', roundType: 3, scheduledAt: null, durationMinutes: undefined, interviewers: [], addAfterRoundId: ''
 })
 const roundTypes = ['roundTypeHr', 'roundTypeFunctional', 'roundTypeExecutive', 'roundTypeCustom']
-const dialogTitle = computed(() => `candidatePipeline.${dialogMode.value === 'add' ? 'addRound' : dialogMode.value === 'schedule' ? 'schedule' : dialogMode.value === 'cancel' ? 'cancelRound' : 'changeInterviewers'}`)
+const dialogTitle = computed(() => `candidatePipeline.${dialogMode.value === 'add' ? 'addRound' : dialogMode.value === 'schedule' ? 'schedule' : dialogMode.value === 'cancel' ? 'cancelRound' : dialogMode.value === 'decision' ? 'finalHiringDecision' : 'changeInterviewers'}`)
 const decisionLabel = (value: number) => $t(`candidatePipeline.${['hire', 'noHire'][value]}`)
 const interviewerName = (id: string) => evaluations.value?.interviewers.find(user => user.id === id)?.name || id
 const interviewerRows = (round: Round) => (round.interviewers ?? []).map(id => ({
@@ -380,6 +385,10 @@ const openSchedule = (round: Round) => {
   form.durationMinutes = 60
   dialogOpen.value = true
 }
+const openDecision = () => {
+  dialogMode.value = 'decision'
+  dialogOpen.value = true
+}
 const openCancelRound = (round: Round) => {
   dialogMode.value = 'cancel'
   selectedRound.value = round.id
@@ -422,15 +431,14 @@ const submitDialog = () => {
   } else if (dialogMode.value === 'interviewers' && selectedRound.value) {
     const roundId = selectedRound.value
     void mutate(() => changeEvaluationInterviewers(props.candidateId, roundId, form.interviewers))
+  } else if (dialogMode.value === 'decision' && decision.value !== null) {
+    const value = decision.value
+    void mutate(() => decideEvaluations(props.candidateId, value))
   }
 }
 const saveConflictResult = (roundId: string) => {
   const value = conflictResult.value
   if (value !== null) void mutate(() => recordEvaluationResult(props.candidateId, roundId, value))
-}
-const saveDecision = () => {
-  const value = decision.value
-  if (value !== null) void mutate(() => decideEvaluations(props.candidateId, value))
 }
 </script>
 
@@ -448,7 +456,10 @@ small { color: var(--color-gray); font-weight: normal; }
 .round-status-current { background: #d99a00; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0px 0; }
 .controls :deep(.el-button + .el-button) { margin-left: 0; }
-.progress-header { display: flex; align-items: center; gap: 76px; flex-wrap: wrap; }
+.final-decision-controls { margin-top: 12px; justify-content: flex-end; }
+.final-decision-controls :deep(.el-radio) { margin-right: 14px; font-weight: 700;}
+.final-hiring-decision-label { font-weight: 800; margin-right: 12px; font-size:13px; }
+.progress-header { display: flex; align-items: center; gap: 76px; flex-wrap: wrap; margin-top:16px; }
 .round-header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .round-header-details { min-width: 0; }
 .round-title { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }

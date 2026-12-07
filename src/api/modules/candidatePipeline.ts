@@ -223,3 +223,8 @@ export const rejectCandidate = (jobId: string, candidateId: string, stageId: str
   http.post<boolean>(`${candidateUrl(jobId, candidateId)}/reject`, {
     stage_id: stageId, reason, consider_for_other_openings: considerForOtherOpenings
   })
+export const closeCandidate = (jobId: string, candidateId: string, stageId: string, reason: string,
+  considerForOtherOpenings: boolean, action: 'cancelOffer' | 'notJoining') =>
+  http.post<boolean>(`${candidateUrl(jobId, candidateId)}/${action === 'cancelOffer' ? 'cancel-offer' : 'not-joining'}`, {
+    stage_id: stageId, reason, consider_for_other_openings: considerForOtherOpenings
+  })

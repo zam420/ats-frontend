@@ -30,7 +30,7 @@
         </el-tooltip>
       </template>
       <template #application_count="{ row }">
-        <router-link v-if="typeof row.id === 'string' && row.id.trim()" class="job-title-link" :to="brandHref(router, { name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: row.id } })">
+        <router-link v-if="row.status !== JobStatusEnum.Draft && row.status !== 'DRAFT' && typeof row.id === 'string' && row.id.trim()" class="job-title-link" :to="brandHref(router, { name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: row.id } })">
           {{ row.application_count }}
         </router-link>
       </template>

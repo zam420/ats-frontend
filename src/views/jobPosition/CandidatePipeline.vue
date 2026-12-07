@@ -45,6 +45,12 @@
                       {{ $t('candidatePipeline.move') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="reject">{{ $t('candidatePipeline.reject') }}</el-dropdown-item>
+                    <el-dropdown-item v-if="closureAction(stage, board.stages) === 'cancelOffer'" command="cancelOffer">
+                      {{ $t('candidatePipeline.cancelOfferAction') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item v-if="closureAction(stage, board.stages) === 'notJoining'" command="notJoining">
+                      {{ $t('candidatePipeline.notJoiningAction') }}
+                    </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -85,7 +91,7 @@
                 </div>
               </el-tooltip>
               <div v-if="candidate.evaluation.decision !== null" class="evaluation-detail">
-                {{ $t('candidatePipeline.overallResult') }}: {{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}
+                <span class="overall-result-label">{{ $t('candidatePipeline.overallResult') }}: {{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span> 
               </div>
             </template>
             <div v-else-if="stage.stage_type === 'EVALUATING'" class="evaluation-detail">{{ $t('candidatePipeline.noEvaluations') }}</div>
@@ -146,11 +152,11 @@
         </EspTable>
       </el-tab-pane>
     </el-tabs>
-    <el-dialog v-model="rejectDialogOpen" :title="$t('candidatePipeline.rejectTitle', { name: rejectTarget?.name ?? '' })"
+    <el-dialog v-model="rejectDialogOpen" :title="$t(closureText[closureKind].title, { name: rejectTarget?.name ?? '' })"
       width="min(500px, 90vw)" :close-on-click-modal="!rejectSubmitting" :close-on-press-escape="!rejectSubmitting"
       :show-close="!rejectSubmitting">
       <el-form label-position="top" @submit.prevent="submitRejection">
-        <el-form-item :label="$t('candidatePipeline.rejectionReason')">
+        <el-form-item :label="$t(closureText[closureKind].reason)">
           <el-input v-model="rejectionReason" type="textarea" :rows="3" :maxlength="2000" show-word-limit :disabled="rejectSubmitting" />
         </el-form-item>
         <el-form-item :label="$t('candidatePipeline.considerOtherOpenings')">
@@ -162,7 +168,7 @@
       </el-form>
       <template #footer>
         <el-button :disabled="rejectSubmitting" @click="rejectDialogOpen = false">{{ $t('button.cancel') }}</el-button>
-        <el-button type="primary" :loading="rejectSubmitting" @click="submitRejection">{{ $t('candidatePipeline.reject') }}</el-button>
+        <el-button type="primary" :loading="rejectSubmitting" @click="submitRejection">{{ $t(closureKind === 'reject' ? 'candidatePipeline.reject' : 'button.confirm') }}</el-button>
       </template>
     </el-dialog>
   </main>
@@ -177,11 +183,12 @@ import { usePersistentTab } from '@/hooks/usePersistentTab'
 import { DATE_FORMAT, OPEN_DIALOG } from '@/config'
 import mittBus from '@/utils/mittBus'
 import { ROUTER_JOB_POSITION, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerName'
-import { getCandidatePipeline, getPipelineJobs, moveCandidate, rejectCandidate } from '@/api/modules/candidatePipeline'
+import { getCandidatePipeline, getPipelineJobs, moveCandidate, rejectCandidate, closeCandidate } from '@/api/modules/candidatePipeline'
 import type { CandidatePipeline, PipelineCandidate, PipelineJob, PipelineStageType } from '@/api/modules/candidatePipeline'
 import { applicationAgeDays } from './candidateApplicationAge'
 import { evaluationColor, evaluationPercentage, evaluationEnumKey } from './evaluationProgress'
 import { pipelineCandidateLink } from './candidateNavigation'
+import { closureAction } from './candidateClosureAction'
 
 const route = useRoute()
 const router = useRouter()
@@ -251,6 +258,13 @@ const onJobMenu = (open: boolean) => {
 }
 const rejectDialogOpen = ref(false)
 const rejectSubmitting = ref(false)
+type ClosureKind = 'reject' | 'cancelOffer' | 'notJoining'
+const closureKind = ref<ClosureKind>('reject')
+const closureText: Record<ClosureKind, { title: string; reason: string; success: string; error: string }> = {
+  reject: { title: 'candidatePipeline.rejectTitle', reason: 'candidatePipeline.rejectionReason', success: 'candidatePipeline.rejectSuccess', error: 'candidatePipeline.rejectError' },
+  cancelOffer: { title: 'candidatePipeline.cancelOfferTitle', reason: 'candidatePipeline.cancelOfferReason', success: 'candidatePipeline.cancelOfferSuccess', error: 'candidatePipeline.cancelOfferError' },
+  notJoining: { title: 'candidatePipeline.notJoiningTitle', reason: 'candidatePipeline.notJoiningReason', success: 'candidatePipeline.notJoiningSuccess', error: 'candidatePipeline.notJoiningError' }
+}
 const rejectTarget = ref<{ id: string; name: string; stageId: string; jobId: string }>()
 const rejectionReason = ref('')
 const considerOtherOpenings = ref(true)
@@ -303,6 +317,7 @@ const loadBoard = async () => {
       || response.result.pipeline_count < 0) throw new Error('Invalid pipeline response')
     for (const stage of response.result.stages) {
       if (!Object.prototype.hasOwnProperty.call(stageColors, stage.stage_type)) throw new Error('Invalid pipeline stage type')
+      if (!Number.isInteger(stage.order)) throw new Error('Invalid pipeline stage order')
       if (!Array.isArray(stage.candidates)) throw new Error('Invalid pipeline candidates')
       for (const candidate of stage.candidates) {
         if (typeof candidate.id !== 'string' || !candidate.id.trim()) throw new Error('Invalid pipeline candidate ID')
@@ -410,7 +425,8 @@ const handleCandidateAction = (command: string, candidate: PipelineCandidate, in
   if (moving.value || rejectSubmitting.value || !board.value) return
   if (command === 'move') {
     advance(candidate.id, index)
-  } else if (command === 'reject') {
+  } else if (command === 'reject' || command === 'cancelOffer' || command === 'notJoining') {
+    closureKind.value = command
     rejectTarget.value = { id: candidate.id, name: displayName(candidate), stageId, jobId: board.value.job_id }
     rejectionReason.value = ''
     considerOtherOpenings.value = true
@@ -420,16 +436,18 @@ const handleCandidateAction = (command: string, candidate: PipelineCandidate, in
 const submitRejection = async () => {
   const target = rejectTarget.value
   if (!target || rejectSubmitting.value) return
+  const action = closureKind.value
   rejectSubmitting.value = true
   try {
-    const result = await rejectCandidate(target.jobId, target.id, target.stageId, rejectionReason.value.trim(), considerOtherOpenings.value)
-    if (!result.success || result.result !== true) throw new Error('Rejection was not accepted')
+    const args = [target.jobId, target.id, target.stageId, rejectionReason.value.trim(), considerOtherOpenings.value] as const
+    const result = action === 'reject' ? await rejectCandidate(...args) : await closeCandidate(...args, action)
+    if (!result.success || result.result !== true) throw new Error('Candidate closure was not accepted')
     rejectDialogOpen.value = false
-    ElMessage.success($t('candidatePipeline.rejectSuccess'))
+    ElMessage.success($t(closureText[action].success))
     await loadBoard()
   } catch (error) {
-    console.error('Failed to reject candidate', error)
-    ElMessage.error($t('candidatePipeline.rejectError'))
+    console.error('Failed to close candidate application', error)
+    ElMessage.error($t(closureText[action].error))
   } finally {
     rejectSubmitting.value = false
   }
@@ -518,6 +536,7 @@ const advance = (id: string, fromIndex: number) => {
 .candidate-meta-details { flex: 1; min-width: 0; }
 .candidate-detail { display: flex; align-items: center; gap: 6px; color: var(--color-gray); font-size: 11.8px; margin-top: 6px; }
 .evaluation-detail { font-size: 11.8px; margin-top: 6px; }
+.overall-result-label { font-weight: 600; }
 .evaluation-progress { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .evaluation-progress :deep(.el-progress--line) { width: 100%; }
 .evaluation-progress :deep(.el-progress__text) { font-size: 11.8px !important; }
