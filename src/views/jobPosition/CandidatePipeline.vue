@@ -91,7 +91,8 @@
                 </div>
               </el-tooltip>
               <div v-if="candidate.evaluation.decision !== null" class="evaluation-detail">
-                <span class="overall-result-label">{{ $t('candidatePipeline.hiringDecision') }}: {{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
+                <span class="overall-result-label">{{ $t('candidatePipeline.hiringDecision') }}:</span>
+                <span class="decision-tag" :style="{ backgroundColor: evaluationResultColor(candidate.evaluation.decision) }">{{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
               </div>
             </template>
             <div v-else-if="stage.stage_type === 'EVALUATING'" class="evaluation-detail">{{ $t('candidatePipeline.noEvaluations') }}</div>
@@ -186,7 +187,7 @@ import { ROUTER_JOB_POSITION, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerN
 import { getCandidatePipeline, getPipelineJobs, moveCandidate, rejectCandidate, closeCandidate } from '@/api/modules/candidatePipeline'
 import type { CandidatePipeline, PipelineCandidate, PipelineJob, PipelineStageType } from '@/api/modules/candidatePipeline'
 import { applicationAgeDays } from './candidateApplicationAge'
-import { evaluationColor, evaluationPercentage, evaluationEnumKey } from './evaluationProgress'
+import { evaluationColor, evaluationPercentage, evaluationEnumKey, evaluationResultColor } from './evaluationProgress'
 import { pipelineCandidateLink } from './candidateNavigation'
 import { closureAction } from './candidateClosureAction'
 
@@ -537,6 +538,7 @@ const advance = (id: string, fromIndex: number) => {
 .candidate-detail { display: flex; align-items: center; gap: 6px; color: var(--color-gray); font-size: 11.8px; margin-top: 6px; }
 .evaluation-detail { font-size: 11.8px; margin-top: 6px; }
 .overall-result-label { font-weight: 600; }
+.decision-tag { display: inline-block; margin-left: 4px; padding: 2px 8px; border-radius: 16px; color: #fff; font-size: 11px; font-weight: 500; }
 .evaluation-progress { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .evaluation-progress :deep(.el-progress--line) { width: 100%; }
 .evaluation-progress :deep(.el-progress__text) { font-size: 11.8px !important; }

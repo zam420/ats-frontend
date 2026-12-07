@@ -114,6 +114,23 @@ test('confirmed final hiring decision remains visible without editable controls'
   }
 })
 
+test('candidate cards show available hiring decisions as colored tags', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<div v-if="candidate\.evaluation\.decision !== null"[^>]*>[\s\S]*?<\/div>/)[0]
+  for (const [decision, label] of [[0, 'candidatePipeline.hire'], [1, 'candidatePipeline.noHire'], [null, null]]) {
+    const app = createSSRApp({
+      setup: () => ({ candidate: { evaluation: { decision } }, evaluationResultColor }),
+      render: compile(fragment)
+    })
+    app.config.globalProperties.$t = key => key
+    const html = await renderToString(app)
+    if (label) {
+      assert.match(html, /candidatePipeline.hiringDecision:/)
+      assert.ok(html.includes(`<span class="decision-tag" style="background-color:${evaluationResultColor(decision)};">${label}</span>`))
+    } else assert.doesNotMatch(html, /decision-tag|candidatePipeline.hiringDecision/)
+  }
+})
+
 test('candidate Back returns to the source with its selected tab and brand', async () => {
   const cacheDir = mkdtempSync(join(tmpdir(), 'ats-navigation-test-'))
   let server
