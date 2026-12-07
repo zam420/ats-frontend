@@ -703,7 +703,7 @@ export default {
     noHire: 'No Hire',
     strongNoHire: 'Strong No Hire',
     result: 'Result',
-    overallResult: 'Overall result',
+    hiringDecision: 'Hiring decision',
     evaluationStatus: 'Evaluation Status',
     evaluationRound: 'Evaluation Round',
     evaluationDecision: 'Evaluation Decision',

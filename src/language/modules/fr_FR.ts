@@ -703,7 +703,7 @@ export default {
     noHire: 'Recrutement non recommandé',
     strongNoHire: 'Recrutement fortement déconseillé',
     result: 'Résultat',
-    overallResult: 'Résultat global',
+    hiringDecision: 'Décision de recrutement',
     evaluationStatus: 'Statut de l’évaluation',
     evaluationRound: 'Tour d’évaluation',
     evaluationDecision: 'Décision d’évaluation',

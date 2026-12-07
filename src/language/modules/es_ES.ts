@@ -703,7 +703,7 @@ export default {
     noHire: 'No contratar',
     strongNoHire: 'No contratar rotundamente',
     result: 'Resultado',
-    overallResult: 'Resultado global',
+    hiringDecision: 'Decisión de contratación',
     evaluationStatus: 'Estado de evaluación',
     evaluationRound: 'Ronda de evaluación',
     evaluationDecision: 'Decisión de evaluación',

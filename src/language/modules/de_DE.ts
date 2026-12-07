@@ -703,7 +703,7 @@ export default {
     noHire: 'Keine Zusage',
     strongNoHire: 'Starke Absage',
     result: 'Ergebnis',
-    overallResult: 'Gesamtergebnis',
+    hiringDecision: 'Einstellungsentscheidung',
     evaluationStatus: 'Bewertungsstatus',
     evaluationRound: 'Bewertungsrunde',
     evaluationDecision: 'Bewertungsentscheidung',

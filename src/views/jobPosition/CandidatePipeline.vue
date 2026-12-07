@@ -91,7 +91,7 @@
                 </div>
               </el-tooltip>
               <div v-if="candidate.evaluation.decision !== null" class="evaluation-detail">
-                <span class="overall-result-label">{{ $t('candidatePipeline.overallResult') }}: {{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span> 
+                <span class="overall-result-label">{{ $t('candidatePipeline.hiringDecision') }}: {{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
               </div>
             </template>
             <div v-else-if="stage.stage_type === 'EVALUATING'" class="evaluation-detail">{{ $t('candidatePipeline.noEvaluations') }}</div>

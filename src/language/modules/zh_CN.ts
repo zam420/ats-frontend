@@ -703,7 +703,7 @@ auth: {
     noHire: '不录用',
     strongNoHire: '强烈不录用',
     result: '结果',
-    overallResult: '总体结果',
+    hiringDecision: '录用决定',
     evaluationStatus: '评估状态',
     evaluationRound: '评估轮次',
     evaluationDecision: '评估决定',
