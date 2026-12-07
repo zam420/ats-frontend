@@ -61,6 +61,9 @@ declare namespace Form {
     value?: any // 字段值
     required?: boolean // 表单是否必填
     disabled?: boolean // 表单是否禁用
+    fitInputWidth?: boolean
+    popperClass?: string
+    popperOptions?: Partial<import('@popperjs/core').Options>
     disableStartDate?: string | Date // 若为日期选择，赋值该字段则禁止选择该值之前的日期
     disableEndDate?: string | Date // 若为日期选择，赋值该字段则禁止选择该值之后的日期
     readonly?: boolean // 是否只读

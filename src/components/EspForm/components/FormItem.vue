@@ -31,6 +31,9 @@
       :allow-create="item.allowCreate ?? false"
       :multiple-limit="item?.multipleLimit ?? 0"
       :teleported="item?.teleported ?? true"
+      :fit-input-width="item.fitInputWidth"
+      :popper-class="item.popperClass"
+      :popper-options="item.popperOptions"
       filterable
       :clearable="item.clearable ?? false"
       :max-collapse-tags="item?.maxTags ?? 1"

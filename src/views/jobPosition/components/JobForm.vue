@@ -853,3 +853,17 @@ onMounted(() => {
   font-size:13px;
 }
 </style>
+
+<style lang="less">
+.job-function-dropdown.el-select-dropdown {
+  .el-select-dropdown__wrap { max-height: min(274px, 35vh); }
+  .el-select-dropdown__item {
+    height: auto;
+    min-height: 34px;
+    line-height: 1.4;
+    padding: 8px 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+</style>

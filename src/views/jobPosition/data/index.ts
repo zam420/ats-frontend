@@ -126,6 +126,11 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     prop: 'job_function',
     type: FormItemTypeEnum.SELECT,
     options: [],
+    fitInputWidth: true,
+    popperClass: 'job-function-dropdown',
+    popperOptions: {
+      modifiers: [{ name: 'flip', options: { fallbackPlacements: ['top-start'] } }]
+    },
     required: true,
     col: 3,
     md: 3
