@@ -6,6 +6,23 @@ import { compile, computed, createSSRApp, defineComponent, ref } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import ts from 'typescript'
 
+test('active candidates count appears in the widget title', async () => {
+  const template = parse(readFileSync('src/views/dashboard/index.vue', 'utf8')).descriptor.template.content
+  const fragment = template.match(/<section class="widget active-candidates">[\s\S]*?<\/section>/)[0]
+  for (const count of [0, 9]) {
+    const app = createSSRApp({
+      setup: () => ({ data: { active_applications: count, stages: [{ name: 'Applied', count }] }, progress: () => count ? 100 : 0 }),
+      render: compile(fragment)
+    })
+    app.config.globalProperties.$t = key => key
+    app.component('ElProgress', defineComponent({ setup: () => () => null }))
+    const html = await renderToString(app)
+    assert.match(html, new RegExp(`<h2>dashboard.activeCandidates \\(${count}\\)</h2>`))
+    assert.doesNotMatch(html, /dashboard.activeApplications|active-total/)
+    assert.match(html, /Applied/)
+  }
+})
+
 test('concluded statistics remain visible while an empty chart is hidden', async () => {
   const descriptor = parse(readFileSync('src/views/dashboard/index.vue', 'utf8')).descriptor
   const script = compileScript(descriptor, { id: 'dashboard' }).content

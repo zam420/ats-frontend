@@ -23,8 +23,7 @@
         </section>
         <div class="detail-grid">
           <section class="widget active-candidates">
-            <h2>{{ $t('dashboard.activeCandidates') }}</h2>
-            <p class="active-total">{{ $t('dashboard.activeApplications') }}: <strong>{{ data.active_applications }}</strong></p>
+            <h2>{{ $t('dashboard.activeCandidates') }} ({{ data.active_applications }})</h2>
             <div v-for="stage in data.stages" :key="stage.name" class="stage">
               <div class="stage-label"><span>{{ stage.name }}</span><span>{{ stage.count }} ({{ progress(stage.count) }}%)</span></div>
               <el-progress :percentage="progress(stage.count)" :show-text="false" />
@@ -133,8 +132,6 @@ onBeforeUnmount(() => { requestId++ })
 .summary-card > strong { display: block; font-size: 32px; }
 .summary-card p { color: #16835d; margin: 12px 0 0; }
 .summary-card p.decrease { color: #c14343; }
-.active-total { margin: 0 0 24px; color: #657187; font-weight: 600; }
-.active-total strong { font-weight: inherit; }
 .stage { margin-top: 18px; }
 .stage-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .concluded-candidates { display: flex; flex-direction: column; }
