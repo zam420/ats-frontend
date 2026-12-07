@@ -838,6 +838,8 @@ export default {
     status: 'Status',
     employmentType: 'Employment Type',
     experienceLevel: 'Experience Level',
+    jobFunction: 'Job Function',
+    jobCategory: 'Job category',
     jobType: 'Job Type',
     jobDescription: 'Job Description',
     candidateQuestions: 'Candidate Questions',

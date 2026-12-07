@@ -838,6 +838,8 @@ auth: {
     status: '状态',
     employmentType: '工作性质',
     experienceLevel: '经验级别',
+    jobFunction: '职位职能',
+    jobCategory: '职位类别',
     jobType: '职位类型',
     jobDescription: '职位描述',
     candidateQuestions: '候选人问题',

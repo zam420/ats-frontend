@@ -838,6 +838,8 @@ export default {
     status: 'Estado',
     employmentType: 'Tipo de jornada',
     experienceLevel: 'Nivel de experiencia',
+    jobFunction: 'Función laboral',
+    jobCategory: 'Categoría del puesto',
     jobType: 'Tipo de puesto',
     jobDescription: 'Descripción del puesto',
     candidateQuestions: 'Preguntas para candidatos',

@@ -838,6 +838,8 @@ export default {
     status: 'Status',
     employmentType: 'Beschäftigungsart',
     experienceLevel: 'Erfahrungsstufe',
+    jobFunction: 'Tätigkeitsbereich',
+    jobCategory: 'Jobkategorie',
     jobType: 'Stellenkategorie',
     jobDescription: 'Stellenbeschreibung',
     candidateQuestions: 'Bewerberfragen',

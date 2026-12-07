@@ -838,6 +838,8 @@ export default {
     status: 'Statut',
     employmentType: 'Type de contrat',
     experienceLevel: 'Niveau d’expérience',
+    jobFunction: 'Fonction',
+    jobCategory: 'Catégorie du poste',
     jobType: 'Catégorie de poste',
     jobDescription: 'Description du poste',
     candidateQuestions: 'Questions aux candidats',

@@ -17,6 +17,7 @@
         <p class="tab-subtitle">{{ $t('jobPosition.descriptionTabSubtitle') }}</p>
         <EspForm
           ref="espBasicRef"
+          class="basic-information-form"
           :title="$t('jobPosition.basicInformation')"
           :changeForm="changeForm"
           :disabled="readOnly"
@@ -144,6 +145,8 @@ import {
   getJobPositionDetail
 } from '@/api/modules/jobPosition'
 import JobPosition from '@/api/interface/jobPosition'
+import { getJobDepartments } from '@/api/modules/department'
+import { buildDepartmentTree, type DepartmentNode } from '@/views/settings/departments/tree'
 import InterviewProcess from '@/api/interface/evaluationPlan'
 import RecruitmentPipeline from '@/api/interface/recruitmentPipeline'
 import { WorkLocation, WorkLocationEnum } from '@/enums/workLocationEnum'
@@ -242,13 +245,8 @@ const internalDetailsRules: FormRules = {
   num_of_openings: [
     { type: 'integer', required: true, min: 1, max: 50, message: $t('jobPosition.openingsInteger'), trigger: 'change' }
   ],
-  office: [
-    { required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' },
-    { min: 4, max: 100, message: $t('jobPosition.internalDetailsLength', { min: 4, max: 100 }), trigger: 'blur' }
-  ],
   department: [
-    { required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' },
-    { min: 4, max: 100, message: $t('jobPosition.internalDetailsLength', { min: 4, max: 100 }), trigger: 'blur' }
+    { required: true, message: $t('form.required'), trigger: 'change' }
   ]
 }
 const statusText = computed(() => typeof state.status === 'number'
@@ -629,15 +627,16 @@ getJobFieldsData().then(res => {
   if (!res.success || !data) {
     throw new Error(res.message || 'Job fields are missing')
   }
-  if (!Array.isArray(data.experience_level_types) || !Array.isArray(data.job_questions_display_mode) ||
+  if (!Array.isArray(data.experience_level_types) || !Array.isArray(data.job_functions) || !Array.isArray(data.job_questions_display_mode) ||
       ![0, 1].every(id => data.job_questions_display_mode.some(option => option.id === id && !!option.name)) ||
       data.job_questions_display_mode.some(option => option.id !== 0 && option.id !== 1)) {
-    throw new Error('Experience level or application display mode options are missing or invalid')
+    throw new Error('Job function, experience level or application display mode options are missing or invalid')
   }
   displayModeOptions.value = data.job_questions_display_mode
   setOptions(state.baseForm, 'employment_type_id', data.employment_types)
   setOptions(state.baseForm, 'work_arrangement_type_id', data.work_arrangement_types)
   setOptions(state.baseForm, 'experience_level_type', data.experience_level_types)
+  setOptions(state.baseForm, 'job_function', data.job_functions)
   setOptions(state.hiringTeamForm, 'recruiters', data.recruiters, true)
   setOptions(state.hiringTeamForm, 'hiring_managers', data.hiring_managers, true)
   pipelineOptions.value = data.recruitment_pipelines.map(option => ({ label: option.name, value: option.id }))
@@ -652,6 +651,18 @@ getJobFieldsData().then(res => {
   screeningQuestionTypes.value = data.screening_question_types
 }).catch(error => {
   console.error('Failed to load job fields', error)
+  ElMessage.error($t('jobPosition.fieldsLoadError'))
+})
+
+getJobDepartments().then(res => {
+  if (!res.success || !Array.isArray(res.result)) throw new Error('Department options are missing')
+  const toOption = (node: DepartmentNode): Form.FormSelect => ({
+    label: node.name, value: node.id, children: node.children.map(toOption)
+  })
+  const item = state.internalDetailsForm.find(field => field.prop === 'department')
+  if (item) item.options = buildDepartmentTree('Departments', res.result).children.map(toOption)
+}).catch(error => {
+  console.error('Failed to load job departments', error)
   ElMessage.error($t('jobPosition.fieldsLoadError'))
 })
 
@@ -791,6 +802,22 @@ onMounted(() => {
 </script>
 <style lang="less" scoped>
 @import '@/styles/interviewer-select.less';
+
+@media (min-width: 992px) {
+  .basic-information-form :deep(.el-col) { flex: 0 0 0 20%; max-width: 20%; }
+  .basic-information-form :deep(.el-col:first-child) { flex-basis: 40%; max-width: 40%; }
+  .basic-information-form :deep(.el-col:nth-child(2)),
+  .basic-information-form :deep(.el-col:nth-child(3)),
+  .basic-information-form :deep(.el-col:nth-child(4)),
+  .basic-information-form :deep(.el-col:nth-child(5)),
+  .basic-information-form :deep(.el-col:nth-child(6)) { flex-basis: 20%; max-width: 20%; }
+}
+@media (max-width: 991px) {
+  .basic-information-form :deep(.el-col) { flex: 0 0 50%; max-width: 50%; }
+}
+@media (max-width: 600px) {
+  .basic-information-form :deep(.el-col) { flex: 0 0 100%; max-width: 100%; }
+}
 
 .template-select { width: 100%; margin-top: 16px; }
 

@@ -12,7 +12,7 @@
     <span ref="filterContainer" class="filter-container">
       <el-popover :visible="filtersVisible" placement="bottom-end" width="min(660px, calc(100vw - 24px))"
         :popper-style="{ padding: '24px' }" :teleported="false">
-        <JobSearchFilters :model-value="modelValue" :fields="fields" :show-status="false" :date-applied="dateApplied" hide-title within-popover
+        <JobSearchFilters :model-value="modelValue" :fields="fields" :show-status="false" :date-applied="dateApplied" :show-job-category="showJobCategory" hide-title within-popover
           @search="submitSearch" @reset="reset" />
         <template #reference>
           <el-button class="filter-button" :aria-label="$t('jobPosition.filter')" :title="$t('jobPosition.filter')"
@@ -31,7 +31,7 @@ import { onClickOutside } from '@vueuse/core'
 import type JobPosition from '@/api/interface/jobPosition'
 import JobSearchFilters from '@/views/jobPosition/components/JobSearchFilters.vue'
 
-defineProps<{ modelValue: JobPosition.JobSearch; fields?: JobPosition.JobSearchFields; dateApplied?: boolean }>()
+defineProps<{ modelValue: JobPosition.JobSearch; fields?: JobPosition.JobSearchFields; dateApplied?: boolean; showJobCategory?: boolean }>()
 const emit = defineEmits<{ (event: 'search'): void; (event: 'reset'): void }>()
 const filtersVisible = ref(false)
 const filterContainer = ref<HTMLElement>()

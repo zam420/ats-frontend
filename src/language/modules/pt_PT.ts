@@ -838,6 +838,8 @@ export default {
     status: 'Estado',
     employmentType: 'Tipo de vínculo laboral',
     experienceLevel: 'Nível de experiência',
+    jobFunction: 'Função',
+    jobCategory: 'Categoria do emprego',
     jobType: 'Tipo de vaga',
     jobDescription: 'Descrição da vaga',
     candidateQuestions: 'Perguntas para candidatos',

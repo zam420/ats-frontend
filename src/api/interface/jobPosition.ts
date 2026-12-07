@@ -10,6 +10,7 @@ declare namespace JobPosition {
     employmentTypes: (number | string)[]
     workArrangementTypes: (number | string)[]
     experienceLevelTypes: (number | string)[]
+    jobFunctions: (number | string)[]
     jobStatuses: number[]
     jobPostedDateType: number | undefined
   }
@@ -19,6 +20,7 @@ declare namespace JobPosition {
     employment_type_id: number
     work_arrangement_type_id: number
     experience_level_type: number
+    job_function: number
     application_questions_display_mode: number
     screening_questions: Array<Omit<ScreeningQuestion, 'id'>>
     recruitment_pipeline_rounds: RecruitmentPipeline.RoundParam[]
@@ -27,7 +29,6 @@ declare namespace JobPosition {
     description: string
     requisition_id: string
     num_of_openings: number
-    office: string
     department: string
     hiring_managers?: string[]
     hr_recruiter: number
@@ -74,6 +75,7 @@ declare namespace JobPosition {
     work_arrangement_type_id?: number
     work_arrangement_type?: number
     experience_level_type: number
+    job_function: number | null
     application_questions_display_mode: ApplicationQuestionsDisplayMode | 0 | 1
     screening_questions?: ScreeningQuestion[] | null
     recruitment_pipeline_rounds?: RecruitmentPipeline.RoundParam[] | null
@@ -86,7 +88,6 @@ declare namespace JobPosition {
     description: string
     requisition_id: string
     num_of_openings: number
-    office: string
     department: string
     title: string
     last_modified_at: string
@@ -113,6 +114,7 @@ declare namespace JobPosition {
     employment_types: FieldOption[]
     work_arrangement_types: FieldOption[]
     experience_level_types: FieldOption[]
+    job_functions: FieldOption[]
     job_status: { id: number; name: string }[]
     job_posted_date_types: { id: number; name: string }[]
     screening_question_types: ScreeningQuestionType[]

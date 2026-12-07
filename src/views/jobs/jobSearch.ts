@@ -3,13 +3,13 @@ import { getJobsFilters } from '@/api/modules/jobs'
 
 export const emptyJobSearch = (): JobPosition.JobSearch => ({
   title: '', workLocations: [], employmentTypes: [], workArrangementTypes: [],
-  experienceLevelTypes: [], jobStatuses: [], jobPostedDateType: undefined
+  experienceLevelTypes: [], jobFunctions: [], jobStatuses: [], jobPostedDateType: undefined
 })
 
 export const copyJobSearch = (search: JobPosition.JobSearch): JobPosition.JobSearch => ({
   title: search.title.trim(), workLocations: [...search.workLocations],
   employmentTypes: [...search.employmentTypes], workArrangementTypes: [...search.workArrangementTypes],
-  experienceLevelTypes: [...search.experienceLevelTypes], jobStatuses: [],
+  experienceLevelTypes: [...search.experienceLevelTypes], jobFunctions: [...(search.jobFunctions ?? [])], jobStatuses: [],
   jobPostedDateType: search.jobPostedDateType
 })
 

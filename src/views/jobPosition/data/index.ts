@@ -100,8 +100,8 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     prop: 'title',
     maxlength: 100,
     required: true,
-    col: 8,
-    md: 8
+    col: 9,
+    md: 9
   },
   {
     label: $t('jobPosition.employmentType'),
@@ -109,8 +109,8 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     type: FormItemTypeEnum.SELECT,
     options: [],
     required: true,
-    col: 4,
-    md: 4
+    col: 3,
+    md: 3
   },
   {
     label: $t('jobPosition.workArrangement'),
@@ -118,8 +118,17 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     type: FormItemTypeEnum.SELECT,
     options: [],
     required: true,
-    col: 4,
-    md: 4
+    col: 3,
+    md: 3
+  },
+  {
+    label: $t('jobPosition.jobFunction'),
+    prop: 'job_function',
+    type: FormItemTypeEnum.SELECT,
+    options: [],
+    required: true,
+    col: 3,
+    md: 3
   },
   {
     label: $t('jobPosition.experienceLevel'),
@@ -127,8 +136,8 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     type: FormItemTypeEnum.SELECT,
     options: [],
     required: true,
-    col: 4,
-    md: 4
+    col: 3,
+    md: 3
   },
   {
     label: $t('jobPosition.workLocation'),
@@ -139,8 +148,8 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     optionName: 'name',
     enum: WorkLocation,
     required: true,
-    col: 4,
-    md: 4
+    col: 3,
+    md: 3
   }
 ]
 // 职位描述
@@ -172,15 +181,10 @@ export const JOB_POSITION_INTERNAL_DETAILS_FORM: Form.FormItem[] = [
     required: true
   },
   {
-    label: $t('jobPosition.office'),
-    prop: 'office',
-    maxlength: 100,
-    required: true
-  },
-  {
     label: $t('jobPosition.department'),
     prop: 'department',
-    maxlength: 100,
+    type: FormItemTypeEnum.TREE_SELECT,
+    options: [],
     required: true
   }
 ]

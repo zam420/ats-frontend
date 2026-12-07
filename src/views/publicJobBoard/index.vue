@@ -2,7 +2,7 @@
   <CandidateLayout class="public-board" :board-path="boardPath" :name="board?.name" :logo-url="headerLogo"
     :banner-url="board && !error ? banner : undefined" :hide-footer="!!board && board.subscription_tier !== 'CORE'" @banner-error="bannerFailed">
     <template #search>
-      <JobHeaderSearch :model-value="searchForm" :fields="fields" @search="search" @reset="reset" />
+      <JobHeaderSearch :model-value="searchForm" :fields="fields" show-job-category @search="search" @reset="reset" />
     </template>
     <el-alert v-if="error" :title="$t('jobPosition.jobsLoadError')" type="error" :closable="false" />
     <template v-else-if="board">
@@ -115,7 +115,8 @@ watch(boardPath, async path => {
   pageNum.value = 1
   try {
     const [boardResponse, fieldsResponse] = await Promise.all([getPublicBoard(path), getPublicBoardFilters(path)])
-    if (!boardResponse?.success || !boardResponse.result || !fieldsResponse?.success || !fieldsResponse.result) throw new Error('Invalid board response')
+    if (!boardResponse?.success || !boardResponse.result || !fieldsResponse?.success || !fieldsResponse.result ||
+        !Array.isArray(fieldsResponse.result.job_functions)) throw new Error('Invalid board response')
     if (current !== version) return
     board.value = boardResponse.result
     if (icon && boardResponse.result.favicon_url) {
