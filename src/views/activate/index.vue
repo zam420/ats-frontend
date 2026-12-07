@@ -45,9 +45,8 @@ const submit = async () => {
     await globalStore.onActivated()
     ElMessage.success(t('auth.activateSuccess'))
     const hasRedirect = typeof route.query.redirect === 'string' && !!route.query.redirect
-    const landingPath = route.meta.tenantAuth && !hasRedirect
-      ? await globalStore.resolveAuthLandingPath(route) : undefined
-    router.replace(route.meta.tenantAuth ? loginDestination(route, false, landingPath) : '/')
+    const landingPath = !hasRedirect ? await globalStore.resolveAuthLandingPath(route) : undefined
+    router.replace(loginDestination(route, false, landingPath))
   } catch (e: any) {
     ElMessage.error(e?.message || t('auth.activateFailed'))
   } finally {

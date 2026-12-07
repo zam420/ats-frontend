@@ -1,6 +1,7 @@
 export const ROUTER_ROOT = 'root'
 export const ROUTER_LAYOUT = 'layout'
 export const ROUTER_HOME = 'job'
+export const ROUTER_DASHBOARD = 'dashboard'
 export const ROUTER_404 = '404'
 export const ROUTER_403 = '403'
 export const ROUTER_500 = '500'

@@ -63,6 +63,21 @@ export interface PipelineStage {
   order: number
   candidates: PipelineCandidate[]
 }
+export interface PipelineEvaluation {
+  id: string
+  first_name: string
+  last_name: string
+  preferred_name: string | null
+  email: string
+  created_at: string
+  stage_name: string | null
+  stage_type: PipelineStageType | null
+  round_name: string | null
+  interviewers: string[]
+  status: EvaluationRoundStatus | null
+  status_name: string | null
+  decision: 0 | 1 | null
+}
 export type PipelineStageType = 'APPLIED' | 'SCREENING' | 'EVALUATING' | 'OFFER_APPROVAL' |
   'OFFERED' | 'HIRED' | 'ONBOARDED' | 'BACKGROUND_CHECK' | 'CUSTOM'
 export interface CandidatePipeline {
@@ -72,6 +87,9 @@ export interface CandidatePipeline {
   pipeline_count: number
   stages: PipelineStage[]
   rejected_candidates: PipelineCandidate[]
+  offer_cancelled_candidates: PipelineCandidate[]
+  not_joined_candidates: PipelineCandidate[]
+  evaluations: PipelineEvaluation[]
 }
 export interface CandidateApplication {
   id: string

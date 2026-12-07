@@ -32,9 +32,15 @@ export const resolveBrandLandingPath = (
   route: Pick<RouteLocationNormalized, 'meta' | 'params'>,
   candidate: boolean,
   canAccessJob: boolean,
-  brandPath: string | null
+  brandPath: string | null,
+  canAccessDashboard = false,
+  defaultPath = '/'
 ) => {
-  if (!route.meta.tenantAuth) return '/'
+  if (canAccessDashboard) {
+    return brandPath && (route.meta.tenantAuth || !candidate) ? `/${encodeURIComponent(brandPath)}/dashboard` : '/dashboard'
+  }
+  if (!route.meta.tenantAuth)
+    return !candidate && brandPath && defaultPath !== '/' ? `/${encodeURIComponent(brandPath)}${defaultPath}` : '/'
   if (candidate) return authLandingPath(route)
   if (!canAccessJob) return '/'
   return brandJobPath(brandPath)

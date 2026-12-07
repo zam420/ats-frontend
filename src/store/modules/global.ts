@@ -7,6 +7,7 @@ import { logoutApi, refreshApi } from '@/api/modules/auth'
 import router, { routerArray } from '@/router'
 import { authPath, logoutLoginPath, resolveBrandLandingPath } from '@/router/authRoutes'
 import { UserPermissionEnum } from '@/enums/userPermission'
+import { ROUTER_DASHBOARD, ROUTER_HOME } from '@/router/routerName'
 import type { RouteLocationNormalized } from 'vue-router'
 import { useMenuStore } from './menu'
 import { getShowMenuList } from '@/utils'
@@ -103,11 +104,11 @@ export const useGlobalStore = defineStore({
       await this.getUserInfo()
     },
     async resolveAuthLandingPath(route: Pick<RouteLocationNormalized, 'meta' | 'params'>) {
-      if (!route.meta.tenantAuth) return '/'
       if (!this.userInfo?.id || typeof this.userInfo.cdt !== 'boolean' || typeof this.userInfo.path !== 'string')
         await this.getUserInfo()
       return resolveBrandLandingPath(route, this.userInfo.cdt,
-        this.permissions.includes(UserPermissionEnum.JPM), this.userInfo.path || null)
+        this.permissions.includes(UserPermissionEnum.JPM), this.userInfo.path || null,
+        this.permissions.includes(UserPermissionEnum.DASH), `/${this.defaultUrl || ROUTER_HOME}`)
     },
     // logout
     async logOut() {
@@ -153,7 +154,7 @@ export const useGlobalStore = defineStore({
       const menuStore = useMenuStore()
       const list: Menu.MenuOptions[] = routerArray as unknown as Menu.MenuOptions[]
       const menuList = getShowMenuList(list, this.permissions)
-      this.defaultUrl = menuList?.[0]?.name ?? ''
+      this.defaultUrl = menuList.find(item => item.name !== ROUTER_DASHBOARD)?.name ?? menuList[0]?.name ?? ''
       menuStore.setMenuList(menuList)
     },
     // Initialize user information

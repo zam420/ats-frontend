@@ -7,7 +7,7 @@ import { ROUTER_404, ROUTER_ACTIVATE, ROUTER_CANDIDATE_DETAIL, ROUTER_LOGIN, ROU
 import { useMenuStore } from '@/store/modules/menu'
 import { isHasPermission } from '@/utils'
 import { UserPermissionEnum } from '@/enums/userPermission'
-import { authLocation, authPath, logoutLoginPath } from './authRoutes'
+import { authLocation, authPath, loginDestination, logoutLoginPath } from './authRoutes'
 import { brandRedirect, withBrandPath, withOptionalBrand } from './brandRoutes'
 import { clearAuthTabBranding, restorePendingFavicon } from '@/utils/authTabBranding'
 import { ElMessage } from 'element-plus'
@@ -94,7 +94,16 @@ router.beforeEach(async (to, from, next) => {
   const redirectToAuthLanding = async () => {
     try {
       if (restoredSession) await globalStore.getUserInfo()
-      return redirect(await globalStore.resolveAuthLandingPath(to))
+      const requestedRedirect = typeof to.query.redirect === 'string' ? to.query.redirect : ''
+      if (requestedRedirect) {
+        const target = router.resolve(requestedRedirect)
+        if (target.path === ROUTER_LOGIN || target.path === `/${ROUTER_REGISTER}` || target.path === `/${ROUTER_ACTIVATE}`
+          || target.name === 'tenant-login' || target.name === 'tenant-register' || target.name === 'tenant-activate') {
+          return redirect(await globalStore.resolveAuthLandingPath(to))
+        }
+      }
+      const landingPath = requestedRedirect ? undefined : await globalStore.resolveAuthLandingPath(to)
+      return redirect(loginDestination(to, false, landingPath))
     } catch (error) {
       console.error('Failed to resolve login destination', error)
       ElMessage.error(i18n.global.t('auth.loginFailed'))
@@ -118,14 +127,14 @@ router.beforeEach(async (to, from, next) => {
   const isActivation = to.path === `/${ROUTER_ACTIVATE}` || to.name === 'tenant-activate'
   if (isActivation) {
     if (!globalStore.accessToken) return redirect(authLocation(to, 'login'))
-    return globalStore.activationRequired ? next() : to.meta.tenantAuth ? redirectToAuthLanding() : redirect('/')
+    return globalStore.activationRequired ? next() : redirectToAuthLanding()
   }
   // 4.判断访问页面是否在路由白名单地址(静态路由)中，如果存在直接放行
   if (to.meta.public || ROUTER_WHITE_LIST.includes(to.path)) {
     // Already signed in: skip the login/register pages
     if ((to.path === ROUTER_LOGIN || to.name === 'tenant-login' || to.path === `/${ROUTER_REGISTER}` || to.name === 'tenant-register') && globalStore.accessToken) {
       if (globalStore.activationRequired) return redirect(authLocation(to, 'activate'))
-      return to.name === 'tenant-login' ? redirectToAuthLanding() : redirect('/')
+      return to.name === 'tenant-login' || to.path === ROUTER_LOGIN ? redirectToAuthLanding() : redirect('/')
     }
     return next()
   }

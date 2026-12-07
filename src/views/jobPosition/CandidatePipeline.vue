@@ -115,11 +115,34 @@
           </template>
         </EspTable>
       </el-tab-pane>
-      <el-tab-pane v-for="tab in emptyTabs" :key="tab.name" :name="tab.name" :label="$t(tab.label, { count: 0 })">
-        <EspTable :columns="emptyColumns" :is-front-pagination="true" :is-set-col="false" :is-custom-header="true">
+      <el-tab-pane v-for="tab in closedTabs" :key="tab.name" :name="tab.name" :label="$t(tab.label, { count: board[tab.field].length })">
+        <EspTable :key="loadVersion" :columns="emptyColumns" :request-api="loadClosedCandidates(tab.field)"
+          :is-front-pagination="true" :is-set-col="false" :is-custom-header="true">
           <template #first_name="{ row }">
             <router-link v-if="row.id" class="candidate-name-link" :to="candidateLink(row.id)">{{ displayName(row) }}</router-link>
           </template>
+          <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
+        </EspTable>
+      </el-tab-pane>
+      <el-tab-pane name="evaluations" :label="$t('candidatePipeline.evaluations')">
+        <EspTable :key="loadVersion" :columns="evaluationColumns" :request-api="loadEvaluations" :is-front-pagination="true"
+          :is-set-col="false" :is-custom-header="true">
+          <template #first_name="{ row }">
+            <router-link v-if="row.id" class="candidate-name-link" :to="candidateLink(row.id)">{{ displayName(row) }}</router-link>
+          </template>
+          <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
+          <template #round_name="{ row }">{{ row.round_name || '-' }}</template>
+          <template #interviewers="{ row }">
+            <template v-if="row.interviewers.length">
+              {{ row.interviewers[0] }}
+              <el-tooltip v-if="row.interviewers.length > 1" :content="row.interviewers.slice(1).join(', ')" placement="top">
+                <span class="additional-interviewers" tabindex="0">+{{ row.interviewers.length - 1 }}</span>
+              </el-tooltip>
+            </template>
+            <span v-else>-</span>
+          </template>
+          <template #status="{ row }">{{ row.status_name ? $t(evaluationEnumKey(row.status_name)) : '-' }}</template>
+          <template #decision="{ row }">{{ row.decision === null ? '-' : $t(row.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</template>
         </EspTable>
       </el-tab-pane>
     </el-tabs>
@@ -175,9 +198,16 @@ const rejectedColumns = computed<Table.ColumnProps[]>(() => [
   { prop: 'closed_at', label: $t('candidatePipeline.rejectedOn'), minWidth: 115, filter: false, sortable: false },
   { prop: 'closed_reason', label: $t('candidatePipeline.reason'), minWidth: 240, filter: false, sortable: false, hideTooltip: true }
 ])
-const emptyTabs = [
-  { name: 'offerCancelled', label: 'candidatePipeline.offerCancelledTab' },
-  { name: 'notJoined', label: 'candidatePipeline.notJoinedTab' }
+const evaluationColumns = computed<Table.ColumnProps[]>(() => [
+  ...emptyColumns.value,
+  { prop: 'round_name', label: $t('candidatePipeline.evaluationRound'), minWidth: 145, filter: false, sortable: false },
+  { prop: 'interviewers', label: $t('candidatePipeline.interviewer'), minWidth: 160, filter: false, sortable: false, hideTooltip: true },
+  { prop: 'status', label: $t('candidatePipeline.evaluationStatus'), minWidth: 160, filter: false, sortable: false },
+  { prop: 'decision', label: $t('candidatePipeline.evaluationDecision'), minWidth: 160, filter: false, sortable: false }
+])
+const closedTabs: { name: string; label: string; field: 'offer_cancelled_candidates' | 'not_joined_candidates' }[] = [
+  { name: 'offerCancelled', label: 'candidatePipeline.offerCancelledTab', field: 'offer_cancelled_candidates' },
+  { name: 'notJoined', label: 'candidatePipeline.notJoinedTab', field: 'not_joined_candidates' }
 ]
 const stageColors: Record<PipelineStageType, { background: string; header: string }> = {
   APPLIED: { background: '#f8fbfe', header: '#eff6fe' },
@@ -198,7 +228,15 @@ const loadRejectedCandidates = async () => {
   if (!board.value) throw new Error('Candidate pipeline is not loaded')
   return { result: board.value.rejected_candidates }
 }
-const activeTab = usePersistentTab('pipeline', () => ['pipeline', 'rejected', ...emptyTabs.map(tab => tab.name)],
+const loadClosedCandidates = (field: 'offer_cancelled_candidates' | 'not_joined_candidates') => async () => {
+  if (!board.value) throw new Error('Candidate pipeline is not loaded')
+  return { result: board.value[field] }
+}
+const loadEvaluations = async () => {
+  if (!board.value) throw new Error('Candidate pipeline is not loaded')
+  return { result: board.value.evaluations }
+}
+const activeTab = usePersistentTab('pipeline', () => ['pipeline', 'rejected', ...closedTabs.map(tab => tab.name), 'evaluations'],
   undefined, () => route.name === ROUTER_CANDIDATE_PIPELINE || route.name === `/${ROUTER_CANDIDATE_PIPELINE}`)
 const moving = ref(false)
 const jobMenuOpen = ref(false)
@@ -259,7 +297,9 @@ const loadBoard = async () => {
   try {
     const response = await getCandidatePipeline(id)
     if (!response.success || !response.result || !Array.isArray(response.result.stages)
-      || !Array.isArray(response.result.rejected_candidates) || !Number.isInteger(response.result.pipeline_count)
+      || !Array.isArray(response.result.rejected_candidates) || !Array.isArray(response.result.offer_cancelled_candidates)
+      || !Array.isArray(response.result.not_joined_candidates) || !Array.isArray(response.result.evaluations)
+      || !Number.isInteger(response.result.pipeline_count)
       || response.result.pipeline_count < 0) throw new Error('Invalid pipeline response')
     for (const stage of response.result.stages) {
       if (!Object.prototype.hasOwnProperty.call(stageColors, stage.stage_type)) throw new Error('Invalid pipeline stage type')
@@ -296,6 +336,21 @@ const loadBoard = async () => {
         throw new Error('Invalid rejected stage type')
       }
       if (typeof candidate.consider_for_other_openings !== 'boolean') throw new Error('Invalid rejection preference')
+    }
+    for (const candidate of [...response.result.offer_cancelled_candidates, ...response.result.not_joined_candidates]) {
+      if (typeof candidate.id !== 'string' || !candidate.id.trim()) throw new Error('Invalid closed candidate ID')
+      applicationAgeDays(candidate.created_at, now.value)
+    }
+    for (const candidate of response.result.evaluations) {
+      if (typeof candidate.id !== 'string' || !candidate.id.trim()) throw new Error('Invalid evaluation candidate ID')
+      applicationAgeDays(candidate.created_at, now.value)
+      if (candidate.round_name !== null && typeof candidate.round_name !== 'string')
+        throw new Error('Invalid evaluation round name')
+      if (!Array.isArray(candidate.interviewers) || candidate.interviewers.some(name => typeof name !== 'string')
+          || (candidate.status !== null && ![0, 1, 3, 4, 5, 6].includes(candidate.status))
+          || (candidate.status === null ? candidate.status_name !== null : typeof candidate.status_name !== 'string' || !candidate.status_name)
+          || (candidate.decision !== null && candidate.decision !== 0 && candidate.decision !== 1))
+        throw new Error('Invalid candidate evaluation')
     }
     if (version === loadVersion) board.value = response.result
   } catch (error) {
@@ -468,6 +523,7 @@ const advance = (id: string, fromIndex: number) => {
 .evaluation-progress :deep(.el-progress__text) { font-size: 11.8px !important; }
 .evaluation-progress :deep(.el-progress--circle .el-progress__text) { min-width: 0; }
 .rejected-stage { display: inline-block; padding: 4px 8px; border-radius: 6px; }
+.additional-interviewers { cursor: help; }
 .empty { color: var(--color-gray); font-size: 13px; }
 @media (max-width: 700px) { .pipeline-header { align-items: flex-start; flex-direction: column; } }
 </style>

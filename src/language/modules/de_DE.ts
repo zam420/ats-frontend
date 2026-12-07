@@ -1,4 +1,5 @@
 export default {
+  dashboard: { menu: 'Dashboard', welcome: 'Willkommen {name}', statisticsPeriod: 'Statistikzeitraum', newJobs: 'Neue Stellen', activeJobs: 'Aktive Stellen', closedJobs: 'Geschlossene Stellen', newCandidates: 'Neue Kandidaten', activeCandidates: 'Aktive Kandidaten', activeApplications: 'Aktive Bewerbungen', concludedCandidates: 'Abgeschlossene Kandidaten', rejected: 'Abgelehnt', offerCancelled: 'Angebot zurückgezogen', notJoined: 'Nicht angetreten', onboarded: 'Eingearbeitet', loadError: 'Dashboard-Statistiken konnten nicht geladen werden.' },
   departmentNavigation: { viewParent: 'Übergeordnete Organisation anzeigen' },
   departments: { title: 'Abteilungen/Teams', loadError: 'Die Abteilungshierarchie konnte nicht geladen werden.', rootType: 'Marke', nodeType: 'Abteilung/Team', childCount: 'Untergeordnete Einheiten: {count}', search: 'Organisation suchen', viewChildren: 'Untergeordnete Organisation anzeigen', add: 'Abteilung/Team hinzufügen', edit: 'Abteilung/Team bearbeiten', delete: 'Abteilung/Team löschen', showMore: 'Mehr anzeigen', showLess: 'Weniger anzeigen', name: 'Name', description: 'Beschreibung', nameRequired: 'Geben Sie einen Namen ein.', saved: 'Gespeichert.', saveError: 'Speichern fehlgeschlagen.', deleteConfirm: 'Wirklich löschen?', deleted: 'Gelöscht.', deleteError: 'Löschen fehlgeschlagen.', hasChildren: 'Entfernen Sie zuerst die untergeordneten Abteilungen/Teams.' },
   candidateLayout: { poweredBy: 'Bereitgestellt von' },
@@ -703,6 +704,9 @@ export default {
     strongNoHire: 'Starke Absage',
     result: 'Ergebnis',
     overallResult: 'Gesamtergebnis',
+    evaluationStatus: 'Bewertungsstatus',
+    evaluationRound: 'Bewertungsrunde',
+    evaluationDecision: 'Bewertungsentscheidung',
     detailLoadError: 'Die Bewerberdetails konnten nicht geladen werden.',
     candidateListLoadError: 'Die Bewerberliste konnte nicht geladen werden.',
     evaluationLoadError: 'Die Bewertungen konnten nicht geladen werden.',

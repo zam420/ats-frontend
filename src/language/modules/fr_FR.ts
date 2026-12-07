@@ -1,4 +1,5 @@
 export default {
+  dashboard: { menu: 'Tableau de bord', welcome: 'Bienvenue {name}', statisticsPeriod: 'Période statistique', newJobs: 'Nouveaux postes', activeJobs: 'Postes actifs', closedJobs: 'Postes clôturés', newCandidates: 'Nouveaux candidats', activeCandidates: 'Candidats actifs', activeApplications: 'Candidatures actives', concludedCandidates: 'Candidatures terminées', rejected: 'Refusés', offerCancelled: 'Offre annulée', notJoined: 'Non entrés en poste', onboarded: 'Intégrés', loadError: 'Impossible de charger les statistiques du tableau de bord.' },
   departmentNavigation: { viewParent: 'Voir l’organisation parente' },
   departments: { title: 'Départements/Équipes', loadError: 'Impossible de charger la hiérarchie des départements.', rootType: 'Marque', nodeType: 'Département/Équipe', childCount: 'Entités enfants : {count}', search: 'Rechercher une organisation', viewChildren: 'Voir les entités enfants', add: 'Ajouter un département/équipe', edit: 'Modifier le département/équipe', delete: 'Supprimer le département/équipe', showMore: 'Afficher plus', showLess: 'Afficher moins', name: 'Nom', description: 'Description', nameRequired: 'Saisissez un nom.', saved: 'Enregistré.', saveError: 'Impossible d’enregistrer.', deleteConfirm: 'Voulez-vous vraiment supprimer ?', deleted: 'Supprimé.', deleteError: 'Impossible de supprimer.', hasChildren: 'Supprimez d’abord les départements/équipes enfants.' },
   candidateLayout: { poweredBy: 'Propulsé par' },
@@ -703,6 +704,9 @@ export default {
     strongNoHire: 'Recrutement fortement déconseillé',
     result: 'Résultat',
     overallResult: 'Résultat global',
+    evaluationStatus: 'Statut de l’évaluation',
+    evaluationRound: 'Tour d’évaluation',
+    evaluationDecision: 'Décision d’évaluation',
     detailLoadError: 'Impossible de charger les détails du candidat.',
     candidateListLoadError: 'Impossible de charger la liste des candidats.',
     evaluationLoadError: 'Impossible de charger les évaluations.',

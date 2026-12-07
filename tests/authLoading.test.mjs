@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { parse, compileScript } from '@vue/compiler-sfc'
 import { computed, defineComponent, reactive, ref } from 'vue'
 import ts from 'typescript'
+import { authBoardPath, authLocation, loginDestination } from '../src/router/authRoutes.ts'
 
 function deferred() {
   let resolve
@@ -16,7 +17,7 @@ function setupPage(name, api) {
   const source = readFileSync(`src/views/${name}/index.vue`, 'utf8')
   const script = compileScript(parse(source).descriptor, { id: name }).content
   const code = ts.transpileModule(script, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
-  const calls = { show: 0, hide: 0, mounted: null }
+  const calls = { show: 0, hide: 0, mounted: null, destinations: [] }
   const route = { meta: {}, params: {}, query: {} }
   const message = { error() {}, success() {} }
   const store = {
@@ -26,7 +27,7 @@ function setupPage(name, api) {
   }
   const dependencies = {
     vue: { defineComponent },
-    'vue-router': { useRoute: () => route, useRouter: () => ({ replace() {} }) },
+    'vue-router': { useRoute: () => route, useRouter: () => ({ replace: path => calls.destinations.push(path) }) },
     'vue-i18n': { useI18n: () => ({ t: key => key }) },
     'element-plus': { ElMessage: message },
     axios: { default: { isAxiosError: () => false } },
@@ -37,7 +38,7 @@ function setupPage(name, api) {
     },
     '@/store/modules/global': { useGlobalStore: () => store },
     '@/router/authRoutes': {
-      authBoardPath: () => undefined, authLocation: () => '/login', loginDestination: () => '/'
+      authBoardPath, authLocation, loginDestination
     },
     '@/views/auth-shell/index.vue': {}
   }
@@ -52,7 +53,7 @@ function setupPage(name, api) {
     code)(require, module, module.exports, ref, reactive, computed, callback => { calls.mounted = callback },
     localStorage, window, message, { error() {} })
   const page = module.exports.default.setup({}, { expose() {} })
-  return { page, calls, store }
+  return { page, calls, store, route }
 }
 
 for (const name of ['login', 'register', 'activate']) {
@@ -112,6 +113,18 @@ test('activation logout shows loading until logout completes', async () => {
   request.resolve()
   await pending
   assert.equal(calls.hide, 1)
+})
+
+test('activation returns to the requested page for generic and branded routes', async () => {
+  for (const tenantAuth of [false, true]) {
+    const { page, calls, route } = setupPage('activate', { activateApi: async () => {} })
+    route.meta.tenantAuth = tenantAuth
+    route.params.boardPath = tenantAuth ? 'remotepeople' : undefined
+    route.query.redirect = '/remotepeople/job'
+    page.form.activationCode = '12345678'
+    await page.submit()
+    assert.deepEqual(calls.destinations, ['/remotepeople/job'])
+  }
 })
 
 test('both password reset steps retain the spinner while requests are pending', async () => {

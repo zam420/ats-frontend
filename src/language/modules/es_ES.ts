@@ -1,4 +1,5 @@
 export default {
+  dashboard: { menu: 'Panel', welcome: 'Bienvenido {name}', statisticsPeriod: 'Período estadístico', newJobs: 'Nuevos puestos', activeJobs: 'Puestos activos', closedJobs: 'Puestos cerrados', newCandidates: 'Nuevos candidatos', activeCandidates: 'Candidatos activos', activeApplications: 'Candidaturas activas', concludedCandidates: 'Candidaturas concluidas', rejected: 'Rechazados', offerCancelled: 'Oferta cancelada', notJoined: 'No incorporados', onboarded: 'Incorporados', loadError: 'No se pudieron cargar las estadísticas del panel.' },
   departmentNavigation: { viewParent: 'Ver organización principal' },
   departments: { title: 'Departamentos/Equipos', loadError: 'No se pudo cargar la jerarquía de departamentos.', rootType: 'Marca', nodeType: 'Departamento/Equipo', childCount: 'Entidades dependientes: {count}', search: 'Buscar organización', viewChildren: 'Ver entidades dependientes', add: 'Añadir departamento/equipo', edit: 'Editar departamento/equipo', delete: 'Eliminar departamento/equipo', showMore: 'Mostrar más', showLess: 'Mostrar menos', name: 'Nombre', description: 'Descripción', nameRequired: 'Introduce un nombre.', saved: 'Guardado correctamente.', saveError: 'No se pudo guardar.', deleteConfirm: '¿Seguro que deseas eliminarlo?', deleted: 'Eliminado correctamente.', deleteError: 'No se pudo eliminar.', hasChildren: 'Elimina primero los departamentos/equipos dependientes.' },
   candidateLayout: { poweredBy: 'Desarrollado por' },
@@ -703,6 +704,9 @@ export default {
     strongNoHire: 'No contratar rotundamente',
     result: 'Resultado',
     overallResult: 'Resultado global',
+    evaluationStatus: 'Estado de evaluación',
+    evaluationRound: 'Ronda de evaluación',
+    evaluationDecision: 'Decisión de evaluación',
     detailLoadError: 'No se pudieron cargar los detalles del candidato.',
     candidateListLoadError: 'No se pudo cargar la lista de candidatos.',
     evaluationLoadError: 'No se pudieron cargar las evaluaciones.',

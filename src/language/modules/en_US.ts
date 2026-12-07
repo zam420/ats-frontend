@@ -1,4 +1,5 @@
 export default {
+  dashboard: { menu: 'Dashboard', welcome: 'Welcome {name}', statisticsPeriod: 'Statistics period', newJobs: 'New Jobs', activeJobs: 'Active Jobs', closedJobs: 'Closed Jobs', newCandidates: 'New Candidates', activeCandidates: 'Active Candidates', activeApplications: 'Active applications', concludedCandidates: 'Concluded Candidates', rejected: 'Rejected', offerCancelled: 'Offer Cancelled', notJoined: 'Not Joined', onboarded: 'Onboarded', loadError: 'Unable to load dashboard statistics.' },
   departments: { title: 'Departments/Teams', loadError: 'Unable to load the department hierarchy.', rootType: 'Brand', nodeType: 'Department/Team', childCount: 'Children: {count}', search: 'Search organization name', viewChildren: 'View child organization', add: 'Add Department/Team', edit: 'Edit Department/Team', delete: 'Delete Department/Team', showMore: 'Show More', showLess: 'Show Less', name: 'Name', description: 'Description', nameRequired: 'Enter a name.', saved: 'Saved successfully.', saveError: 'Unable to save the department/team.', deleteConfirm: 'Are you sure you want to delete?', deleted: 'Deleted successfully.', deleteError: 'Unable to delete the department/team.', hasChildren: 'Remove the child departments/teams first.' },
   departmentNavigation: { viewParent: 'View parent organization' },
   candidateLayout: { poweredBy: 'Powered by' },
@@ -703,6 +704,9 @@ export default {
     strongNoHire: 'Strong No Hire',
     result: 'Result',
     overallResult: 'Overall result',
+    evaluationStatus: 'Evaluation Status',
+    evaluationRound: 'Evaluation Round',
+    evaluationDecision: 'Evaluation Decision',
     detailLoadError: 'Could not load candidate details.',
     candidateListLoadError: 'Could not load the candidate list.',
     evaluationLoadError: 'Could not load evaluations.',

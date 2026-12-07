@@ -1,4 +1,8 @@
 export enum UserPermissionEnum {
+  DASH = 'dash',
+  DASHHRA = 'dashhra',
+  DASHREC = 'dashrec',
+  DASHHM = 'dashhm',
   JPC = 'jpc', // job position create
   JPE = 'jpe', // job position edit
   JPS = 'jps', // job position search
