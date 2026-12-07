@@ -38,6 +38,14 @@ test('builds a hierarchy regardless of response order and rejects invalid relati
     assert.equal(findDepartmentNode(tree, 'team').parent.id, 'dept')
     assert.equal(findDepartmentNode(tree, 'dept').parent.name, 'Acme')
     assert.equal(findDepartmentNode(tree, 'missing'), null)
+    const { buildJobDepartmentOptions } = await server.ssrLoadModule('/src/views/jobPosition/jobDepartmentOptions.ts')
+    assert.deepEqual(buildJobDepartmentOptions([
+      { id: 'team', name: 'Team', parent: 'Department', parent_id: 'dept' },
+      { id: 'dept', name: 'Department', parent: null, parent_id: null }
+    ]), [{ label: 'Department', value: 'dept', children: [{ label: 'Team', value: 'team', children: [] }] }])
+    assert.throws(() => buildJobDepartmentOptions([
+      { id: 'team', name: 'Team', parent: 'Missing', parent_id: 'missing' }
+    ]), /Missing parent/)
     const { default: TreeNode } = await server.ssrLoadModule('/src/views/settings/departments/DepartmentTreeNode.vue')
     const renderNode = async (canCreate, canEdit) => {
       const app = createSSRApp({ render: () => h(TreeNode, { node: tree.children[0], focused: false, canCreate, canEdit }) })

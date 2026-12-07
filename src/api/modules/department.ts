@@ -8,7 +8,6 @@ export interface Department {
 }
 
 export const getDepartments = () => http.get<Department[]>('/api/department/all')
-export const getJobDepartments = () => http.get<Department[]>('/api/department/job-options')
 export const getDepartmentBrand = () => http.get<{ name: string }>('/api/department/brand')
 
 export interface DepartmentRequest {

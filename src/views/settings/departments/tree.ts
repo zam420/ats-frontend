@@ -7,7 +7,10 @@ export interface DepartmentNode {
   children: DepartmentNode[]
 }
 
-export function buildDepartmentTree(brandName: string, departments: Department[]): DepartmentNode {
+type DepartmentTreeItem = Pick<Department, 'id' | 'name' | 'parent_department_public_id'> &
+  Partial<Pick<Department, 'description'>>
+
+export function buildDepartmentTree(brandName: string, departments: DepartmentTreeItem[]): DepartmentNode {
   if (!brandName.trim()) throw new Error('Brand name is missing')
   const root: DepartmentNode = { id: '', name: brandName, children: [] }
   const nodes = new Map<string, DepartmentNode>()

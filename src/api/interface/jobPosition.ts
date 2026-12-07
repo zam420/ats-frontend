@@ -120,6 +120,7 @@ declare namespace JobPosition {
     screening_question_types: ScreeningQuestionType[]
   }
   interface JobFieldsData extends JobSearchFields {
+    departments: { id: string; name: string; parent: string | null; parent_id: string | null }[]
     job_questions_display_mode: { id: number; name: string }[]
     recruitment_pipelines: FieldOption[]
     evaluation_plans: FieldOption[]
