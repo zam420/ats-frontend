@@ -14,6 +14,7 @@ export interface CandidateJobSummary {
   short_description: string | null
   employment_type: number
   work_arrangement_type: number
+  job_function: number | null
   work_location: number[]
 }
 

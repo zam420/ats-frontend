@@ -13,6 +13,7 @@
     <div class="job-facts">
       <span><strong>{{ $t('jobPosition.employmentType') }}:</strong> {{ employmentType }}</span>
       <span><strong>{{ $t('jobPosition.workArrangement') }}:</strong> {{ workArrangement }}</span>
+      <span><strong>{{ $t('jobPosition.jobFunction') }}:</strong> {{ jobFunction }}</span>
       <span><strong>{{ $t('jobPosition.workLocation') }}:</strong> <WorkLocationSummary :locations="workLocation" /></span>
     </div>
     <p class="posted-date">
@@ -39,6 +40,7 @@ const logoUrl = computed(() => props.job.company_logo_url ? resolveJobLogoUrl(pr
 const logoError = ref(false)
 const employmentType = computed(() => props.fields.employment_types.find(item => item.id === props.job.employment_type)?.name ?? String(props.job.employment_type))
 const workArrangement = computed(() => props.fields.work_arrangement_types.find(item => item.id === props.job.work_arrangement_type)?.name ?? String(props.job.work_arrangement_type))
+const jobFunction = computed(() => props.job.job_function == null ? '—' : props.fields.job_functions.find(item => item.id === props.job.job_function)?.name ?? String(props.job.job_function))
 const workLocation = computed(() => props.job.work_location.map(value => WorkLocation[String(value)]?.name ?? String(value)))
 const postedDate = computed(() => props.job.published_at && moment(props.job.published_at).isValid()
   ? moment(props.job.published_at).format(DATE_FORMAT) : '—')

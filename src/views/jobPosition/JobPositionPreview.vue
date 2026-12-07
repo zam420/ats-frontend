@@ -28,6 +28,7 @@
       <div class="job-facts">
         <div class="job-fact"><span>{{ $t('jobPosition.employmentType') }}:</span> {{ preview.employmentType || '—' }}</div>
         <div class="job-fact"><span>{{ $t('jobPosition.workArrangement') }}:</span> {{ preview.workArrangement || '—' }}</div>
+        <div v-if="preview.jobFunction !== undefined" class="job-fact"><span>{{ $t('jobPosition.jobFunction') }}:</span> {{ preview.jobFunction || '—' }}</div>
         <div class="job-fact"><span>{{ $t('jobPosition.workLocation') }}:</span> <WorkLocationSummary :locations="preview.workLocation" /></div>
       </div>
       <p class="posted-date">
@@ -156,7 +157,7 @@ onMounted(async () => {
       const fields = fieldsResponse.result
       if (!jobResponse.success || !job || !fieldsResponse.success || !fields ||
           !Array.isArray(fields.employment_types) || !Array.isArray(fields.work_arrangement_types) ||
-          !Array.isArray(fields.screening_question_types) || !Array.isArray(job.work_location)) {
+          !Array.isArray(fields.job_functions) || !Array.isArray(fields.screening_question_types) || !Array.isArray(job.work_location)) {
         throw new Error('Job preview data is missing')
       }
       if (job.application_questions_display_mode !== 'WITH_DESCRIPTION' && job.application_questions_display_mode !== 'SEPARATE_TABS' &&
@@ -165,7 +166,8 @@ onMounted(async () => {
       }
       const employmentType = fields.employment_types.find(type => type.id === job.employment_type)?.name
       const workArrangement = fields.work_arrangement_types.find(type => type.id === job.work_arrangement_type)?.name
-      if (!employmentType || !workArrangement) throw new Error('Job preview field options are missing')
+      const jobFunction = job.job_function == null ? '' : fields.job_functions.find(type => type.id === job.job_function)?.name
+      if (!employmentType || !workArrangement || jobFunction === undefined) throw new Error('Job preview field options are missing')
       const workLocation = job.work_location.map(location => {
         const value = typeof location === 'number' ? location : location.value
         const name = WorkLocation[String(value)]?.name
@@ -178,6 +180,7 @@ onMounted(async () => {
         description: job.description,
         employmentType,
         workArrangement,
+        jobFunction,
         workLocation,
         screeningDisplayMode: job.application_questions_display_mode === 'WITH_DESCRIPTION' || job.application_questions_display_mode === 0 ? 'description' : 'tab',
         questions: toPreviewQuestions(questions, fields.screening_question_types)

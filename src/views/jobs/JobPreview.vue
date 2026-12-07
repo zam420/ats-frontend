@@ -78,12 +78,13 @@ onMounted(async () => {
     const fields = fieldsResponse.result
     if (!jobResponse.success || !job || !fieldsResponse.success || !fields ||
         !Array.isArray(fields.employment_types) || !Array.isArray(fields.work_arrangement_types) ||
-        !Array.isArray(fields.screening_question_types) || !Array.isArray(job.work_location) || !job.company_id) {
+        !Array.isArray(fields.job_functions) || !Array.isArray(fields.screening_question_types) || !Array.isArray(job.work_location) || !job.company_id) {
       throw new Error('Job preview data missing')
     }
     const employmentType = fields.employment_types.find(item => item.id === job.employment_type)?.name
     const workArrangement = fields.work_arrangement_types.find(item => item.id === job.work_arrangement_type)?.name
-    if (!employmentType || !workArrangement) throw new Error('Job preview field options missing')
+    const jobFunction = job.job_function == null ? '' : fields.job_functions.find(item => item.id === job.job_function)?.name
+    if (!employmentType || !workArrangement || jobFunction === undefined) throw new Error('Job preview field options missing')
     const mode = job.application_questions_display_mode
     if (mode !== 0 && mode !== 1 && mode !== 'WITH_DESCRIPTION' && mode !== 'SEPARATE_TABS') throw new Error('Invalid display mode')
     const workLocation = job.work_location.map(value => {
@@ -94,7 +95,7 @@ onMounted(async () => {
     const questions = [...(job.screening_questions ?? [])].sort((a, b) => a.order - b.order)
     if (disposed) return
     preview.value = {
-      title: job.title, description: job.description, employmentType, workArrangement, workLocation,
+      title: job.title, description: job.description, employmentType, workArrangement, jobFunction, workLocation,
       screeningDisplayMode: mode === 0 || mode === 'WITH_DESCRIPTION' ? 'description' : 'tab',
       questions: toPreviewQuestions(questions, fields.screening_question_types)
     }

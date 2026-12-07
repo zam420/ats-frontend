@@ -17,7 +17,7 @@ export const loadJobSearchFields = async (): Promise<JobPosition.JobSearchFields
   const response = await getJobsFilters()
   const result = response?.result
   if (!response?.success || !result || !Array.isArray(result.employment_types) ||
-      !Array.isArray(result.work_arrangement_types) || !Array.isArray(result.experience_level_types) ||
+      !Array.isArray(result.work_arrangement_types) || !Array.isArray(result.experience_level_types) || !Array.isArray(result.job_functions) ||
       !Array.isArray(result.screening_question_types) || !Array.isArray(result.job_posted_date_types)) throw new Error('Job filter options missing')
   return result
 }

@@ -54,6 +54,7 @@ declare namespace JobPosition {
     employment_type: number
     work_arrangement_type: number
     experience_level_type: number | null
+    job_function: number | null
     work_location: (number | CommonEnum.enumItem)[] | null
     status: number | string
     owner_id: string | null
@@ -127,6 +128,7 @@ declare namespace JobPosition {
     screening_questions_forms: ScreeningFormListItem[]
     recruiters: FieldOption[]
     hiring_managers: FieldOption[]
+    interviewers: { id: string; name: string; email: string }[]
     evaluation_plan_round_types: InterviewProcess.RoundType[]
     recruitment_pipeline_round_types: RecruitmentPipeline.RoundType[]
   }

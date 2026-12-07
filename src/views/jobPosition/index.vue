@@ -128,6 +128,7 @@ const jobColumns = computed(() => {
     employment_type_name: jobFields.value?.employment_types,
     work_arrangement_type_name: jobFields.value?.work_arrangement_types,
     experience_level_type_name: jobFields.value?.experience_level_types,
+    job_function_name: jobFields.value?.job_functions,
     status: jobFields.value?.job_status,
     published_at: jobFields.value?.job_posted_date_types
   }
@@ -139,7 +140,7 @@ const jobColumns = computed(() => {
 const loadJobPositions = async (params: Record<string, unknown>) => {
   if (!fieldsPromise) {
     fieldsPromise = getJobFieldsData().then(res => {
-      if (!res.success || !res.result || !Array.isArray(res.result.employment_types) || !Array.isArray(res.result.work_arrangement_types) || !Array.isArray(res.result.experience_level_types) || !Array.isArray(res.result.job_status) || !Array.isArray(res.result.job_posted_date_types)) {
+      if (!res.success || !res.result || !Array.isArray(res.result.employment_types) || !Array.isArray(res.result.work_arrangement_types) || !Array.isArray(res.result.experience_level_types) || !Array.isArray(res.result.job_functions) || !Array.isArray(res.result.job_status) || !Array.isArray(res.result.job_posted_date_types)) {
         ElMessage.error($t('jobPosition.fieldsLoadError'))
         throw new Error(res.message || 'Job filter types are missing')
       }
@@ -158,6 +159,7 @@ const loadJobPositions = async (params: Record<string, unknown>) => {
     employmentTypes: params.employment_type_name,
     workArrangementTypes: params.work_arrangement_type_name,
     experienceLevelTypes: params.experience_level_type_name,
+    jobFunctions: params.job_function_name,
     workLocations: params.work_location,
     jobStatuses: params.status,
     jobPostedDateType: params.published_at,
@@ -181,6 +183,7 @@ const initTable = (tables: JobPosition.JobPositionListItem[]) => {
     employment_type_name: jobFields.value?.employment_types.find(type => type.id === item.employment_type)?.name ?? String(item.employment_type),
     work_arrangement_type_name: jobFields.value?.work_arrangement_types.find(type => type.id === item.work_arrangement_type)?.name ?? String(item.work_arrangement_type),
     experience_level_type_name: item.experience_level_type == null ? '' : jobFields.value?.experience_level_types.find(type => type.id === item.experience_level_type)?.name ?? String(item.experience_level_type),
+    job_function_name: item.job_function == null ? '' : jobFields.value?.job_functions.find(type => type.id === item.job_function)?.name ?? String(item.job_function),
     work_location: (item.work_location ?? []).map(location => {
       const value = typeof location === 'number' ? location : location.value
       return WorkLocation[value]?.name ?? (typeof location === 'number' ? String(location) : location.name)

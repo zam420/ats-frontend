@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 
@@ -20,14 +21,16 @@ test('public job category filter renders in order and search state copies and re
         enforce: 'pre',
         resolveId(id) {
           const normalized = id.replaceAll('\\', '/')
-          if (normalized.endsWith('/src/api/modules/jobs')) return '\0test-jobs'
-          if (normalized.endsWith('/src/enums/workLocationEnum')) return '\0test-locations'
+          if (normalized.endsWith('/api/modules/jobs')) return '\0test-jobs'
+          if (normalized.endsWith('/enums/workLocationEnum')) return '\0test-locations'
+          if (normalized.endsWith('/src/config') || normalized === '@/config') return '\0test-config'
         },
         load(id) {
-          if (id === '\0test-jobs') return 'export const getJobsFilters = () => {}'
-          if (id === '\0test-locations') return 'export const WorkLocation = {}'
+          if (id === '\0test-jobs') return 'export const getJobsFilters = () => {}; export const resolveJobLogoUrl = url => url'
+          if (id === '\0test-locations') return 'export const WorkLocation = { 0: { name: "Remote" } }'
+          if (id === '\0test-config') return 'export const DATE_FORMAT = "YYYY-MM-DD"'
         }
-      }, vue()],
+      }, vue(), AutoImport({ imports: ['vue'], dts: false })],
       resolve: { alias: { '@': resolve('src') } },
       server: { middlewareMode: true, hmr: false }
     })
@@ -59,6 +62,31 @@ test('public job category filter renders in order and search state copies and re
     assert.ok(html.indexOf('jobPosition.jobCategory') < html.indexOf('jobPosition.datePosted'))
     assert.match(html, /Engineering/)
     assert.doesNotMatch(await render(false), /jobPosition\.jobCategory/)
+
+    const { default: JobCard } = await server.ssrLoadModule('/src/views/jobs/JobCard.vue')
+    const card = createSSRApp({ render: () => h(JobCard, {
+      job: { id: 'job', title: 'Engineer', company_name: 'Company', employment_type: 1,
+        work_arrangement_type: 2, job_function: 12, work_location: [0] },
+      fields: { employment_types: [{ id: 1, name: 'Full time' }], work_arrangement_types: [{ id: 2, name: 'Hybrid' }],
+        job_functions: [{ id: 12, name: 'Ingénierie' }] }
+    }) })
+    card.config.globalProperties.$t = key => key
+    card.component('el-tooltip', { setup: (_, { slots }) => () => h('span', slots.default?.()) })
+    const cardHtml = await renderToString(card)
+    assert.ok(cardHtml.indexOf('jobPosition.workArrangement') < cardHtml.indexOf('jobPosition.jobFunction'))
+    assert.ok(cardHtml.indexOf('jobPosition.jobFunction') < cardHtml.indexOf('jobPosition.workLocation'))
+    assert.match(cardHtml, /Ingénierie/)
+
+    const { readJobPreview } = await server.ssrLoadModule('/src/views/jobPosition/jobPreview.ts')
+    const previousStorage = globalThis.sessionStorage
+    try {
+      globalThis.sessionStorage = { getItem: () => JSON.stringify({ title: 'Engineer', description: '', jobFunction: 'Ingénierie' }) }
+      assert.equal(readJobPreview(`job-preview:${'1'.repeat(32)}`).jobFunction, 'Ingénierie')
+      globalThis.sessionStorage = { getItem: () => JSON.stringify({ title: 'Engineer', description: '' }) }
+      assert.equal(readJobPreview(`job-preview:${'1'.repeat(32)}`).jobFunction, '')
+    } finally {
+      globalThis.sessionStorage = previousStorage
+    }
   } finally {
     if (server) await server.close()
     rmSync(cacheDir, { recursive: true, force: true })

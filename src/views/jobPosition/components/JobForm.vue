@@ -111,6 +111,8 @@
           :read-only="readOnly"
           :hide-preview-errors="readOnly"
           :round-types="evaluationPlanRoundTypes"
+          :interviewers="interviewers"
+          :interviewers-error="interviewersError"
         />
       </el-tab-pane>
     </el-tabs>
@@ -218,6 +220,8 @@ const evaluationOptions = ref<Form.FormSelect[]>([])
 const savedTabData = reactive({ questions: '[]', pipeline: '[]', evaluation: '[]' })
 const templateHasChanges = ref(false)
 const evaluationPlanRoundTypes = ref<InterviewProcess.RoundType[]>([])
+const interviewers = ref<JobPosition.JobFieldsData['interviewers'] | null>(null)
+const interviewersError = ref(false)
 const recruitmentPipelineRoundTypes = ref<RecruitmentPipeline.RoundType[]>([])
 const espBasicRef = ref()
 const jobDescRef = ref()
@@ -397,6 +401,7 @@ const preview = () => {
   }
   let employmentType: string
   let workArrangement: string
+  let jobFunction: string
   let workLocation: string[]
   let questions: PreviewQuestion[]
   try {
@@ -410,6 +415,7 @@ const preview = () => {
   try {
     employmentType = previewFieldLabels('employment_type_id').join(', ')
     workArrangement = previewFieldLabels('work_arrangement_type_id').join(', ')
+    jobFunction = previewFieldLabels('job_function').join(', ')
     workLocation = previewFieldLabels('work_location')
   } catch (error) {
     console.error('Failed to resolve job preview details', error)
@@ -424,6 +430,7 @@ const preview = () => {
       description: jobDescRef.value?.getContent() ?? state.jobDesc,
       employmentType,
       workArrangement,
+      jobFunction,
       workLocation,
       screeningDisplayMode: screeningDisplayMode.value,
       questions
@@ -626,10 +633,10 @@ getJobFieldsData().then(res => {
   if (!res.success || !data) {
     throw new Error(res.message || 'Job fields are missing')
   }
-  if (!Array.isArray(data.experience_level_types) || !Array.isArray(data.job_functions) || !Array.isArray(data.departments) || !Array.isArray(data.job_questions_display_mode) ||
+  if (!Array.isArray(data.experience_level_types) || !Array.isArray(data.job_functions) || !Array.isArray(data.departments) || !Array.isArray(data.interviewers) || !Array.isArray(data.job_questions_display_mode) ||
       ![0, 1].every(id => data.job_questions_display_mode.some(option => option.id === id && !!option.name)) ||
       data.job_questions_display_mode.some(option => option.id !== 0 && option.id !== 1)) {
-    throw new Error('Job function, experience level, department or application display mode options are missing or invalid')
+    throw new Error('Job function, experience level, department, interviewer or application display mode options are missing or invalid')
   }
   displayModeOptions.value = data.job_questions_display_mode
   setOptions(state.baseForm, 'employment_type_id', data.employment_types)
@@ -652,7 +659,9 @@ getJobFieldsData().then(res => {
   recruitmentPipelineRoundTypes.value = data.recruitment_pipeline_round_types
   screeningForms.value = data.screening_questions_forms
   screeningQuestionTypes.value = data.screening_question_types
+  interviewers.value = data.interviewers
 }).catch(error => {
+  interviewersError.value = true
   console.error('Failed to load job fields', error)
   ElMessage.error($t('jobPosition.fieldsLoadError'))
 })

@@ -63,6 +63,13 @@ export const JOB_POSITION_TABLE: Table.ColumnProps[] = [
     type: FormItemTypeEnum.MULTIPLE_SELECT
   },
   {
+    prop: 'job_function_name',
+    label: $t('jobPosition.jobFunction'),
+    width: 180,
+    hideTooltip: true,
+    type: FormItemTypeEnum.MULTIPLE_SELECT
+  },
+  {
     prop: 'work_location',
     label: $t('jobPosition.workLocation'),
     width: 180,
@@ -122,6 +129,15 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     md: 3
   },
   {
+    label: $t('jobPosition.experienceLevel'),
+    prop: 'experience_level_type',
+    type: FormItemTypeEnum.SELECT,
+    options: [],
+    required: true,
+    col: 3,
+    md: 3
+  },
+  {
     label: $t('jobPosition.jobFunction'),
     prop: 'job_function',
     type: FormItemTypeEnum.SELECT,
@@ -131,15 +147,6 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     popperOptions: {
       modifiers: [{ name: 'flip', options: { fallbackPlacements: ['top-start'] } }]
     },
-    required: true,
-    col: 3,
-    md: 3
-  },
-  {
-    label: $t('jobPosition.experienceLevel'),
-    prop: 'experience_level_type',
-    type: FormItemTypeEnum.SELECT,
-    options: [],
     required: true,
     col: 3,
     md: 3

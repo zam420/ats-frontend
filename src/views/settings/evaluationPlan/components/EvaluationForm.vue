@@ -234,8 +234,6 @@ import {
   updateInterviewProcessTemplate} from '@/api/modules/evaluationPlan'
 import InterviewProcess from '@/api/interface/evaluationPlan'
 import Sortable from 'sortablejs'
-import { getUserList } from '@/api/modules/common'
-import { ShareTypeEnum } from '@/enums/shareTypeEnum'
 import { FormItemTypeEnum } from '@/enums/formItemTypeEnum'
 import { useGlobalStore } from '@/store/modules/global'
 import { UserPermissionEnum } from '@/enums/userPermission'
@@ -247,6 +245,8 @@ interface ParamsProps {
   roundsOnly?: boolean
   hidePreviewErrors?: boolean
   roundTypes?: InterviewProcess.RoundType[]
+  interviewers?: { id: string | number; name: string; email: string }[] | null
+  interviewersError?: boolean
   initialRounds?: InterviewProcess.RoundParam[]
   isTemplate?: boolean // 创建系统模板
 }
@@ -305,8 +305,15 @@ defineExpose({ getRounds })
 const isSystemTemplate = ref(false)
 const previewLoading = ref(false)
 const previewError = ref(false)
-const previewUsersLoading = ref(false)
-const previewUsersError = ref(false)
+const previewUsersLoading = computed(() => props.roundsOnly && props.interviewers == null && !props.interviewersError)
+const previewUsersError = computed(() => !!props.interviewersError)
+watch(() => props.interviewers, users => {
+  if (props.roundsOnly && users) {
+    state.interviewerList = users.map(user => ({
+      label: user.name, value: user.id, subLabel: user.email
+    }))
+  }
+}, { immediate: true })
 
 // A plan opened for editing is read-only unless the signed-in user is its owner
 const planOwnerId = ref<string | number | null>(null)
@@ -644,26 +651,6 @@ const setupDragAndDrop = () => {
 onMounted(async () => {
   if (props.roundsOnly) {
     previewLoading.value = true
-    previewUsersLoading.value = true
-    const loadPreviewUsers = async () => {
-      try {
-        const users = await getUserList(ShareTypeEnum.INTERVIEWER)
-        if (!users.success || !users.result) {
-          throw new Error(users.message || 'Interviewer list is missing')
-        }
-        state.interviewerList = users.result.map(user => ({
-          label: user.name,
-          value: user.id,
-          subLabel: user.email
-        }))
-      } catch (error) {
-        previewUsersError.value = true
-        console.error('Failed to load evaluation plan interviewers', error)
-      } finally {
-        previewUsersLoading.value = false
-      }
-    }
-    void loadPreviewUsers()
     try {
       if (props.initialRounds) state.processList = cloneDeep(props.initialRounds)
       else await initData()
