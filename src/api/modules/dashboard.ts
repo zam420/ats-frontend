@@ -11,6 +11,14 @@ export interface DashboardChange {
   percentage: number | null
 }
 
+export interface EvaluationCounts {
+  completed: number
+  pending_schedules: number
+  scheduled: number
+  awaiting_feedback: number
+  pending_hiring_decision: number
+}
+
 export interface HraDashboard {
   new_jobs: DashboardChange
   active_jobs: number
@@ -22,6 +30,8 @@ export interface HraDashboard {
   offer_cancelled: number
   not_joined: number
   onboarded: number
+  evaluations: EvaluationCounts
+  my_interviews: EvaluationCounts
 }
 
 export const getStatisticsPeriods = () => http.get<StatisticsPeriod[]>('/api/dashboard/periods')

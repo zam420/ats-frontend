@@ -1,4 +1,5 @@
 export default {
+  dashboardEvaluation: { completed: '已完成', pendingSchedules: '待安排', scheduled: '已安排', awaitingFeedback: '等待反馈', pendingHiringDecision: '待录用决定' },
   dashboard: { menu: '仪表板', welcome: '欢迎 {name}', statisticsPeriod: '统计周期', newJobs: '新增职位', activeJobs: '活跃职位', closedJobs: '已关闭职位', newCandidates: '新增候选人', activeCandidates: '活跃候选人', activeApplications: '活跃申请', concludedCandidates: '已结束的候选人', rejected: '已拒绝', offerCancelled: '录用取消', notJoined: '未入职', onboarded: '已入职', loadError: '无法加载仪表板统计数据。' },
   departmentNavigation: { viewParent: '查看上级组织' },
   departments: { title: '部门/团队', loadError: '无法加载部门层级。', rootType: '品牌', nodeType: '部门/团队', childCount: '下级实体：{count}', search: '搜索组织名称', viewChildren: '查看下级组织', add: '添加部门/团队', edit: '编辑部门/团队', delete: '删除部门/团队', showMore: '显示更多', showLess: '显示更少', name: '名称', description: '描述', nameRequired: '请输入名称。', saved: '保存成功。', saveError: '无法保存。', deleteConfirm: '确定要删除吗？', deleted: '删除成功。', deleteError: '无法删除。', hasChildren: '请先删除下级部门/团队。' },

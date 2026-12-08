@@ -438,11 +438,18 @@ body.el-loading-parent--hidden {
   border: none !important;
   font-size: var(--el-font-size-base) !important;
   font-family: var(--font-family-maison);
+  &[data-popper-placement^='bottom'] > .el-sub-menu-popper-wrap {
+    transform: translateY(calc(0px - var(--el-menu-item-height)));
+  }
+  &[data-popper-placement^='top'] > .el-sub-menu-popper-wrap {
+    transform: translateY(var(--el-menu-item-height));
+  }
   .el-sub-menu-popper-wrap {
-    transform: translateY(calc(-50% - (var(--el-menu-item-height) / 2)));
     .el-menu--popup {
       padding: .7em;
-      overflow: hidden;
+      max-height: calc(100vh - var(--el-menu-item-height) - var(--el-menu-item-height) - 16px);
+      overflow-x: hidden;
+      overflow-y: auto;
       border-radius: var(--el-border-radius-large);
       min-width: 170px;
       .el-menu-item {
