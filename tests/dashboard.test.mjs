@@ -92,6 +92,11 @@ test('concluded statistics remain visible while an empty chart is hidden', async
     if (index < 0) assert.doesNotMatch(html, /class="concluded-chart"/)
     else assert.match(html, /class="concluded-chart"[^>]*conic-gradient/)
   }
+  bindings.data.value = { rejected: 2, offer_cancelled: 0, not_joined: 0, onboarded: 2 }
+  assert.equal(bindings.concludedChart.value, 'conic-gradient(#d95b66 0% 50%, #e9a23b 50% 50%, #7f8fb0 50% 50%, #38a383 50% 100%)')
+  bindings.data.value = { rejected: 1, offer_cancelled: 1, not_joined: 1, onboarded: 1 }
+  assert.equal(bindings.concludedChart.value, 'conic-gradient(#d95b66 0% 25%, #e9a23b 25% 50%, #7f8fb0 50% 75%, #38a383 75% 100%)')
+  assert.match(descriptor.styles[0].content, /\.concluded-chart::after\s*\{[^}]*inset:\s*22px;[^}]*border-radius:\s*50%/)
   const counts = { completed: 10, pending_schedules: 5, scheduled: 2, awaiting_feedback: 1, pending_hiring_decision: 0 }
   const mine = { completed: 1, pending_schedules: 2, scheduled: 3, awaiting_feedback: 4, pending_hiring_decision: 5 }
   bindings.data.value = { evaluations: counts, my_interviews: mine }

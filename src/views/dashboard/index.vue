@@ -182,7 +182,8 @@ onBeforeUnmount(() => { requestId++ })
 .active-candidates { padding-top:14px; padding-bottom:14px;}
 .concluded-candidates { display: flex; flex-direction: column; padding-top:14px; padding-bottom:14px;}
 .concluded-content { margin: auto 0; }
-.concluded-chart { width: 112px; height: 112px; margin: 0 auto 12px; border-radius: 50%; }
+.concluded-chart { position: relative; width: 112px; height: 112px; margin: 0 auto 12px; border-radius: 50%; }
+.concluded-chart::after { content: ''; position: absolute; inset: 45px; border-radius: 50%; background: white; }
 .concluded-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eef0f4; }
 .concluded-label { display: flex; align-items: center; gap: 8px; }
 .concluded-color { width: 10px; height: 10px; flex: none; border-radius: 50%; }
