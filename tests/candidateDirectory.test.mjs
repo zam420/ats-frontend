@@ -189,9 +189,53 @@ test('all-jobs evaluations filter and sort every displayed field within each tab
   hasLoaded.value = false
   await load.exportEvaluations()
   assert.equal(downloads.length, 3)
+  hasLoaded.value = true
+  exporting.value = true
+  await load.exportEvaluations()
+  assert.equal(downloads.length, 3)
+  exporting.value = false
+
+  activeTab.value = 'active'
+  first.first_name = '=1+2'
+  tables.value[0].tableData = (await load.loadEvaluations({ email: 'Ada@' })).result.data_list
+  await load.exportEvaluations()
+  let workbook = new ExcelJS.Workbook()
+  await workbook.xlsx.load(Buffer.from(await downloads.at(-1).blob.arrayBuffer()))
+  assert.equal(workbook.getWorksheet('Evaluations').getCell('A2').value, '=1+2 Person')
+  assert.equal(workbook.getWorksheet('Evaluations').rowCount, 2)
+
+  tables.value[0].tableData = (await load.loadEvaluations({ email: 'missing' })).result.data_list
+  await load.exportEvaluations()
+  workbook = new ExcelJS.Workbook()
+  await workbook.xlsx.load(Buffer.from(await downloads.at(-1).blob.arrayBuffer()))
+  assert.equal(workbook.getWorksheet('Evaluations').rowCount, 1)
+  assert.deepEqual(workbook.getWorksheet('Evaluations').getRow(1).values.slice(1), load.columns.value.map(column => column.label))
   assert.match(descriptor.template.content, /:disabled="!tables\.length \|\| !hasLoaded \|\| pendingRequests > 0"/)
   assert.match(script, /prop: 'resume_name'[^}]*filter: false[^}]*sortable: false/)
   assert.match(descriptor.template.content, /query: \{ from: 'evaluations' \}/)
+})
+
+test('evaluations export reports errors and clears its loading state', async () => {
+  const script = parse(readFileSync(new URL('../src/views/evaluations/index.vue', import.meta.url), 'utf8')).descriptor.scriptSetup.content
+  const tree = ts.createSourceFile('evaluations.ts', script, ts.ScriptTarget.Latest, true)
+  const declaration = tree.statements.find(node => ts.isVariableStatement(node)
+    && node.declarationList.declarations.some(item => item.name.getText(tree) === 'exportEvaluations'))
+  assert.ok(declaration)
+  const code = ts.transpileModule(`${declaration.getText(tree)}\nreturn exportEvaluations;`, {}).outputText
+  const error = new Error('Workbook failed')
+  const messages = []
+  const logged = []
+  const exporting = { value: false }
+  const exportEvaluations = new Function('tables', 'exporting', 'pendingRequests', 'hasLoaded', 'columns', 'tabs',
+    'activeTab', 'createDirectoryWorkbook', 'saveAs', '$t', 'ElMessage', 'console', code)(
+    { value: [{ tableData: [] }] }, exporting, { value: 0 }, { value: true }, { value: [] },
+    [{ name: 'active', label: 'Active' }], { value: 'active' },
+    () => { throw error }, () => assert.fail('Unexpected download'), key => key,
+    { error: message => messages.push(message) }, { error: (...args) => logged.push(args) })
+  await exportEvaluations()
+  assert.deepEqual(messages, ['evaluationDirectory.exportError'])
+  assert.deepEqual(logged, [['Failed to export evaluations', error]])
+  assert.equal(exporting.value, false)
 })
 
 test('job evaluation table displays the same schedule columns without filtering or sorting', () => {
