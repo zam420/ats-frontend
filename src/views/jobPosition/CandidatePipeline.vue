@@ -35,6 +35,7 @@
             @dragstart="dragStart($event, candidate.id, index)" @dragend="dragging = null">
             <div class="candidate-heading">
               <strong>{{ displayName(candidate) }}</strong>
+              <div class="candidate-side">
               <el-dropdown trigger="hover" :disabled="moving || rejectSubmitting" @click.stop @keydown.stop @command="handleCandidateAction($event, candidate, index, stage.id)">
                 <button type="button" class="candidate-actions" :aria-label="$t('candidatePipeline.actions')" draggable="false">
                   <el-icon><MoreFilled /></el-icon>
@@ -54,12 +55,14 @@
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
+              </div>
             </div>
             <div class="candidate-meta">
               <div class="candidate-meta-details">
                 <div class="candidate-detail"><el-icon><Clock /></el-icon><span>{{ applicationAge(candidate.created_at) }}</span></div>
                 <div class="candidate-detail"><el-icon><Location /></el-icon><span>{{ candidate.current_location }}</span></div>
               </div>
+              <div class="candidate-meta-side">
               <el-tooltip v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate.evaluation" placement="top" :hide-after="10" popper-class="candidate-card-tooltip">
                 <template #content>
                   <div v-for="(round, roundIndex) in candidate.evaluation.round_results" :key="roundIndex">
@@ -76,6 +79,17 @@
                   </el-progress>
                 </div>
               </el-tooltip>
+              <el-tooltip v-if="candidate.ai_evaluation === 1 || candidate.ai_evaluation === 4"
+                :content="candidate.ai_evaluation === 1 ? $t('candidatePipeline.aiRecommended') : $t('candidatePipeline.aiNotRecommended')">
+                <el-icon class="ai-icon" :style="{ color: evaluationResultColor(candidate.ai_evaluation === 1 ? 0 : 1) }"
+                  role="img" :aria-label="candidate.ai_evaluation === 1 ? $t('candidatePipeline.aiRecommended') : $t('candidatePipeline.aiNotRecommended')">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path v-if="candidate.ai_evaluation === 1" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" />
+                    <path v-else d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z" />
+                  </svg>
+                </el-icon>
+              </el-tooltip>
+              </div>
             </div>
             <template v-if="stage.stage_type === 'EVALUATING' && candidate.evaluation">
               <el-tooltip v-if="candidate.evaluation.current_round_name" placement="top" :hide-after="10" popper-class="candidate-card-tooltip">
@@ -567,6 +581,8 @@ const advance = (id: string, fromIndex: number) => {
 .candidate-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 12.5px;font-weight: 600;}
 .candidate-actions { border: 0; padding: 0; background: none; cursor: pointer; color: var(--color-gray); font-size: 18px; }
 .candidate-actions .el-icon { transform: rotate(90deg); }
+.candidate-meta-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ai-icon { font-size: 15px; margin-bottom: -19px; }
 .candidate-meta { display: flex; align-items: center; gap: 8px; }
 .candidate-meta-details { flex: 1; min-width: 0; }
 .candidate-detail { display: flex; align-items: center; gap: 6px; color: var(--color-gray); font-size: 11.8px; margin-top: 6px; }

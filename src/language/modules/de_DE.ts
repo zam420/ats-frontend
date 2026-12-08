@@ -705,6 +705,8 @@ export default {
     strongHire: 'Starke Zusage',
     hire: 'Zusage',
     noHire: 'Keine Zusage',
+    aiRecommended: 'KI empfiehlt diesen Kandidaten',
+    aiNotRecommended: 'KI empfiehlt diesen Kandidaten nicht',
     strongNoHire: 'Starke Absage',
     result: 'Ergebnis',
     hiringDecision: 'Einstellungsentscheidung',

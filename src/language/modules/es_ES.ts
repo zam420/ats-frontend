@@ -705,6 +705,8 @@ export default {
     strongHire: 'Contratación muy recomendada',
     hire: 'Contratar',
     noHire: 'No contratar',
+    aiRecommended: 'La IA recomienda a este candidato',
+    aiNotRecommended: 'La IA no recomienda a este candidato',
     strongNoHire: 'No contratar rotundamente',
     result: 'Resultado',
     hiringDecision: 'Decisión de contratación',

@@ -18,7 +18,8 @@
           </button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="profile">{{ $t('tenantManagement.profile') }}</el-dropdown-item>
+              <div class="profile-name">{{ store.userInfo?.name }}</div>
+              <el-dropdown-item command="profile" divided>{{ $t('tenantManagement.profile') }}</el-dropdown-item>
               <el-dropdown-item command="password">{{ $t('header.changePassword') }}</el-dropdown-item>
               <el-dropdown-item command="logout">{{ $t('header.signOut') }}</el-dropdown-item>
             </el-dropdown-menu>
@@ -87,6 +88,7 @@ const logoFailed = () => {
 .profile-button:focus-visible { outline: 2px solid var(--el-color-primary); outline-offset: 2px; }
 .profile-button:hover { outline: none; }
 .profile-button img { display: block; width: 35px; height: 35px; }
+.profile-name { padding: 5px 16px; font-weight: 600; cursor: default; }
 @media (max-width: 1000px) {
   .public-header.has-search { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
 }

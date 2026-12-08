@@ -705,6 +705,8 @@ export default {
     strongHire: 'Strong Hire',
     hire: 'Hire',
     noHire: 'No Hire',
+    aiRecommended: 'AI recommends this candidate',
+    aiNotRecommended: 'AI does not recommend this candidate',
     strongNoHire: 'Strong No Hire',
     result: 'Result',
     hiringDecision: 'Hiring decision',

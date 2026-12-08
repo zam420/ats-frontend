@@ -705,6 +705,8 @@ auth: {
     strongHire: '强烈录用',
     hire: '录用',
     noHire: '不录用',
+    aiRecommended: 'AI 推荐该候选人',
+    aiNotRecommended: 'AI 不推荐该候选人',
     strongNoHire: '强烈不录用',
     result: '结果',
     hiringDecision: '录用决定',

@@ -705,6 +705,8 @@ export default {
     strongHire: 'Recrutement vivement recommandé',
     hire: 'Recrutement recommandé',
     noHire: 'Recrutement non recommandé',
+    aiRecommended: "L'IA recommande ce candidat",
+    aiNotRecommended: "L'IA ne recommande pas ce candidat",
     strongNoHire: 'Recrutement fortement déconseillé',
     result: 'Résultat',
     hiringDecision: 'Décision de recrutement',
