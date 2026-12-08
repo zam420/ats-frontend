@@ -669,6 +669,7 @@ auth: {
     viewCandidate: '查看候选人',
     duration: '{count} 分钟'
   },
+  evaluationDirectory: { loadError: '无法加载评估。' },
   candidateDirectory: {
     title: '候选人', inProgress: '进行中', onboarded: '已入职', closed: '已关闭',
     future: '潜在未来员工', phone: '电话号码', location: '当前位置',
@@ -758,6 +759,8 @@ auth: {
     interviewedAt: '面试时间',
     feedbackPending: '待提交反馈',
     interviewDuration: '评估时长（分钟）',
+    evaluationSchedule: '评估时间',
+    evaluationDuration: '评估时长',
     evaluationLocationType: '评估地点类型',
     locationOnline: '线上',
     locationOnsite: '现场',

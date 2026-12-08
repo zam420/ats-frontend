@@ -150,6 +150,9 @@
           </template>
           <template #status="{ row }">{{ row.status_name ? $t(evaluationEnumKey(row.status_name)) : '-' }}</template>
           <template #decision="{ row }">{{ row.decision === null ? '-' : $t(row.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</template>
+          <template #evaluation_schedule="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_schedule }}</template>
+          <template #evaluation_location_type="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_location_type }}</template>
+          <template #evaluation_duration="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_duration }}</template>
         </EspTable>
       </el-tab-pane>
     </el-tabs>
@@ -187,7 +190,7 @@ import { ROUTER_JOB_POSITION, ROUTER_CANDIDATE_PIPELINE } from '@/router/routerN
 import { getCandidatePipeline, getPipelineJobs, moveCandidate, rejectCandidate, closeCandidate } from '@/api/modules/candidatePipeline'
 import type { CandidatePipeline, PipelineCandidate, PipelineJob, PipelineStageType } from '@/api/modules/candidatePipeline'
 import { applicationAgeDays } from './candidateApplicationAge'
-import { evaluationColor, evaluationPercentage, evaluationEnumKey, evaluationResultColor } from './evaluationProgress'
+import { evaluationColor, evaluationPercentage, evaluationEnumKey, evaluationResultColor, evaluationScheduleValues } from './evaluationProgress'
 import { pipelineCandidateLink } from './candidateNavigation'
 import { closureAction } from './candidateClosureAction'
 
@@ -211,7 +214,10 @@ const evaluationColumns = computed<Table.ColumnProps[]>(() => [
   { prop: 'round_name', label: $t('candidatePipeline.evaluationRound'), minWidth: 145, filter: false, sortable: false },
   { prop: 'interviewers', label: $t('candidatePipeline.interviewer'), minWidth: 160, filter: false, sortable: false, hideTooltip: true },
   { prop: 'status', label: $t('candidatePipeline.evaluationStatus'), minWidth: 160, filter: false, sortable: false },
-  { prop: 'decision', label: $t('candidatePipeline.evaluationDecision'), minWidth: 160, filter: false, sortable: false }
+  { prop: 'decision', label: $t('candidatePipeline.evaluationDecision'), minWidth: 160, filter: false, sortable: false },
+  { prop: 'evaluation_schedule', label: $t('candidatePipeline.evaluationSchedule'), minWidth: 190, filter: false, sortable: false },
+  { prop: 'evaluation_location_type', label: $t('candidatePipeline.evaluationLocationType'), minWidth: 180, filter: false, sortable: false },
+  { prop: 'evaluation_duration', label: $t('candidatePipeline.evaluationDuration'), minWidth: 160, filter: false, sortable: false }
 ])
 const closedTabs: { name: string; label: string; field: 'offer_cancelled_candidates' | 'not_joined_candidates' }[] = [
   { name: 'offerCancelled', label: 'candidatePipeline.offerCancelledTab', field: 'offer_cancelled_candidates' },

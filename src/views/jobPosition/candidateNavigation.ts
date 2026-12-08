@@ -1,5 +1,5 @@
 import type { RouteLocationRaw, RouteParamValue } from 'vue-router'
-import { ROUTER_CANDIDATES, ROUTER_CANDIDATE_DETAIL, ROUTER_CANDIDATE_PIPELINE, ROUTER_MY_INTERVIEWS } from '@/router/routerName'
+import { ROUTER_CANDIDATES, ROUTER_CANDIDATE_DETAIL, ROUTER_CANDIDATE_PIPELINE, ROUTER_EVALUATIONS, ROUTER_MY_INTERVIEWS } from '@/router/routerName'
 
 export function pipelineCandidateLink(
   boardPath: RouteParamValue | RouteParamValue[],
@@ -26,6 +26,9 @@ export function candidateDetailBack(
 ): RouteLocationRaw {
   if (from === 'candidates' && canViewPipeline) {
     return { name: ROUTER_CANDIDATES, params: { boardPath }, state: { atsSelectedTab: returnToTab } }
+  }
+  if (from === 'evaluations' && canViewPipeline) {
+    return { name: ROUTER_EVALUATIONS, params: { boardPath }, state: { atsSelectedTab: returnToTab } }
   }
   if (from === 'interviews' || !canViewPipeline) {
     return { name: ROUTER_MY_INTERVIEWS, params: { boardPath }, state: { atsSelectedTab: returnToTab } }

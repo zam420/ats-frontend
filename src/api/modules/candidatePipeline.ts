@@ -78,7 +78,21 @@ export interface PipelineEvaluation {
   status: EvaluationRoundStatus | null
   status_name: string | null
   decision: 0 | 1 | null
+  scheduled_at: string | null
+  location_type: 'ONLINE' | 'ONSITE' | null
+  duration_minutes: number | null
 }
+export interface EvaluationDirectoryItem extends PipelineEvaluation {
+  job_id: string
+  phone: string
+  current_location: string
+  resume_name: string
+  job_title: string
+  job_status: number
+  job_department: string | null
+  rejected: boolean
+}
+export const getEvaluationDirectory = () => http.get<EvaluationDirectoryItem[]>('api/candidate/evaluations/all')
 export type PipelineStageType = 'APPLIED' | 'SCREENING' | 'EVALUATING' | 'OFFER_APPROVAL' |
   'OFFERED' | 'HIRED' | 'ONBOARDED' | 'BACKGROUND_CHECK' | 'CUSTOM'
 export interface CandidatePipeline {

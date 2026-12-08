@@ -1,4 +1,18 @@
-import type { CandidateEvaluations } from '@/api/modules/candidatePipeline'
+import type { CandidateEvaluations, PipelineEvaluation } from '@/api/modules/candidatePipeline'
+
+export const evaluationScheduleValues = (
+  round: Pick<PipelineEvaluation, 'status_name' | 'scheduled_at' | 'location_type' | 'duration_minutes'>,
+  translate: (key: string, values?: { count: number }) => string
+) => {
+  if (!round.status_name || round.status_name === 'PENDING' || round.status_name === 'CANCELLED')
+    return { evaluation_schedule: '', evaluation_location_type: '', evaluation_duration: '' }
+  return {
+    evaluation_schedule: round.scheduled_at ? new Date(round.scheduled_at).toLocaleString() : '',
+    evaluation_location_type: round.location_type
+      ? translate(round.location_type === 'ONLINE' ? 'candidatePipeline.locationOnline' : 'candidatePipeline.locationOnsite') : '',
+    evaluation_duration: round.duration_minutes == null ? '' : translate('candidatePipeline.durationMinutes', { count: round.duration_minutes })
+  }
+}
 
 export const canSubmitRoundFeedback = (round: CandidateEvaluations['rounds'][number], userId: string) =>
   round.status === 3 && round.can_enter_feedback && !!round.interviewers?.includes(userId)

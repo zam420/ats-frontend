@@ -19,18 +19,29 @@ export function candidateMatchesTab(candidate: CandidateDirectoryItem, tab: Cand
 export function filterCandidates(rows: CandidateRow[], params: Record<string, unknown>) {
   const keys: (keyof CandidateRow)[] = ['name', 'email', 'phone', 'current_location',
     'job_title', 'job_status_label', 'job_department', 'applied_on', 'application_stage', 'rejected_stage', 'potential_future_hire']
+  return filterDirectoryRows(rows, params, keys)
+}
+
+export function filterDirectoryRows<T extends { created_at: string }>(
+  rows: T[], params: Record<string, unknown>, keys: (keyof T)[],
+  sortValues: Partial<Record<keyof T, (row: T) => string | number>> = {}
+) {
   const filtered = rows.filter(row => keys.every(key => {
-    const term = params[key]
+    const term = params[String(key)]
     return typeof term !== 'string' || !term.trim()
       || String(row[key] ?? '').toLocaleLowerCase().includes(term.trim().toLocaleLowerCase())
   }))
   const sortKey = params.order_by
-  if (typeof sortKey === 'string' && keys.includes(sortKey as keyof CandidateRow)) {
-    const key = sortKey as keyof CandidateRow
+  if (typeof sortKey === 'string' && (keys.includes(sortKey as keyof T) || Object.hasOwn(sortValues, sortKey))) {
+    const key = sortKey as keyof T
     const direction = params.order === 1 ? 1 : -1
-    filtered.sort((a, b) => direction * (key === 'applied_on'
-      ? a.created_at.localeCompare(b.created_at)
-      : String(a[key] ?? '').localeCompare(String(b[key] ?? ''), undefined, { sensitivity: 'base', numeric: true })))
+    filtered.sort((a, b) => {
+      const value = sortValues[key]
+      const first = value ? value(a) : key === 'applied_on' ? a.created_at : String(a[key] ?? '')
+      const second = value ? value(b) : key === 'applied_on' ? b.created_at : String(b[key] ?? '')
+      return direction * (typeof first === 'number' && typeof second === 'number' ? first - second
+        : String(first).localeCompare(String(second), undefined, { sensitivity: 'base', numeric: true }))
+    })
   }
   const page = Math.max(1, Number(params.page_num) || 1)
   const size = Math.max(1, Number(params.page_size) || 100)

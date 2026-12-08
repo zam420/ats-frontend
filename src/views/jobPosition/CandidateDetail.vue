@@ -140,7 +140,7 @@ const loadApplicants = async (job: string) => {
 const selectCandidate = (id: string) => {
   if (id === candidateId.value) return
   void router.replace({ name: ROUTER_CANDIDATE_DETAIL, params: { boardPath: route.params.boardPath, jobId: jobId.value, candidateId: id },
-    query: route.query.from === 'interviews' || route.query.from === 'candidates' ? { from: route.query.from } : undefined,
+    query: route.query.from === 'interviews' || route.query.from === 'candidates' || route.query.from === 'evaluations' ? { from: route.query.from } : undefined,
     state: { candidatePipelineFromSidebar: window.history.state?.candidatePipelineFromSidebar === true,
       candidateDetailTab: activeTab.value, applicantsCached: true, returnToTab: window.history.state?.returnToTab ?? null } })
 }

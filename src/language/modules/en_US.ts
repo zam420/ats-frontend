@@ -669,6 +669,7 @@ export default {
     viewCandidate: 'View Candidate',
     duration: '{count} min'
   },
+  evaluationDirectory: { loadError: 'Could not load evaluations.' },
   candidateDirectory: {
     title: 'Candidates', inProgress: 'In Progress', onboarded: 'Onboarded', closed: 'Closed',
     future: 'Potential Future Hires', phone: 'Phone Number', location: 'Current Location',
@@ -758,6 +759,8 @@ export default {
     interviewedAt: 'Interviewed',
     feedbackPending: 'Feedback pending',
     interviewDuration: 'Evaluation duration (minutes)',
+    evaluationSchedule: 'Evaluation Schedule',
+    evaluationDuration: 'Evaluation duration',
     evaluationLocationType: 'Evaluation location type',
     locationOnline: 'Online',
     locationOnsite: 'Onsite',

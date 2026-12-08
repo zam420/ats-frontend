@@ -669,6 +669,7 @@ export default {
     viewCandidate: 'Ver candidato',
     duration: '{count} min'
   },
+  evaluationDirectory: { loadError: 'No se pudieron cargar las evaluaciones.' },
   candidateDirectory: {
     title: 'Candidatos', inProgress: 'En curso', onboarded: 'Incorporados', closed: 'Cerrados',
     future: 'Posibles futuras contrataciones', phone: 'Número de teléfono', location: 'Ubicación actual',
@@ -758,6 +759,8 @@ export default {
     interviewedAt: 'Entrevistado el',
     feedbackPending: 'Comentarios pendientes',
     interviewDuration: 'Duración de la evaluación (minutos)',
+    evaluationSchedule: 'Fecha de la evaluación',
+    evaluationDuration: 'Duración de la evaluación',
     evaluationLocationType: 'Tipo de ubicación de la evaluación',
     locationOnline: 'En línea',
     locationOnsite: 'Presencial',

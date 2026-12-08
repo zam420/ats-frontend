@@ -6,7 +6,9 @@ import { renderToString } from '@vue/server-renderer'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
-import { candidateMatchesTab, filterCandidates } from '../src/views/candidates/directory.ts'
+import { candidateMatchesTab, filterCandidates, filterDirectoryRows } from '../src/views/candidates/directory.ts'
+import { evaluationEnumKey, evaluationScheduleValues } from '../src/views/jobPosition/evaluationProgress.ts'
+import moment from 'moment'
 import { withOptionalBrand } from '../src/router/brandRoutes.ts'
 import * as routerNames from '../src/router/routerName.ts'
 
@@ -48,6 +50,96 @@ test('candidates menu requires jpc rather than jps', () => {
   assert.ok(visible(['jpc']).includes(routerNames.ROUTER_CANDIDATES))
   assert.ok(!visible(['jps']).includes(routerNames.ROUTER_CANDIDATES))
   assert.ok(visible(['jpc', 'jps']).includes(routerNames.ROUTER_CANDIDATES))
+  assert.ok(visible(['jpc']).includes(routerNames.ROUTER_EVALUATIONS))
+  assert.ok(!visible(['jps']).includes(routerNames.ROUTER_EVALUATIONS))
+  const candidates = module.exports.default.find(item => item.name === routerNames.ROUTER_CANDIDATES)
+  const evaluations = module.exports.default.find(item => item.name === routerNames.ROUTER_EVALUATIONS)
+  assert.ok(evaluations.meta.index > candidates.meta.index)
+})
+
+test('all-jobs evaluations filter and sort every displayed field within each tab', async () => {
+  const source = readFileSync(new URL('../src/views/evaluations/index.vue', import.meta.url), 'utf8')
+  const descriptor = parse(source).descriptor
+  const script = descriptor.scriptSetup.content
+  const tree = ts.createSourceFile('evaluations.ts', script, ts.ScriptTarget.Latest, true)
+  const declarations = tree.statements.filter(node => ts.isVariableStatement(node)
+    && node.declarationList.declarations.some(declaration => ['columns', 'searchable', 'loadEvaluations'].includes(declaration.name.getText(tree))))
+  assert.equal(declarations.length, 3)
+  const code = ts.transpileModule(`let evaluations: Promise<EvaluationDirectoryItem[]> | undefined;\n${declarations.map(node => node.getText(tree)).join('\n')}\nreturn { columns, loadEvaluations };`, {}).outputText
+  const item = (id, rejected, values) => ({
+    id, job_id: `job-${id}`, rejected, first_name: id, last_name: 'Person', preferred_name: null,
+    email: `${id}@example.test`, created_at: '2025-01-01T10:00:00', round_name: 'Alpha',
+    interviewers: ['Alice', 'Bob'], status_name: 'SCHEDULED', decision: 0, phone: '+1',
+    scheduled_at: '2025-12-01T10:00:00Z', duration_minutes: 9, location_type: 'ONLINE',
+    current_location: 'Athens', resume_name: 'cv.pdf', job_title: 'Architect', job_status: 1,
+    job_department: 'Accounting', ...values
+  })
+  const first = item('Ada', false, {})
+  const second = item('Zara', false, { created_at: '2026-01-01T10:00:00', round_name: 'Zeta',
+    interviewers: ['Zoe'], status_name: 'COMPLETED', decision: 1, phone: '+9',
+    scheduled_at: '2026-01-02T10:00:00Z', duration_minutes: 120, location_type: 'ONSITE',
+    current_location: 'Zurich', job_title: 'Writer', job_status: 2, job_department: 'Engineering' })
+  const rejected = item('Rejected', true, { status_name: 'PENDING' })
+  const cancelled = item('Cancelled', true, { status_name: 'CANCELLED' })
+  const rejectedScheduled = item('RejectedScheduled', true, { status_name: 'AWAITING_FEEDBACK', location_type: 'ONSITE' })
+  const activeTab = { value: 'active' }
+  const translations = { 'candidatePipeline.scheduled': 'Abierto', 'candidatePipeline.completed': 'Cerrado',
+    'candidatePipeline.locationOnline': 'Alpha', 'candidatePipeline.locationOnsite': 'Zulu',
+    'candidatePipeline.hire': 'Accept', 'candidatePipeline.noHire': 'Reject',
+    'jobStatusEnum.open': 'Abierto', 'jobStatusEnum.closed': 'Cerrado' }
+  const load = new Function('activeTab', 'getEvaluationDirectory', 'filterDirectoryRows', 'moment', 'DATE_FORMAT',
+    '$t', 'evaluationEnumKey', 'evaluationScheduleValues', 'statusKeys', 'ElMessage', 'computed', code)(
+    activeTab, async () => ({ success: true, result: [second, rejected, cancelled, rejectedScheduled, first] }), filterDirectoryRows,
+    moment, 'YYYY-MM-DD', (key, values) => key === 'candidatePipeline.durationMinutes' ? `${values.count} min` : translations[key] ?? key, evaluationEnumKey, evaluationScheduleValues,
+    ['jobStatusEnum.draft', 'jobStatusEnum.open', 'jobStatusEnum.closed'], { error: assert.fail }, fn => fn())
+  assert.deepEqual(load.columns.map(column => column.prop), [
+    'name', 'email', 'round_name', 'interviewer_names', 'evaluation_status', 'evaluation_decision',
+    'evaluation_schedule', 'evaluation_location_type', 'evaluation_duration',
+    'phone', 'current_location', 'resume_name', 'job_title', 'job_status_label', 'job_department', 'applied_on'
+  ])
+  for (const column of load.columns) {
+    assert.equal(column.filter === false, ['resume_name', 'evaluation_duration'].includes(column.prop), column.prop)
+    assert.equal(column.sortable === false, column.prop === 'resume_name', column.prop)
+  }
+  for (const [key, value] of Object.entries({
+    name: 'Ada', email: 'Ada@', applied_on: '2025-01-01', round_name: 'Alpha',
+    interviewer_names: 'Bob', evaluation_status: 'Abierto', evaluation_decision: 'Accept',
+    evaluation_schedule: new Date(first.scheduled_at).toLocaleString(), evaluation_location_type: 'Alpha',
+    phone: '+1', current_location: 'Athens', job_title: 'Architect', job_status_label: 'Abierto', job_department: 'Accounting'
+  })) {
+    const result = (await load.loadEvaluations({ [key]: value })).result
+    assert.deepEqual(result.data_list.map(row => row.id), ['Ada'], key)
+    const sorted = (await load.loadEvaluations({ order_by: key, order: 1 })).result
+    assert.deepEqual(sorted.data_list.map(row => row.id), ['Ada', 'Zara'], key)
+  }
+  assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: 1 })).result.data_list.map(row => row.id), ['Ada', 'Zara'])
+  assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: -1 })).result.data_list.map(row => row.id), ['Zara', 'Ada'])
+  assert.equal((await load.loadEvaluations({ evaluation_duration: 'not searchable' })).result.total_count, 2)
+  activeTab.value = 'rejected'
+  const rejectedRows = (await load.loadEvaluations({})).result.data_list
+  assert.deepEqual(rejectedRows.map(row => row.id), ['Rejected', 'Cancelled', 'RejectedScheduled'])
+  for (const row of rejectedRows.slice(0, 2)) {
+    assert.equal(row.evaluation_schedule, '')
+    assert.equal(row.evaluation_location_type, '')
+    assert.equal(row.evaluation_duration, '')
+  }
+  assert.deepEqual((await load.loadEvaluations({ evaluation_location_type: 'Zulu' })).result.data_list.map(row => row.id), ['RejectedScheduled'])
+  assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_schedule', order: -1 })).result.data_list.map(row => row.id),
+    ['RejectedScheduled', 'Rejected', 'Cancelled'])
+  assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: -1 })).result.data_list.map(row => row.id),
+    ['RejectedScheduled', 'Rejected', 'Cancelled'])
+  assert.match(script, /prop: 'resume_name'[^}]*filter: false[^}]*sortable: false/)
+  assert.match(descriptor.template.content, /query: \{ from: 'evaluations' \}/)
+})
+
+test('job evaluation table displays the same schedule columns without filtering or sorting', () => {
+  const component = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor
+  const script = component.scriptSetup.content
+  for (const prop of ['evaluation_schedule', 'evaluation_location_type', 'evaluation_duration']) {
+    assert.match(script, new RegExp(`prop: '${prop}'[^}]*filter: false[^}]*sortable: false`))
+    assert.match(component.template.content, new RegExp(`#${prop}="\\{ row \\}"[^]*?evaluationScheduleValues\\(row, \\$t\\)\\.${prop}`))
+  }
+  assert.match(script, /prop: 'decision'[^]*?prop: 'evaluation_schedule'[^]*?prop: 'evaluation_location_type'[^]*?prop: 'evaluation_duration'/)
 })
 
 test('candidate name links use the job and application ids on every tab', async () => {
