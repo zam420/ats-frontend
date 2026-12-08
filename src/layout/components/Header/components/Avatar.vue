@@ -9,6 +9,8 @@
         <img src="@/assets/imgs/user2.png" alt="avatar" />
       </div>
     </template>
+    <div class="user-name">{{ globalStore.userInfo?.name }}</div>
+    <hr class="menu-divider" />
     <div @click="logout" class="sign">{{ $t('header.signOut') }}</div>
   </ElPopover>
   <!-- 个人信息 -->
@@ -57,5 +59,14 @@ const logout = () => {
 }
 .sign {
   cursor: pointer;
+}
+.user-name {
+  font-weight: 600;
+  cursor: default;
+}
+.menu-divider {
+  margin: 8px -12px;
+  border: 0;
+  border-top: 1px solid var(--el-border-color);
 }
 </style>
