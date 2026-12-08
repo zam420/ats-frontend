@@ -65,18 +65,21 @@
           class="interviewer-select"
           @mouseover="showFullTagText"
         />
-        <EspForm :title="$t('jobPosition.jobDisplayConfiguration')" :model-value="[]" :disabled="readOnly">
+        <EspForm :title="$t('jobPosition.automatedEmails')" :model-value="[]" :disabled="readOnly">
           <template #info>
-            <el-row :gutter="20">
-              <el-col :span="6">
-                <el-form-item :label="$t('jobPosition.screeningDisplayMode')">
-                  <el-select v-model="screeningDisplayMode" :disabled="readOnly">
-                    <el-option v-for="option in displayModeOptions" :key="option.id"
-                      :value="option.id === 0 ? 'description' : 'tab'" :label="option.name" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-            </el-row>
+            <div v-for="row in automatedEmailRows" :key="row[0].key" class="automated-email-row">
+              <div v-for="item in row" :key="item.key" class="automated-email-field">
+                <el-checkbox v-model="automatedEmailEnabled[item.key]" :disabled="readOnly">
+                  {{ $t(item.label) }}
+                </el-checkbox>
+                <el-select v-model="automatedEmails[item.key]"
+                  :disabled="readOnly || !automatedEmailEnabled[item.key]"
+                  :aria-label="$t(item.label)"
+                  :aria-required="automatedEmailEnabled[item.key]" filterable>
+                  <el-option v-for="template in emailTemplatesFor(emailTemplates, item.type)" :key="template.id" :label="template.name" :value="template.id" />
+                </el-select>
+              </div>
+            </div>
           </template>
         </EspForm>
       </el-tab-pane>
@@ -149,6 +152,7 @@ import {
 import JobPosition from '@/api/interface/jobPosition'
 import { buildJobDepartmentOptions } from '../jobDepartmentOptions'
 import { isRemoteOnlyOnsite } from '../jobLocationValidation'
+import { automatedEmailPayload, automatedEmailRows, emailTemplatesFor, type AutomatedEmailEnabled } from '../automatedEmails'
 import InterviewProcess from '@/api/interface/evaluationPlan'
 import RecruitmentPipeline from '@/api/interface/recruitmentPipeline'
 import { WorkLocation, WorkLocationEnum } from '@/enums/workLocationEnum'
@@ -172,6 +176,7 @@ import { getScreeningForm } from '@/api/modules/screeningQuestionsForm'
 import { getRecruitmentPipelineDetail } from '@/api/modules/recruitmentPipeline'
 import { getInterviewProcessDetail } from '@/api/modules/evaluationPlan'
 import type { ScreeningFormListItem, ScreeningQuestion, ScreeningQuestionType } from '@/api/interface/screeningQuestionsForm'
+import type EmailTemplate from '@/api/interface/emailTemplate'
 import { newPreviewStorageKey, type PreviewQuestion, type ScreeningDisplayMode } from '../jobPreview'
 
 interface ParamsProps {
@@ -201,8 +206,18 @@ const jobReady = ref(!props.isEdit)
 const saving = ref(false)
 const screeningForms = ref<ScreeningFormListItem[]>([])
 const screeningQuestionTypes = ref<ScreeningQuestionType[] | null>(null)
-const screeningDisplayMode = ref<ScreeningDisplayMode>('tab')
+const screeningDisplayMode = computed<ScreeningDisplayMode>(() =>
+  state.internalDetailsForm.find(item => item.prop === 'application_questions_display_mode')?.value === 0 ? 'description' : 'tab')
 const displayModeOptions = ref<{ id: number; name: string }[]>([])
+const emailTemplates = ref<EmailTemplate.ListInfo[]>([])
+const automatedEmails = reactive<JobPosition.AutomatedEmails>({
+  application_acknowledgement_template: null, rejection_template: null, future_hire_rejection_template: null,
+  online_evaluation_invite_template: null, onsite_evaluation_invite_template: null
+})
+const automatedEmailEnabled = reactive<AutomatedEmailEnabled>({
+  application_acknowledgement_template: false, rejection_template: false, future_hire_rejection_template: false,
+  online_evaluation_invite_template: false, onsite_evaluation_invite_template: false
+})
 const screeningFormRef = ref<InstanceType<typeof ScreeningFormPage>>()
 const pipelineEditorRef = ref<InstanceType<typeof RecruitmentPipelineForm>>()
 const evaluationEditorRef = ref<InstanceType<typeof EvaluationForm>>()
@@ -509,12 +524,19 @@ const save = async (action?: 'publish' | 'close' | 'saveAs') => {
     ElMessage.error($t('jobPosition.fieldsLoadError'))
     return
   }
+  const emailPayload = automatedEmailPayload(automatedEmails, automatedEmailEnabled)
+  if (!emailPayload) {
+    activeTab.value = 'configuration'
+    ElMessage.error($t('jobPosition.automatedEmailTemplateRequired'))
+    return
+  }
   const formData: Record<string, any> = {
     ...baseForm,
     ...detailForm,
     ...getObjectByForms(state.internalDetailsForm),
     ...getObjectByForms(state.hiringTeamForm),
-    application_questions_display_mode: displayMode.id
+    application_questions_display_mode: displayMode.id,
+    automated_emails: emailPayload
   }
   try {
     if (!screeningFormRef.value) throw new Error('Screening editor is not ready')
@@ -642,17 +664,20 @@ getJobFieldsData().then(res => {
   if (!Array.isArray(data.experience_level_types) || !Array.isArray(data.job_functions) || !Array.isArray(data.currency_types) ||
       !Array.isArray(data.expat_sponsorship_types) || !data.expat_sponsorship_types.some(option => option.id === 0) ||
       !Array.isArray(data.departments) || !Array.isArray(data.interviewers) || !Array.isArray(data.job_questions_display_mode) ||
+      !Array.isArray(data.email_templates) ||
       ![0, 1].every(id => data.job_questions_display_mode.some(option => option.id === id && !!option.name)) ||
       data.job_questions_display_mode.some(option => option.id !== 0 && option.id !== 1)) {
     throw new Error('Job function, experience level, department, interviewer or application display mode options are missing or invalid')
   }
   displayModeOptions.value = data.job_questions_display_mode
+  emailTemplates.value = data.email_templates
   setOptions(state.baseForm, 'employment_type_id', data.employment_types)
   setOptions(state.baseForm, 'work_arrangement_type_id', data.work_arrangement_types)
   setOptions(state.baseForm, 'experience_level_type', data.experience_level_types)
   setOptions(state.baseForm, 'job_function', data.job_functions)
   setOptions(state.baseForm, 'expat_sponsorship', data.expat_sponsorship_types)
   setOptions(state.internalDetailsForm, 'salary_currency', data.currency_types)
+  setOptions(state.internalDetailsForm, 'application_questions_display_mode', data.job_questions_display_mode)
   const departmentItem = state.internalDetailsForm.find(field => field.prop === 'department')
   if (departmentItem) {
     departmentItem.options = buildJobDepartmentOptions(data.departments)
@@ -735,6 +760,8 @@ const getFormsByRes = (
         item.value = arrVal.map((info: CommonEnum.enumItem) => {
           return info.value
         })
+      } else if (item.prop === 'application_questions_display_mode') {
+        item.value = res.application_questions_display_mode === 'WITH_DESCRIPTION' || res.application_questions_display_mode === 0 ? 0 : 1
       } else if (item.prop === 'num_of_openings' && (res?.[prop] == null || res?.[prop] === '')) {
         item.value = 1
       } else if (item.prop === 'expat_sponsorship' && res?.[prop] == null) {
@@ -769,7 +796,10 @@ const initData = () => {
           result.application_questions_display_mode !== 0 && result.application_questions_display_mode !== 1) {
         throw new Error('Invalid application questions display mode')
       }
-      screeningDisplayMode.value = result.application_questions_display_mode === 'WITH_DESCRIPTION' || result.application_questions_display_mode === 0 ? 'description' : 'tab'
+      for (const key of Object.keys(automatedEmails) as (keyof JobPosition.AutomatedEmails)[]) {
+        automatedEmails[key] = result.automated_emails?.[key] ?? null
+        automatedEmailEnabled[key] = !!automatedEmails[key]
+      }
       state.status = result?.status ?? 0
       publicPath.value = result?.public_path ?? ''
       state.baseForm = getFormsByRes(state.baseForm, result, espBasicRef.value)
@@ -833,6 +863,15 @@ onMounted(() => {
 }
 
 .template-select { width: 100%; margin-top: 16px; }
+.automated-email-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin:1.4em -10px 0 -10px;}
+.automated-email-field { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 0 10px; }
+.automated-email-field .el-checkbox { min-width: 0; height: auto; }
+.automated-email-field :deep(.el-checkbox__label) { white-space: normal; }
+.automated-email-field :deep(.el-select) { width: 100% !important; }
+@media (max-width: 700px) {
+  .automated-email-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
 
 .job-tabs {
   padding: .8em 0 0;

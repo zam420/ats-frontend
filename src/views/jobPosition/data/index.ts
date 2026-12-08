@@ -210,6 +210,14 @@ export const JOB_POSITION_INTERNAL_DETAILS_FORM: Form.FormItem[] = [
     required: true
   },
   {
+    label: $t('jobPosition.screeningDisplayMode'),
+    prop: 'application_questions_display_mode',
+    type: FormItemTypeEnum.SELECT,
+    options: [],
+    value: 1,
+    required: true
+  },
+  {
     label: $t('jobPosition.minSalary'),
     prop: 'min_salary',
     maxlength: 50

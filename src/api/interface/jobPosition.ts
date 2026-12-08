@@ -1,9 +1,17 @@
 import InterviewProcess from './evaluationPlan'
 import RecruitmentPipeline from './recruitmentPipeline'
 import type { ScreeningFormListItem, ScreeningQuestion, ScreeningQuestionType } from './screeningQuestionsForm'
+import type EmailTemplate from './emailTemplate'
 
 declare namespace JobPosition {
   type ApplicationQuestionsDisplayMode = 'WITH_DESCRIPTION' | 'SEPARATE_TABS'
+  interface AutomatedEmails {
+    application_acknowledgement_template: string | null
+    rejection_template: string | null
+    future_hire_rejection_template: string | null
+    online_evaluation_invite_template: string | null
+    onsite_evaluation_invite_template: string | null
+  }
   interface JobSearch {
     title: string
     workLocations: number[]
@@ -87,6 +95,7 @@ declare namespace JobPosition {
     max_salary: string | null
     salary_currency: number | null
     application_questions_display_mode: ApplicationQuestionsDisplayMode | 0 | 1
+    automated_emails: AutomatedEmails | null
     screening_questions?: ScreeningQuestion[] | null
     recruitment_pipeline_rounds?: RecruitmentPipeline.RoundParam[] | null
     evaluation_plan_rounds?: InterviewProcess.RoundParam[] | null
@@ -137,6 +146,7 @@ declare namespace JobPosition {
     recruitment_pipelines: FieldOption[]
     evaluation_plans: FieldOption[]
     screening_questions_forms: ScreeningFormListItem[]
+    email_templates: EmailTemplate.ListInfo[]
     recruiters: FieldOption[]
     hiring_managers: FieldOption[]
     interviewers: { id: string; name: string; email: string }[]
