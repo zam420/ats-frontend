@@ -48,7 +48,7 @@ import type { CandidateDirectoryItem, PipelineStageType } from '@/api/modules/ca
 import { candidateMatchesTab, filterCandidates } from './directory'
 import type { CandidateTab, CandidateRow } from './directory'
 
-const { $t } = useLocale()
+const { $t, currentLocale } = useLocale()
 const route = useRoute()
 const downloading = ref('')
 const exporting = ref(false)
@@ -69,15 +69,17 @@ const stageColors: Record<PipelineStageType, string> = {
 }
 const columns = computed<(Table.ColumnProps & { prop: keyof CandidateRow; label: string })[]>(() => [
   { prop: 'name', label: $t('candidatePipeline.name'), minWidth: 150 },
-  { prop: 'email', label: $t('candidatePipeline.email'), minWidth: 200 },
+  { prop: 'email', label: $t('candidatePipeline.email'), minWidth: 170 },
   { prop: 'phone', label: $t('candidateDirectory.phone'), minWidth: 170 },
   { prop: 'current_location', label: $t('candidateDirectory.location'), minWidth: 160 },
-  { prop: 'resume_name', label: $t('candidateDirectory.cv'), minWidth: 140, filter: false, sortable: false },
-  { prop: 'job_title', label: $t('candidateDirectory.appliedFor'), minWidth: 180 },
+  { prop: 'resume_name', label: $t('candidateDirectory.cv'), minWidth: 160, class: 'candidate-cv-column', filter: false, sortable: false },
+  { prop: 'job_title', label: $t('candidateDirectory.appliedFor'), minWidth: 200 },
+  { prop: 'job_status_label', label: $t('candidateDirectory.jobStatus'), minWidth: 110 },
+  { prop: 'job_department', label: $t('candidateDirectory.jobDepartment'), minWidth: 180 },
   { prop: 'applied_on', label: $t('candidatePipeline.appliedOnColumn'), minWidth: 130 },
-  ...(activeTab.value === 'inProgress' ? [{ prop: 'application_stage' as const, label: $t('candidateDirectory.stage'), minWidth: 150 }] : []),
+  ...(activeTab.value === 'inProgress' ? [{ prop: 'application_stage' as const, label: $t('candidateDirectory.stage'), minWidth: 160 }] : []),
   ...(['closed', 'future'].includes(activeTab.value) ? [
-    { prop: 'rejected_stage' as const, label: $t('candidatePipeline.rejectedStage'), minWidth: 145 },
+    { prop: 'rejected_stage' as const, label: $t('candidatePipeline.rejectedStage'), minWidth: 160 },
     { prop: 'potential_future_hire' as const, label: $t('candidatePipeline.considerOtherOpenings'), minWidth: 160 }
   ] : [])
 ])
@@ -105,6 +107,8 @@ const loadCandidates = async (params: Record<string, unknown>) => {
     const rows: CandidateRow[] = (await candidates).filter(candidate => candidateMatchesTab(candidate, tab))
       .map(candidate => ({
         ...candidate,
+        job_status_label: $t(statusKeys[candidate.job_status]),
+        job_department: candidate.job_department || '-',
         applied_on: moment(candidate.created_at).format(DATE_FORMAT),
         application_stage: candidate.stage_name || '-',
         rejected_stage: candidate.closed_at_stage_name || '-',
@@ -116,6 +120,7 @@ const loadCandidates = async (params: Record<string, unknown>) => {
     pendingRequests.value--
   }
 }
+watch(currentLocale, () => candidateTables.value[0]?.changeSearch({}))
 const download = async (row: CandidateRow) => {
   if (downloading.value) return
   downloading.value = row.id
@@ -157,6 +162,7 @@ const exportCandidates = async () => {
 .ats-tabs :deep(.el-tabs__item) { font-size: 12px; font-weight: 600; }
 .candidate-name-link { color: var(--el-color-primary); }
 .candidate-name-link:hover { text-decoration: underline; }
+.ats-tabs :deep(.el-table .candidate-cv-column .cell) { padding-right: 28px; }
 .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; background: var(--color-gray3); }
 .status-dot.success { background: var(--el-color-success-light-2); }
 .status-dot.warning { background: var(--el-color-warning); }

@@ -672,7 +672,8 @@ export default {
   candidateDirectory: {
     title: 'Candidates', inProgress: 'In Progress', onboarded: 'Onboarded', closed: 'Closed',
     future: 'Potential Future Hires', phone: 'Phone Number', location: 'Current Location',
-    cv: 'CV', appliedFor: 'Applied for Job', stage: 'Application Stage', loadError: 'Could not load candidates.',
+    cv: 'CV', appliedFor: 'Applied for Job', jobStatus: 'Job Status', jobDepartment: 'Job Department',
+    stage: 'Application Stage', loadError: 'Could not load candidates.',
     exportError: 'Could not export candidates.'
   },
   candidatePipeline: {

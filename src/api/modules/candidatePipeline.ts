@@ -11,6 +11,7 @@ export interface CandidateDirectoryItem {
   resume_name: string
   job_title: string
   job_status: number
+  job_department: string | null
   created_at: string
   closed: boolean
   stage_name: string | null
@@ -19,7 +20,7 @@ export interface CandidateDirectoryItem {
   closed_at_stage_type: PipelineStageType | null
   consider_for_other_openings: boolean | null
 }
-export const getCandidateDirectory = () => http.get<CandidateDirectoryItem[]>('api/pipeline/candidates/list')
+export const getCandidateDirectory = () => http.get<CandidateDirectoryItem[]>('api/candidate/all')
 export interface CandidateListItem {
   id: string
   name: string
@@ -177,7 +178,7 @@ const candidateUrl = (jobId: string, candidateId: string) =>
 export const getCandidateApplication = (candidateId: string) =>
   http.get<CandidateApplication>(`api/candidate/${encodeURIComponent(candidateId)}`, undefined, { preserveHtml: true })
 export const getCandidateList = (jobId: string) =>
-  http.get<CandidateListItem[]>(`api/candidate/list/${encodeURIComponent(jobId)}`)
+  http.get<CandidateListItem[]>(`api/candidate/all/${encodeURIComponent(jobId)}`)
 export const getCandidateResume = (candidateId: string) =>
   http.getFile(`api/candidate/${encodeURIComponent(candidateId)}/resume`)
 export const getCandidateJobDescription = (candidateId: string) =>
@@ -217,7 +218,7 @@ export const saveEvaluationFeedback = (candidateId: string, roundId: string,
   data: EvaluationFeedbackInput, submit: boolean) =>
   http.post<boolean>(`${roundUrl(candidateId, roundId)}/feedback/${submit ? 'submit' : 'draft'}`, data)
 
-export const getPipelineJobs = () => http.get<PipelineJob[]>('api/pipeline/jobs/list')
+export const getPipelineJobs = () => http.get<PipelineJob[]>('api/pipeline/jobs')
 export const getCandidatePipeline = (jobId: string) =>
   http.get<CandidatePipeline>(`api/pipeline/${encodeURIComponent(jobId)}`)
 export const moveCandidate = (jobId: string, candidateId: string, fromStageId: string, toStageId: string) =>

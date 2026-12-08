@@ -2,6 +2,7 @@ import type { CandidateDirectoryItem } from '@/api/modules/candidatePipeline'
 
 export type CandidateTab = 'inProgress' | 'onboarded' | 'closed' | 'future'
 export type CandidateRow = CandidateDirectoryItem & {
+  job_status_label: string
   applied_on: string
   application_stage: string
   rejected_stage: string
@@ -17,7 +18,7 @@ export function candidateMatchesTab(candidate: CandidateDirectoryItem, tab: Cand
 
 export function filterCandidates(rows: CandidateRow[], params: Record<string, unknown>) {
   const keys: (keyof CandidateRow)[] = ['name', 'email', 'phone', 'current_location',
-    'job_title', 'applied_on', 'application_stage', 'rejected_stage', 'potential_future_hire']
+    'job_title', 'job_status_label', 'job_department', 'applied_on', 'application_stage', 'rejected_stage', 'potential_future_hire']
   const filtered = rows.filter(row => keys.every(key => {
     const term = params[key]
     return typeof term !== 'string' || !term.trim()

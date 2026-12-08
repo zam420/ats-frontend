@@ -672,7 +672,8 @@ export default {
   candidateDirectory: {
     title: 'Candidatos', inProgress: 'Em curso', onboarded: 'Integrados', closed: 'Fechados',
     future: 'Potenciais contratações futuras', phone: 'Número de telefone', location: 'Localização atual',
-    cv: 'CV', appliedFor: 'Vaga candidatada', stage: 'Fase da candidatura', loadError: 'Não foi possível carregar os candidatos.',
+    cv: 'CV', appliedFor: 'Vaga candidatada', jobStatus: 'Estado da vaga', jobDepartment: 'Departamento da vaga',
+    stage: 'Fase da candidatura', loadError: 'Não foi possível carregar os candidatos.',
     exportError: 'Não foi possível exportar os candidatos.'
   },
   candidatePipeline: {

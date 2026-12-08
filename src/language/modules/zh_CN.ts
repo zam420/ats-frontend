@@ -672,7 +672,8 @@ auth: {
   candidateDirectory: {
     title: '候选人', inProgress: '进行中', onboarded: '已入职', closed: '已关闭',
     future: '潜在未来员工', phone: '电话号码', location: '当前位置',
-    cv: '简历', appliedFor: '申请职位', stage: '申请阶段', loadError: '无法加载候选人。',
+    cv: '简历', appliedFor: '申请职位', jobStatus: '职位状态', jobDepartment: '职位部门',
+    stage: '申请阶段', loadError: '无法加载候选人。',
     exportError: '无法导出候选人。'
   },
   candidatePipeline: {

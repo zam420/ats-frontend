@@ -8,6 +8,8 @@ const columns = [
   { key: 'name', label: 'Name' },
   { key: 'resume_name', label: 'CV' },
   { key: 'job_title', label: 'Applied for Job' },
+  { key: 'job_status_label', label: 'Job Status' },
+  { key: 'job_department', label: 'Job Department' },
   { key: 'rejected_stage', label: 'Rejected Stage' },
   { key: 'potential_future_hire', label: 'Potential future hire' }
 ]
@@ -20,7 +22,7 @@ async function readWorkbook(workbook) {
 
 test('exports the filtered, sorted page with its columns and text values', async () => {
   const rows = ['Zara', 'Ada', 'Beth'].map(name => ({
-    name, resume_name: 'cv.pdf', job_title: 'Engineer', job_status: 1,
+    name, resume_name: 'cv.pdf', job_title: 'Engineer', job_status: 1, job_status_label: 'Open', job_department: 'Engineering',
     current_location: 'London', rejected_stage: '=Screening', potential_future_hire: 'Yes'
   }))
   const visible = filterCandidates(rows, {
@@ -28,9 +30,9 @@ test('exports the filtered, sorted page with its columns and text values', async
   }).data_list
   const sheet = await readWorkbook(createCandidateWorkbook(columns, visible, () => 'Open'))
   assert.deepEqual(sheet.getRow(1).values.slice(1), columns.map(column => column.label))
-  assert.deepEqual(sheet.getRow(2).values.slice(1), ['Beth', 'cv.pdf', 'Engineer (Open)', '=Screening', 'Yes'])
+  assert.deepEqual(sheet.getRow(2).values.slice(1), ['Beth', 'cv.pdf', 'Engineer (Open)', 'Open', 'Engineering', '=Screening', 'Yes'])
   assert.equal(sheet.rowCount, 2)
-  assert.equal(sheet.getCell('D2').type, ExcelJS.ValueType.String)
+  assert.equal(sheet.getCell('F2').type, ExcelJS.ValueType.String)
 })
 
 test('exports an empty page and keeps formula-like values as strings', async () => {

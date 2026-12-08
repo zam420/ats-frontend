@@ -133,7 +133,7 @@ const jobPositionRouter: Menu.MenuOptions[] = [
       icon: 'candidates',
       title: $t('candidateDirectory.title'),
       index: 1.25,
-      permissionCode: UserPermissionEnum.JPS
+      permissionCode: UserPermissionEnum.JPC
     }
   },
   {
