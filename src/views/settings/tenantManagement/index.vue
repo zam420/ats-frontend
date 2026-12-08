@@ -15,7 +15,7 @@
             <span class="operation-icon"><i class="iconfont icon-edit text-primary-gradient" @click="openEdit(row)" /></span>
           </el-tooltip>
           <el-tooltip :content="$t('opt.inActive')" placement="top">
-            <span class="operation-icon"><i class="iconfont icon-inactive text-primary-gradient" @click="deactivate(row)" /></span>
+            <span class="operation-icon"><i class="iconfont icon-delete text-primary-gradient" @click="deactivate(row)" /></span>
           </el-tooltip>
         </template>
       </template>

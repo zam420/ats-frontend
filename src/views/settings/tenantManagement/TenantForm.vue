@@ -1,15 +1,18 @@
 <template>
   <EspMain :title="$t(isEdit ? 'tenantManagement.edit' : 'tenantManagement.create')">
     <template #right>
-      <el-button v-if="!isBrand" :disabled="saving || testingSmtp" @click="goBack">{{ $t('button.cancel') }}</el-button>
-      <el-button class="btn-primary-gradient" :loading="saving" :disabled="!ready || !filtersReady || validatingImage || testingSmtp" @click="save">
+      <el-button v-if="!isBrand || editingBrand" :disabled="saving || testingSmtp" @click="isBrand ? cancelBrandEdit() : goBack()">{{ $t('button.cancel') }}</el-button>
+      <el-button v-if="isBrand && !editingBrand" class="btn-primary-gradient" :disabled="!ready || !filtersReady" @click="editingBrand = true">
+        {{ $t('opt.edit') }}
+      </el-button>
+      <el-button v-else class="btn-primary-gradient" :loading="saving" :disabled="!ready || !filtersReady || validatingImage || testingSmtp" @click="save">
         {{ $t('button.save') }}
       </el-button>
     </template>
     <el-tabs v-model="activeTab" class="tenant-tabs">
       <el-tab-pane :label="$t('tenantManagement.profile')" name="profile">
-        <section :class="{ 'board-section': isBrand }">
-          <el-form ref="formRef" :model="form" :disabled="!ready || saving" label-position="top"
+        <section :class="{ 'board-section': isEdit }">
+          <el-form ref="formRef" :model="form" :disabled="controlsDisabled" label-position="top"
             require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
             <el-form-item :label="$t('tenantManagement.organizationName')" prop="name"
               :rules="[{ required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' }]">
@@ -31,8 +34,8 @@
           <TenantImageField v-for="image in imageFields.filter(item => item.key === 'logo')" :key="image.key"
             :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
             :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
-            :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
-          <el-form ref="brandUrlFormRef" :model="form" :disabled="!ready || saving" label-position="top"
+            :disabled="controlsDisabled" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+          <el-form ref="brandUrlFormRef" :model="form" :disabled="controlsDisabled" label-position="top"
             require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
             <el-form-item :label="$t('tenantManagement.brandUrl')" prop="job_board_path"
               :rules="[
@@ -48,10 +51,10 @@
         </section>
         <section class="board-section">
           <div class="board-heading">
-            <el-checkbox v-model="boardEnabled" :disabled="!ready || saving">{{ $t('tenantManagement.enableJobBoard') }}</el-checkbox>
-            <el-button class="btn-light" :disabled="!boardComplete || !ready || saving || validatingImage" @click="openBoardPreview">{{ $t('tenantManagement.previewBoard') }}</el-button>
+            <el-checkbox v-model="boardEnabled" :disabled="controlsDisabled">{{ $t('tenantManagement.enableJobBoard') }}</el-checkbox>
+            <el-button class="btn-light" :disabled="!boardComplete || controlsDisabled || validatingImage" @click="openBoardPreview">{{ $t('tenantManagement.previewBoard') }}</el-button>
           </div>
-          <el-form :model="form" :disabled="!boardEnabled || !ready || saving" label-position="top"
+          <el-form :model="form" :disabled="!boardEnabled || controlsDisabled" label-position="top"
             require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
             <el-form-item :label="$t('tenantManagement.jobBoardPath')" :required="boardEnabled">
               <el-input :model-value="form.job_board_path" disabled>
@@ -63,21 +66,21 @@
           <TenantImageField v-for="image in imageFields.filter(item => item.key === 'headerLogo' || item.key === 'banner')" :key="image.key"
             :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
             :url="images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
-            :required="boardEnabled" :disabled="!boardEnabled || !ready || saving"
+            :required="boardEnabled" :disabled="!boardEnabled || controlsDisabled"
             :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
         </section>
       </el-tab-pane>
       <el-tab-pane v-if="form.subscription_tier !== 'CORE'" :label="$t('tenantManagement.advancedJobBoardSetup')" name="advanced">
         <section class="board-section">
           <div class="board-heading">
-            <el-checkbox v-model="customizeSidebar" :disabled="!ready || saving" @change="onCustomizeSidebarChange">{{ $t('tenantManagement.customizeSidebar') }}</el-checkbox>
+            <el-checkbox v-model="customizeSidebar" :disabled="controlsDisabled" @change="onCustomizeSidebarChange">{{ $t('tenantManagement.customizeSidebar') }}</el-checkbox>
           </div>
           <TenantImageField v-for="image in imageFields.filter(item => item.key === 'favicon' || item.key === 'menubarLogo')"
             :key="image.key" :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
             :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl || (image.key === 'menubarLogo' && autoMenubarFile ? images.headerLogo.newUrl || images.headerLogo.originalUrl : '')"
             :file="images[image.key].file || (image.key === 'menubarLogo' ? autoMenubarFile : null)"
             :has-original="images[image.key].hasOriginal && !images[image.key].removed" clearable
-            :required="customizeSidebar" :disabled="!customizeSidebar || !ready || saving"
+            :required="customizeSidebar" :disabled="!customizeSidebar || controlsDisabled"
             :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
         </section>
         <section class="board-section">
@@ -85,33 +88,33 @@
             :key="image.key" :kind="image.key" :label="image.label" :description="image.description" :hint="image.hint"
             :url="images[image.key].removed ? '' : images[image.key].newUrl || images[image.key].originalUrl" :file="images[image.key].file"
             :has-original="images[image.key].hasOriginal && !images[image.key].removed" clearable
-            :disabled="!ready || saving" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
+            :disabled="controlsDisabled" :on-change="file => selectImage(image.key, file)" @remove="removeImage(image.key)" />
         </section>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.emailSetup')" name="email">
         <section v-if="isEdit" class="board-section email-banners">
           <div v-for="banner in emailBannerFields" :key="banner.key" class="email-banner-column">
             <div class="board-heading">
-              <el-checkbox v-model="emailBannerEnabled[banner.key]" :disabled="!ready || saving">{{ $t(banner.enableLabel) }}</el-checkbox>
+              <el-checkbox v-model="emailBannerEnabled[banner.key]" :disabled="controlsDisabled">{{ $t(banner.enableLabel) }}</el-checkbox>
             </div>
             <TenantImageField :kind="banner.key" :label="banner.label" hint="tenantManagement.emailBannerHint"
               :url="images[banner.key].removed ? '' : images[banner.key].newUrl || images[banner.key].originalUrl"
               :file="images[banner.key].file" :has-original="images[banner.key].hasOriginal && !images[banner.key].removed"
-              clearable :disabled="!emailBannerEnabled[banner.key] || !ready || saving"
+              clearable :disabled="!emailBannerEnabled[banner.key] || controlsDisabled"
               :on-change="file => selectImage(banner.key, file)" @remove="removeImage(banner.key)" />
           </div>
         </section>
         <section class="board-section">
           <p>{{ $t('tenantManagement.smtpSaveOnly') }}</p>
           <div>
-            <el-button :icon="Plus" :disabled="!ready || !filtersReady || saving || testingSmtp || smtpAccounts.length >= 5" @click="openSmtpDialog()">
+            <el-button :icon="Plus" :disabled="controlsDisabled || !filtersReady || testingSmtp || smtpAccounts.length >= 5" @click="openSmtpDialog()">
               {{ $t('tenantManagement.smtpAdd') }}
             </el-button>
             <div v-for="(account, index) in smtpAccounts" :key="account.id || index" class="smtp-account">
               <span>{{ account.username }}</span>
-              <el-button :disabled="saving || testingSmtp" @click="openSmtpDialog(index)">{{ $t('tenantManagement.smtpEdit') }}</el-button>
-              <el-button :disabled="saving || testingSmtp || validatingImage" @click="openSmtpNotice('test', index)">{{ $t('tenantManagement.smtpTest') }}</el-button>
-              <el-button :disabled="saving || testingSmtp" @click="openSmtpNotice('remove', index)">{{ $t('tenantManagement.smtpRemove') }}</el-button>
+              <el-button :disabled="controlsDisabled || testingSmtp" @click="openSmtpDialog(index)">{{ $t('tenantManagement.smtpEdit') }}</el-button>
+              <el-button :disabled="controlsDisabled || testingSmtp || validatingImage" @click="openSmtpNotice('test', index)">{{ $t('tenantManagement.smtpTest') }}</el-button>
+              <el-button :disabled="controlsDisabled || testingSmtp" @click="openSmtpNotice('remove', index)">{{ $t('tenantManagement.smtpRemove') }}</el-button>
             </div>
           </div>
         </section>
@@ -171,7 +174,7 @@
 
 <script setup lang="ts">
 import type { FormInstance, UploadFile } from 'element-plus'
-import { getTenant, getTenantImage, getCurrentBrand, getCurrentBrandImage, getTenantFilters, saveTenant, testTenantSmtp, type TenantRequest, type TenantSmtpSettings, type TenantFilters, type SubscriptionTier } from '@/api/modules/tenant'
+import { getTenant, getTenantImage, getCurrentBrand, getCurrentBrandImage, getTenantFilters, saveTenant, testTenantSmtp, type Tenant, type TenantRequest, type TenantSmtpSettings, type TenantFilters, type SubscriptionTier } from '@/api/modules/tenant'
 import { getPublicBoardFilters, getPublicBoardJobs, type CandidateJobSummary } from '@/api/modules/jobs'
 import type JobPosition from '@/api/interface/jobPosition'
 import CandidateLayout from '@/layout/CandidateLayout.vue'
@@ -198,6 +201,8 @@ const formRef = ref<FormInstance>()
 const brandUrlFormRef = ref<FormInstance>()
 const smtpFormRef = ref<FormInstance>()
 const saving = ref(false)
+const editingBrand = ref(false)
+const controlsDisabled = computed(() => !ready.value || saving.value || (isBrand && !editingBrand.value))
 const form = reactive<TenantRequest & { job_board_path: string; subscription_tier: SubscriptionTier }>({ name: '', description: '', job_board_path: '', subscription_tier: 'CORE' })
 const activeTab = usePersistentTab('profile', () => [
   'profile', 'images', ...(form.subscription_tier !== 'CORE' ? ['advanced'] : []), 'email'
@@ -274,8 +279,40 @@ const boardComplete = computed(() => boardEnabled.value && /^[a-z0-9-]{3,50}$/.t
   && reservedPathPattern.test(form.job_board_path)
   && !!(images.headerLogo.newUrl || images.headerLogo.originalUrl) && !!(images.banner.newUrl || images.banner.originalUrl))
 let disposed = false
+let loadedBrand: Tenant | undefined
+let brandEditVersion = 0
 
 const goBack = () => isBrand ? loadTenant() : router.push(`/${ROUTER_SETTINGS_TENANT_MANAGEMENT}`)
+
+const applyTenant = (tenant: Tenant) => {
+  Object.assign(form, { id: tenant.id, name: tenant.name, description: tenant.description ?? '', job_board_path: tenant.job_board_path ?? '', subscription_tier: tenant.subscription_tier })
+  savedBoardPath.value = tenant.job_board_enabled ? tenant.job_board_path ?? '' : ''
+  boardEnabled.value = tenant.job_board_enabled
+  customizeSidebar.value = tenant.customize_sidebar
+  emailBannerEnabled.emailHeaderBanner = tenant.email_header_banner_enabled
+  emailBannerEnabled.emailFooterBanner = tenant.email_footer_banner_enabled
+  smtpAccounts.value = tenant.smtp_accounts.map(account => ({ ...account, password: '', hasPassword: account.has_password }))
+  originalSmtpAccounts.clear()
+  for (const account of tenant.smtp_accounts) originalSmtpAccounts.set(account.id, account)
+  formRef.value?.clearValidate()
+  brandUrlFormRef.value?.clearValidate()
+}
+
+const cancelBrandEdit = () => {
+  if (!loadedBrand) return
+  brandEditVersion++
+  for (const image of imageFields) {
+    const state = images[image.key]
+    state.version++
+    state.validating = false
+    state.file = null
+    state.removed = false
+    if (state.newUrl) URL.revokeObjectURL(state.newUrl)
+    state.newUrl = ''
+  }
+  applyTenant(loadedBrand)
+  editingBrand.value = false
+}
 
 const loadTenant = async () => {
   if (!isEdit) return
@@ -292,17 +329,8 @@ const loadTenant = async () => {
       if (state.originalUrl) URL.revokeObjectURL(state.originalUrl)
       Object.assign(state, newImageState(), { version: state.version })
     }
-    Object.assign(form, { id: res.result.id, name: res.result.name, description: res.result.description ?? '', job_board_path: res.result.job_board_path ?? '', subscription_tier: res.result.subscription_tier })
-    savedBoardPath.value = res.result.job_board_enabled ? res.result.job_board_path ?? '' : ''
-    boardEnabled.value = res.result.job_board_enabled
-    customizeSidebar.value = res.result.customize_sidebar
-    emailBannerEnabled.emailHeaderBanner = res.result.email_header_banner_enabled
-    emailBannerEnabled.emailFooterBanner = res.result.email_footer_banner_enabled
-    smtpAccounts.value = res.result.smtp_accounts.map(account => ({ ...account, password: '', hasPassword: account.has_password }))
-    originalSmtpAccounts.clear()
-    for (const account of res.result.smtp_accounts) originalSmtpAccounts.set(account.id, account)
-    formRef.value?.clearValidate()
-    brandUrlFormRef.value?.clearValidate()
+    applyTenant(res.result)
+    if (isBrand) loadedBrand = res.result
     const present: Record<ImageKey, boolean> = {
       logo: res.result.has_logo, headerLogo: res.result.has_header_logo, banner: res.result.has_banner,
       favicon: res.result.has_favicon, menubarLogo: res.result.has_menubar_logo, loginSidebar: res.result.has_login_sidebar,
@@ -525,12 +553,17 @@ const openBoardPreview = async () => {
   }
 }
 const save = async () => {
-  if (!ready.value || saving.value || validatingImage.value) return
-  if (!(await formRef.value?.validate().catch(() => false))) {
+  if (!ready.value || saving.value || validatingImage.value || (isBrand && !editingBrand.value)) return
+  const editVersion = brandEditVersion
+  const profileValid = await formRef.value?.validate().catch(() => false)
+  if (isBrand && editVersion !== brandEditVersion) return
+  if (!profileValid) {
     activeTab.value = 'profile'
     return
   }
-  if (!(await brandUrlFormRef.value?.validate().catch(() => false))) {
+  const brandUrlValid = await brandUrlFormRef.value?.validate().catch(() => false)
+  if (isBrand && editVersion !== brandEditVersion) return
+  if (!brandUrlValid) {
     activeTab.value = 'images'
     return
   }
@@ -570,6 +603,7 @@ const save = async () => {
     if (!res?.success) throw new Error('Tenant save failed')
     mittBus.emit('tenant-branding-updated')
     ElMessage.success($t('tenantManagement.saved'))
+    if (isBrand) editingBrand.value = false
     await goBack()
   } catch {
     console.error('Failed to save tenant')
