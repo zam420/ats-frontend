@@ -9,16 +9,18 @@
       </label>
     </template>
     <el-alert v-if="error" :title="$t('dashboard.loadError')" type="error" :closable="false" />
-    <div v-if="isHra" v-loading="loading" class="dashboard-content">
+    <div v-if="dashboardType" v-loading="loading" class="dashboard-content">
       <template v-if="data">
         <section class="summary-grid">
           <article v-for="item in summary" :key="item.label" class="widget summary-card">
             <h2>{{ $t(item.label) }}</h2>
-            <strong>{{ item.count }}</strong>
-            <p v-if="item.change && item.change.difference !== null && item.change.percentage !== null"
-              :class="{ decrease: item.change.difference < 0 }">
-              {{ signed(item.change.difference) }} ({{ Number(item.change.percentage.toFixed(1)) }}%)
-            </p>
+            <div class="summary-values">
+              <strong>{{ item.count }}</strong>
+              <p v-if="item.change && item.change.difference !== null && item.change.percentage !== null"
+                :class="{ decrease: item.change.difference < 0 }">
+                {{ signed(item.change.difference) }} ({{ Number(item.change.percentage.toFixed(1)) }}%)
+              </p>
+            </div>
           </article>
         </section>
         <div class="detail-grid">
@@ -68,17 +70,18 @@
 </template>
 
 <script setup lang="ts">
-import { getHraDashboard, getStatisticsPeriods, type EvaluationCounts, type HraDashboard, type StatisticsPeriod } from '@/api/modules/dashboard'
+import { getHraDashboard, getRecruiterDashboard, getStatisticsPeriods, type DashboardData, type EvaluationCounts, type StatisticsPeriod } from '@/api/modules/dashboard'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { useLocale } from '@/hooks/useLocale'
 import { useGlobalStore } from '@/store/modules/global'
 
 const store = useGlobalStore()
 const { $t, currentLocale } = useLocale()
-const isHra = computed(() => store.permissions.includes(UserPermissionEnum.DASHHRA))
+const dashboardType = computed(() => store.permissions.includes(UserPermissionEnum.DASHHRA) ? 'hra'
+  : store.permissions.includes(UserPermissionEnum.DASHREC) ? 'recruiter' : null)
 const period = ref(1)
 const periods = ref<StatisticsPeriod[]>([])
-const data = ref<HraDashboard | null>(null)
+const data = ref<DashboardData | null>(null)
 const loading = ref(false)
 const error = ref(false)
 let requestId = 0
@@ -129,7 +132,7 @@ const signed = (value: number) => `${value > 0 ? '+' : ''}${Number(value.toFixed
 const progress = (count: number) => data.value?.active_applications
   ? Math.round(count * 1000 / data.value.active_applications) / 10 : 0
 
-watch([period, currentLocale, isHra], async () => {
+watch([period, currentLocale, dashboardType], async () => {
   const current = ++requestId
   loading.value = true
   error.value = false
@@ -137,11 +140,12 @@ watch([period, currentLocale, isHra], async () => {
   try {
     const [options, dashboard] = await Promise.all([
       getStatisticsPeriods(),
-      isHra.value ? getHraDashboard(period.value) : Promise.resolve(null)
+      dashboardType.value === 'hra' ? getHraDashboard(period.value)
+        : dashboardType.value === 'recruiter' ? getRecruiterDashboard(period.value) : Promise.resolve(null)
     ])
     if (current !== requestId) return
     if (!options?.success || !Array.isArray(options.result) ||
-        (isHra.value && (!dashboard?.success || !dashboard.result ||
+        (dashboardType.value && (!dashboard?.success || !dashboard.result ||
           !validEvaluationCounts(dashboard.result.evaluations) || !validEvaluationCounts(dashboard.result.my_interviews)))) {
       throw new Error('Invalid dashboard response')
     }
@@ -168,8 +172,10 @@ onBeforeUnmount(() => { requestId++ })
 .evaluation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
 .widget { background: white; border: 1px solid #e7eaf0; border-radius: 10px; padding: 24px; }
 .widget h2 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
-.summary-card > strong { display: block; font-size: 32px; }
-.summary-card p { color: #16835d; margin: 12px 0 0; }
+.summary-values { display: flex; align-items: baseline; gap: 12px; }
+.summary-values > strong { font-size: 22px; }
+.summary-card { padding-top:14px; padding-bottom:14px;}
+.summary-card p { color: #16835d; margin: 0; white-space: nowrap; }
 .summary-card p.decrease { color: #c14343; }
 .stage { margin-top: 18px; }
 .stage-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }

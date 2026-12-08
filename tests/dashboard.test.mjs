@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
-import { compile, computed, createSSRApp, defineComponent, ref } from 'vue'
+import { compile, computed, createSSRApp, defineComponent, reactive, ref } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import ts from 'typescript'
 
@@ -30,6 +30,29 @@ test('active candidates count appears in the widget title', async () => {
   }
 })
 
+test('summary changes appear beside counts only when available', async () => {
+  const descriptor = parse(readFileSync('src/views/dashboard/index.vue', 'utf8')).descriptor
+  const fragment = descriptor.template.content.match(/<section class="summary-grid">[\s\S]*?<\/section>/)[0]
+  const app = createSSRApp({
+    setup: () => ({
+      summary: [
+        { label: 'new', count: 10, change: { difference: 3, percentage: 42.8 } },
+        { label: 'closed', count: 2, change: { difference: -1, percentage: -33.3 } },
+        { label: 'active', count: 5, change: null },
+        { label: 'candidates', count: 4, change: { difference: null, percentage: null } }
+      ],
+      signed: value => `${value > 0 ? '+' : ''}${value}`
+    }),
+    render: compile(fragment)
+  })
+  app.config.globalProperties.$t = key => key
+  const html = await renderToString(app)
+  assert.match(html, /class="summary-values"><strong>10<\/strong><p[^>]*>\+3 \(42\.8%\)\s*<\/p>/)
+  assert.match(html, /class="summary-values"><strong>2<\/strong><p class="decrease">-1 \(-33\.3%\)\s*<\/p>/)
+  assert.equal((html.match(/<p\b/g) ?? []).length, 2)
+  assert.match(descriptor.styles[0].content, /\.summary-values\s*\{[^}]*display:\s*flex/)
+})
+
 test('concluded statistics remain visible while an empty chart is hidden', async () => {
   const descriptor = parse(readFileSync('src/views/dashboard/index.vue', 'utf8')).descriptor
   const script = compileScript(descriptor, { id: 'dashboard' }).content
@@ -37,7 +60,7 @@ test('concluded statistics remain visible while an empty chart is hidden', async
   const dependencies = {
     vue: { defineComponent },
     '@/api/modules/dashboard': {},
-    '@/enums/userPermission': { UserPermissionEnum: { DASHHRA: 'dashhra' } },
+    '@/enums/userPermission': { UserPermissionEnum: { DASHHRA: 'dashhra', DASHREC: 'dashrec' } },
     '@/hooks/useLocale': { useLocale: () => ({ $t: key => key, currentLocale: ref('en') }) },
     '@/store/modules/global': { useGlobalStore: () => ({ permissions: ['dashhra'], userInfo: {} }) }
   }
@@ -121,4 +144,48 @@ test('concluded statistics remain visible while an empty chart is hidden', async
   assert.match(mixedHtml, /style="color:#f2c94c;"[^>]*>dashboardEvaluation.scheduled/)
   assert.equal((mixedHtml.match(/<span(?: style="")?>dashboardEvaluation\./g) ?? []).length, 4)
   assert.match(descriptor.styles[0].content, /\.evaluation-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
+})
+
+test('dashboard selects the recruiter endpoint and preserves HRA precedence', async () => {
+  const descriptor = parse(readFileSync('src/views/dashboard/index.vue', 'utf8')).descriptor
+  const script = compileScript(descriptor, { id: 'dashboard' }).content
+  const code = ts.transpileModule(script, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  const store = reactive({ permissions: ['dashrec'], userInfo: {} })
+  const calls = []
+  const counts = { completed: 0, pending_schedules: 0, scheduled: 0, awaiting_feedback: 0, pending_hiring_decision: 0 }
+  const result = { evaluations: counts, my_interviews: counts }
+  const dependencies = {
+    vue: { defineComponent },
+    '@/api/modules/dashboard': {
+      getStatisticsPeriods: async () => ({ success: true, result: [] }),
+      getHraDashboard: async period => { calls.push(['hra', period]); return { success: true, result } },
+      getRecruiterDashboard: async period => { calls.push(['recruiter', period]); return { success: true, result } }
+    },
+    '@/enums/userPermission': { UserPermissionEnum: { DASHHRA: 'dashhra', DASHREC: 'dashrec' } },
+    '@/hooks/useLocale': { useLocale: () => ({ $t: key => key, currentLocale: ref('en') }) },
+    '@/store/modules/global': { useGlobalStore: () => store }
+  }
+  const require = id => {
+    if (!(id in dependencies)) throw new Error(`Unexpected dependency: ${id}`)
+    return dependencies[id]
+  }
+  let load
+  const module = { exports: {} }
+  new Function('require', 'module', 'exports', 'ref', 'computed', 'watch', 'onBeforeUnmount', code)(
+    require, module, module.exports, ref, computed, (_sources, callback) => { load = callback }, () => {}
+  )
+  const bindings = module.exports.default.setup({}, { expose() {} })
+  await load()
+  assert.equal(bindings.dashboardType.value, 'recruiter')
+  assert.deepEqual(bindings.data.value, result)
+  store.permissions.push('dashhra')
+  bindings.period.value = 2
+  await load()
+  assert.equal(bindings.dashboardType.value, 'hra')
+  assert.deepEqual(calls, [['recruiter', 1], ['hra', 2]])
+  store.permissions = []
+  await load()
+  assert.equal(bindings.dashboardType.value, null)
+  assert.equal(bindings.data.value, null)
+  assert.equal(calls.length, 2)
 })

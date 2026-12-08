@@ -19,7 +19,7 @@ export interface EvaluationCounts {
   pending_hiring_decision: number
 }
 
-export interface HraDashboard {
+export interface DashboardData {
   new_jobs: DashboardChange
   active_jobs: number
   closed_jobs: DashboardChange
@@ -35,4 +35,5 @@ export interface HraDashboard {
 }
 
 export const getStatisticsPeriods = () => http.get<StatisticsPeriod[]>('/api/dashboard/periods')
-export const getHraDashboard = (period: number) => http.get<HraDashboard>('/api/dashboard/hra', { period })
+export const getHraDashboard = (period: number) => http.get<DashboardData>('/api/dashboard/hra', { period })
+export const getRecruiterDashboard = (period: number) => http.get<DashboardData>('/api/dashboard/recruiter', { period })
