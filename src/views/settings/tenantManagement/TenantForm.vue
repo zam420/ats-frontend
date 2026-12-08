@@ -8,21 +8,23 @@
     </template>
     <el-tabs v-model="activeTab" class="tenant-tabs">
       <el-tab-pane :label="$t('tenantManagement.profile')" name="profile">
-        <el-form ref="formRef" :model="form" :disabled="!ready || saving" label-position="top"
-          require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
-          <el-form-item :label="$t('tenantManagement.organizationName')" prop="name"
-            :rules="[{ required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' }]">
-            <el-input v-model="form.name" maxlength="100" />
-          </el-form-item>
-          <el-form-item :label="$t('tenantManagement.description')">
-            <el-input v-model="form.description" type="textarea" maxlength="300" rows="8" show-word-limit />
-          </el-form-item>
-          <el-form-item :label="isBrand ? `${$t('tenantManagement.subscriptionTier')}: ${tierLabel(form.subscription_tier)}` : $t('tenantManagement.subscriptionTier')">
-            <el-select v-if="!isBrand" v-model="form.subscription_tier" class="subscription-tier">
-              <el-option v-for="tier in tiers" :key="tier.code" :label="tier.name" :value="tier.code" />
-            </el-select>
-          </el-form-item>
-        </el-form>
+        <section :class="{ 'board-section': isBrand }">
+          <el-form ref="formRef" :model="form" :disabled="!ready || saving" label-position="top"
+            require-asterisk-position="right" class="tenant-form" @submit.prevent="save">
+            <el-form-item :label="$t('tenantManagement.organizationName')" prop="name"
+              :rules="[{ required: true, whitespace: true, message: $t('form.required'), trigger: 'blur' }]">
+              <el-input v-model="form.name" maxlength="100" />
+            </el-form-item>
+            <el-form-item :label="$t('tenantManagement.description')">
+              <el-input v-model="form.description" type="textarea" maxlength="300" rows="8" show-word-limit />
+            </el-form-item>
+            <el-form-item :label="isBrand ? `${$t('tenantManagement.subscriptionTier')}: ${tierLabel(form.subscription_tier)}` : $t('tenantManagement.subscriptionTier')">
+              <el-select v-if="!isBrand" v-model="form.subscription_tier" class="subscription-tier">
+                <el-option v-for="tier in tiers" :key="tier.code" :label="tier.name" :value="tier.code" />
+              </el-select>
+            </el-form-item>
+          </el-form>
+        </section>
       </el-tab-pane>
       <el-tab-pane :label="$t('tenantManagement.logosAndBanner')" name="images">
         <section class="board-section">
