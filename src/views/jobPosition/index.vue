@@ -30,9 +30,11 @@
         </el-tooltip>
       </template>
       <template #application_count="{ row }">
-        <router-link v-if="row.status !== JobStatusEnum.Draft && row.status !== 'DRAFT' && typeof row.id === 'string' && row.id.trim()" class="job-title-link" :to="brandHref(router, { name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: row.id } })">
+        <template v-if="row.status !== JobStatusEnum.Draft && row.status !== 'DRAFT'">
           {{ row.application_count }}
-        </router-link>
+          <router-link v-if="row.application_count > 0 && typeof row.id === 'string' && row.id.trim()" class="job-title-link application-view-link"
+            :to="brandHref(router, { name: ROUTER_CANDIDATE_PIPELINE, params: { jobId: row.id } })">{{ $t('button.view') }}</router-link>
+        </template>
       </template>
       <template #status="{ row }">
         <div class="job-status">
@@ -269,6 +271,7 @@ const showDelete = (row: JobPosition.JobPositionListItem) => {
   cursor: pointer;
   &:hover { text-decoration: underline; }
 }
+.application-view-link { margin-left: 8px; }
 .job-cell-text {
   display: block;
   overflow: hidden;

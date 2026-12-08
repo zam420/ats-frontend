@@ -39,6 +39,7 @@ export const JOB_POSITION_TABLE: Table.ColumnProps[] = [
     label: $t('candidatePipeline.applications'),
     width: 130,
     hideTooltip: true,
+    filter: false,
     type: FormItemTypeEnum.NUMBER
   },
   {

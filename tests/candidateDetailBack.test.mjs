@@ -7,6 +7,7 @@ import { compile, createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { parse } from '@vue/compiler-sfc'
 import { createServer } from 'vite'
+import ts from 'typescript'
 import { closureAction } from '../src/views/jobPosition/candidateClosureAction.ts'
 import { evaluationResultColor } from '../src/views/jobPosition/evaluationProgress.ts'
 
@@ -27,23 +28,54 @@ test('closure actions use stage order, including custom stages and boundaries', 
   assert.equal(closureAction({ stage_type: 'CUSTOM', order: 50 }, [stages[0]]), undefined)
 })
 
-test('job application counts are blank for draft jobs', async () => {
+test('job application counts show a separate view link only for nonzero counts', async () => {
   const template = parse(readFileSync(new URL('../src/views/jobPosition/index.vue', import.meta.url), 'utf8')).descriptor.template.content
-  const fragment = template.match(/<template #application_count="\{ row \}">([\s\S]*?)<\/template>/)[1]
+  const fragment = template.match(/<template #application_count="\{ row \}">([\s\S]*?<\/router-link>[\s\S]*?<\/template>)[\s\S]*?<\/template>/)[1]
   const render = compile(`<div>${fragment}</div>`)
-  for (const [status, count, visible] of [[0, 3, false], ['DRAFT', 3, false], [1, 0, true], [2, 4, true]]) {
+  for (const [status, count, id, showCount, showLink] of [
+    [0, 3, 'job', false, false], ['DRAFT', 3, 'job', false, false],
+    [1, 0, 'job', true, false], [2, 4, 'job', true, true], [1, 5, '', true, false]
+  ]) {
+    let target
     const app = createSSRApp({
-      setup: () => ({ row: { id: 'job', status, application_count: count }, JobStatusEnum: { Draft: 0 },
+      setup: () => ({ row: { id, status, application_count: count }, JobStatusEnum: { Draft: 0 },
         brandHref: (_, target) => target, router: {}, ROUTER_CANDIDATE_PIPELINE: 'job/pipeline' }),
       render
     })
+    app.config.globalProperties.$t = key => key === 'button.view' ? 'View' : key
     app.component('RouterLink', defineComponent({
-      setup: (_, { slots }) => () => h('a', slots.default?.())
+      props: ['to'],
+      setup: (props, { slots }) => {
+        target = props.to
+        return () => h('a', slots.default?.())
+      }
     }))
     const html = await renderToString(app)
-    if (visible) assert.match(html, new RegExp(`<a[^>]*>\\s*${count}\\s*</a>`))
-    else assert.doesNotMatch(html, /<a/)
+    if (showCount) assert.match(html, new RegExp(`>\\s*(?:<!--[^>]*-->\\s*)?${count}`))
+    else assert.doesNotMatch(html, new RegExp(`>\\s*${count}`))
+    if (showLink) {
+      assert.match(html, /<a[^>]*>View<\/a>/)
+      assert.deepEqual(target, { name: 'job/pipeline', params: { jobId: id } })
+    } else assert.doesNotMatch(html, /<a/)
   }
+})
+
+test('applications column disables filtering while retaining count sorting', () => {
+  const source = readFileSync(new URL('../src/views/jobPosition/data/index.ts', import.meta.url), 'utf8')
+  const tree = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true)
+  let column
+  const visit = node => {
+    if (ts.isObjectLiteralExpression(node) && node.properties.some(prop => ts.isPropertyAssignment(prop)
+      && prop.name.getText(tree) === 'prop' && prop.initializer.getText(tree) === "'application_count'")) column = node
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  assert.ok(column)
+  const get = name => column.properties.find(prop => ts.isPropertyAssignment(prop) && prop.name.getText(tree) === name)?.initializer.getText(tree)
+  assert.equal(get('filter'), 'false')
+  assert.notEqual(get('sortable'), 'false')
+  const script = parse(readFileSync(new URL('../src/views/jobPosition/index.vue', import.meta.url), 'utf8')).descriptor.scriptSetup.content
+  assert.match(script, /orderBy:\s*order_by/)
 })
 
 test('scheduled and awaiting-feedback rounds show Reschedule', async () => {
