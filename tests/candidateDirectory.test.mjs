@@ -6,9 +6,11 @@ import { renderToString } from '@vue/server-renderer'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
-import { candidateMatchesTab, filterCandidates, filterDirectoryRows } from '../src/views/candidates/directory.ts'
+import { candidateMatchesTab, filterCandidates, filterDirectoryRows, candidateStageColors } from '../src/views/candidates/directory.ts'
 import { evaluationEnumKey, evaluationScheduleValues } from '../src/views/jobPosition/evaluationProgress.ts'
 import moment from 'moment'
+import ExcelJS from 'exceljs'
+import { createDirectoryWorkbook } from '../src/views/candidates/export.ts'
 import { withOptionalBrand } from '../src/router/brandRoutes.ts'
 import * as routerNames from '../src/router/routerName.ts'
 
@@ -17,9 +19,9 @@ const row = (id, closed, stage, future = false) => ({
   resume_name: 'cv.pdf', job_title: 'Engineer', job_status: 1, job_status_label: 'Open',
   job_department: 'Engineering', created_at: '2026-01-03T10:00:00',
   closed, stage_name: 'Applied', stage_type: stage, closed_at_stage_name: 'Screening',
-  closed_at_stage_type: 'SCREENING', consider_for_other_openings: future,
+  closed_at_stage_type: 'SCREENING', closed_reason: 'Not suitable', consider_for_other_openings: future,
   applied_on: '2026-01-03', application_stage: 'Applied', rejected_stage: 'Screening',
-  potential_future_hire: future ? 'Yes' : 'No'
+  rejection_reason: 'Not suitable', potential_future_hire: future ? 'Yes' : 'No'
 })
 
 test('candidates menu requires jpc rather than jps', () => {
@@ -63,41 +65,58 @@ test('all-jobs evaluations filter and sort every displayed field within each tab
   const script = descriptor.scriptSetup.content
   const tree = ts.createSourceFile('evaluations.ts', script, ts.ScriptTarget.Latest, true)
   const declarations = tree.statements.filter(node => ts.isVariableStatement(node)
-    && node.declarationList.declarations.some(declaration => ['columns', 'searchable', 'loadEvaluations'].includes(declaration.name.getText(tree))))
-  assert.equal(declarations.length, 3)
-  const code = ts.transpileModule(`let evaluations: Promise<EvaluationDirectoryItem[]> | undefined;\n${declarations.map(node => node.getText(tree)).join('\n')}\nreturn { columns, loadEvaluations };`, {}).outputText
-  const item = (id, rejected, values) => ({
-    id, job_id: `job-${id}`, rejected, first_name: id, last_name: 'Person', preferred_name: null,
+    && node.declarationList.declarations.some(declaration => ['tabs', 'columns', 'searchable', 'loadEvaluations', 'exportEvaluations'].includes(declaration.name.getText(tree))))
+  assert.equal(declarations.length, 5)
+  const code = ts.transpileModule(`let evaluations: Promise<EvaluationDirectoryItem[]> | undefined;\n${declarations.map(node => node.getText(tree)).join('\n')}\nreturn { tabs, columns, loadEvaluations, exportEvaluations };`, {}).outputText
+  const item = (id, closed, values) => ({
+    id, job_id: `job-${id}`, closed, onboarded: false, first_name: id, last_name: 'Person', preferred_name: null,
     email: `${id}@example.test`, created_at: '2025-01-01T10:00:00', round_name: 'Alpha',
     interviewers: ['Alice', 'Bob'], status_name: 'SCHEDULED', decision: 0, phone: '+1',
     scheduled_at: '2025-12-01T10:00:00Z', duration_minutes: 9, location_type: 'ONLINE',
     current_location: 'Athens', resume_name: 'cv.pdf', job_title: 'Architect', job_status: 1,
-    job_department: 'Accounting', ...values
+    job_department: 'Accounting', closed_at_stage_name: null, closed_at_stage_type: null, closed_reason: null,
+    consider_for_other_openings: null, ...values
   })
   const first = item('Ada', false, {})
   const second = item('Zara', false, { created_at: '2026-01-01T10:00:00', round_name: 'Zeta',
     interviewers: ['Zoe'], status_name: 'COMPLETED', decision: 1, phone: '+9',
     scheduled_at: '2026-01-02T10:00:00Z', duration_minutes: 120, location_type: 'ONSITE',
     current_location: 'Zurich', job_title: 'Writer', job_status: 2, job_department: 'Engineering' })
-  const rejected = item('Rejected', true, { status_name: 'PENDING' })
+  const rejected = item('Rejected', true, { status_name: 'COMPLETED', decision: 1, closed_at_stage_name: 'Screening',
+    closed_at_stage_type: 'SCREENING', closed_reason: 'Availability', consider_for_other_openings: true })
   const cancelled = item('Cancelled', true, { status_name: 'CANCELLED' })
   const rejectedScheduled = item('RejectedScheduled', true, { status_name: 'AWAITING_FEEDBACK', location_type: 'ONSITE' })
+  const onboarded = item('Onboarded', false, { onboarded: true })
+  const both = item('Both', true, { onboarded: true })
   const activeTab = { value: 'active' }
+  const tables = { value: [{ tableData: [] }] }
+  const pendingRequests = { value: 0 }
+  const hasLoaded = { value: false }
+  const exporting = { value: false }
+  const downloads = []
   const translations = { 'candidatePipeline.scheduled': 'Abierto', 'candidatePipeline.completed': 'Cerrado',
     'candidatePipeline.locationOnline': 'Alpha', 'candidatePipeline.locationOnsite': 'Zulu',
     'candidatePipeline.hire': 'Accept', 'candidatePipeline.noHire': 'Reject',
+    'candidatePipeline.yes': 'Yes', 'candidatePipeline.no': 'No',
     'jobStatusEnum.open': 'Abierto', 'jobStatusEnum.closed': 'Cerrado' }
   const load = new Function('activeTab', 'getEvaluationDirectory', 'filterDirectoryRows', 'moment', 'DATE_FORMAT',
-    '$t', 'evaluationEnumKey', 'evaluationScheduleValues', 'statusKeys', 'ElMessage', 'computed', code)(
-    activeTab, async () => ({ success: true, result: [second, rejected, cancelled, rejectedScheduled, first] }), filterDirectoryRows,
+    '$t', 'evaluationEnumKey', 'evaluationScheduleValues', 'statusKeys', 'ElMessage', 'computed', 'candidateStageColors',
+    'tables', 'pendingRequests', 'hasLoaded', 'exporting', 'createDirectoryWorkbook', 'saveAs', code)(
+    activeTab, async () => ({ success: true, result: [second, rejected, cancelled, rejectedScheduled, onboarded, both, first] }), filterDirectoryRows,
     moment, 'YYYY-MM-DD', (key, values) => key === 'candidatePipeline.durationMinutes' ? `${values.count} min` : translations[key] ?? key, evaluationEnumKey, evaluationScheduleValues,
-    ['jobStatusEnum.draft', 'jobStatusEnum.open', 'jobStatusEnum.closed'], { error: assert.fail }, fn => fn())
-  assert.deepEqual(load.columns.map(column => column.prop), [
+    ['jobStatusEnum.draft', 'jobStatusEnum.open', 'jobStatusEnum.closed'], { error: assert.fail },
+    fn => ({ get value() { return fn() } }), candidateStageColors, tables, pendingRequests, hasLoaded, exporting,
+    createDirectoryWorkbook, (blob, filename) => downloads.push({ blob, filename }))
+  const commonColumns = [
     'name', 'email', 'round_name', 'interviewer_names', 'evaluation_status', 'evaluation_decision',
     'evaluation_schedule', 'evaluation_location_type', 'evaluation_duration',
     'phone', 'current_location', 'resume_name', 'job_title', 'job_status_label', 'job_department', 'applied_on'
+  ]
+  assert.deepEqual(load.tabs.map(tab => [tab.name, tab.label]), [
+    ['active', 'projectStatusEnum.active'], ['onboarded', 'candidateDirectory.onboarded'], ['closed', 'candidateDirectory.closed']
   ])
-  for (const column of load.columns) {
+  assert.deepEqual(load.columns.value.map(column => column.prop), commonColumns)
+  for (const column of load.columns.value) {
     assert.equal(column.filter === false, ['resume_name', 'evaluation_duration'].includes(column.prop), column.prop)
     assert.equal(column.sortable === false, column.prop === 'resume_name', column.prop)
   }
@@ -115,19 +134,62 @@ test('all-jobs evaluations filter and sort every displayed field within each tab
   assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: 1 })).result.data_list.map(row => row.id), ['Ada', 'Zara'])
   assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: -1 })).result.data_list.map(row => row.id), ['Zara', 'Ada'])
   assert.equal((await load.loadEvaluations({ evaluation_duration: 'not searchable' })).result.total_count, 2)
-  activeTab.value = 'rejected'
+  activeTab.value = 'onboarded'
+  assert.deepEqual(load.columns.value.map(column => column.prop), commonColumns)
+  assert.deepEqual((await load.loadEvaluations({})).result.data_list.map(row => row.id), ['Onboarded', 'Both'])
+  activeTab.value = 'closed'
+  assert.deepEqual(load.columns.value.map(column => column.prop),
+    [...commonColumns, 'rejected_stage', 'rejection_reason', 'potential_future_hire'])
   const rejectedRows = (await load.loadEvaluations({})).result.data_list
-  assert.deepEqual(rejectedRows.map(row => row.id), ['Rejected', 'Cancelled', 'RejectedScheduled'])
-  for (const row of rejectedRows.slice(0, 2)) {
+  assert.deepEqual(rejectedRows.map(row => row.id), ['Rejected', 'Cancelled', 'RejectedScheduled', 'Both'])
+  assert.equal(rejectedRows[0].round_name, 'Alpha')
+  assert.equal(rejectedRows[0].interviewer_names, 'Alice, Bob')
+  assert.equal(rejectedRows[0].evaluation_status, 'Cerrado')
+  assert.equal(rejectedRows[0].evaluation_decision, 'Reject')
+  assert.equal(rejectedRows[0].evaluation_schedule, new Date(rejected.scheduled_at).toLocaleString())
+  assert.equal(rejectedRows[0].evaluation_location_type, 'Alpha')
+  assert.equal(rejectedRows[0].evaluation_duration, '9 min')
+  assert.equal(rejectedRows[0].rejected_stage, 'Screening')
+  assert.equal(rejectedRows[0].rejection_reason, 'Availability')
+  assert.equal(rejectedRows[0].potential_future_hire, 'Yes')
+  for (const [key, value] of Object.entries({ rejected_stage: 'Screening', rejection_reason: 'Availability', potential_future_hire: 'Yes' })) {
+    assert.deepEqual((await load.loadEvaluations({ [key]: value })).result.data_list.map(row => row.id), ['Rejected'], key)
+    assert.equal((await load.loadEvaluations({ order_by: key, order: -1 })).result.data_list[0].id, 'Rejected', key)
+  }
+  for (const row of rejectedRows.slice(1, 2)) {
     assert.equal(row.evaluation_schedule, '')
     assert.equal(row.evaluation_location_type, '')
     assert.equal(row.evaluation_duration, '')
   }
   assert.deepEqual((await load.loadEvaluations({ evaluation_location_type: 'Zulu' })).result.data_list.map(row => row.id), ['RejectedScheduled'])
   assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_schedule', order: -1 })).result.data_list.map(row => row.id),
-    ['RejectedScheduled', 'Rejected', 'Cancelled'])
+    ['Rejected', 'RejectedScheduled', 'Both', 'Cancelled'])
   assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: -1 })).result.data_list.map(row => row.id),
-    ['RejectedScheduled', 'Rejected', 'Cancelled'])
+    ['Rejected', 'RejectedScheduled', 'Both', 'Cancelled'])
+  for (const [tab, expected] of [['active', 'Zara'], ['onboarded', 'Onboarded'], ['closed', 'RejectedScheduled']]) {
+    activeTab.value = tab
+    const visible = (await load.loadEvaluations({ order_by: 'name', order: -1, page_num: 1, page_size: 1 })).result.data_list
+    assert.deepEqual(visible.map(row => row.id), [expected])
+    tables.value[0].tableData = visible
+    await load.exportEvaluations()
+    const download = downloads.at(-1)
+    assert.equal(download.filename, `Evaluations - ${load.tabs.find(item => item.name === tab).label}.xlsx`)
+    const workbook = new ExcelJS.Workbook()
+    await workbook.xlsx.load(Buffer.from(await download.blob.arrayBuffer()))
+    const sheet = workbook.getWorksheet('Evaluations')
+    assert.deepEqual(sheet.getRow(1).values.slice(1), load.columns.value.map(column => column.label))
+    assert.deepEqual(sheet.getRow(2).values.slice(1), load.columns.value.map(column => String(visible[0][column.prop] ?? '')))
+    assert.equal(sheet.rowCount, 2)
+    assert.equal(exporting.value, false)
+  }
+  pendingRequests.value = 1
+  await load.exportEvaluations()
+  assert.equal(downloads.length, 3)
+  pendingRequests.value = 0
+  hasLoaded.value = false
+  await load.exportEvaluations()
+  assert.equal(downloads.length, 3)
+  assert.match(descriptor.template.content, /:disabled="!tables\.length \|\| !hasLoaded \|\| pendingRequests > 0"/)
   assert.match(script, /prop: 'resume_name'[^}]*filter: false[^}]*sortable: false/)
   assert.match(descriptor.template.content, /query: \{ from: 'evaluations' \}/)
 })
@@ -140,6 +202,10 @@ test('job evaluation table displays the same schedule columns without filtering 
     assert.match(component.template.content, new RegExp(`#${prop}="\\{ row \\}"[^]*?evaluationScheduleValues\\(row, \\$t\\)\\.${prop}`))
   }
   assert.match(script, /prop: 'decision'[^]*?prop: 'evaluation_schedule'[^]*?prop: 'evaluation_location_type'[^]*?prop: 'evaluation_duration'/)
+  for (const prop of ['closed_at_stage_name', 'closed_reason', 'consider_for_other_openings']) {
+    assert.match(script, new RegExp(`prop: '${prop}'[^}]*filter: false[^}]*sortable: false`))
+    assert.match(component.template.content, new RegExp(`#${prop}="\\{ row \\}"`))
+  }
 })
 
 test('candidate name links use the job and application ids on every tab', async () => {
@@ -215,12 +281,12 @@ test('every searchable column filters and sorts candidate rows', () => {
   const second = row('Zara', true, null, false)
   Object.assign(first, { email: 'a@example.test', phone: '+1', current_location: 'Athens', job_title: 'Architect',
     created_at: '2024-01-01', applied_on: '2024-01-01', application_stage: 'Applied',
-    rejected_stage: 'Applied', potential_future_hire: 'No', job_status: 2, job_status_label: 'Abierto', job_department: 'Accounting' })
+    rejected_stage: 'Applied', rejection_reason: 'Availability', potential_future_hire: 'No', job_status: 2, job_status_label: 'Abierto', job_department: 'Accounting' })
   Object.assign(second, { email: 'z@example.test', phone: '+9', current_location: 'Zurich', job_title: 'Writer',
     created_at: '2026-01-01', applied_on: '2026-01-01', application_stage: 'Screening',
-    rejected_stage: 'Screening', potential_future_hire: 'Yes', job_status_label: 'Cerrado', job_department: 'Engineering' })
+    rejected_stage: 'Screening', rejection_reason: 'Experience', potential_future_hire: 'Yes', job_status_label: 'Cerrado', job_department: 'Engineering' })
   for (const key of ['name', 'email', 'phone', 'current_location', 'job_title', 'applied_on',
-    'job_status_label', 'job_department', 'application_stage', 'rejected_stage', 'potential_future_hire']) {
+    'job_status_label', 'job_department', 'application_stage', 'rejected_stage', 'rejection_reason', 'potential_future_hire']) {
     const result = filterCandidates([second, first], { [key]: first[key] })
     assert.deepEqual(result.data_list.map(item => item.id), ['Ada'], key)
     const sorted = filterCandidates([second, first], { order_by: key, order: 1 })
@@ -245,4 +311,21 @@ test('job columns follow the job title on the shared table for every tab', () =>
     const rows = [candidate].filter(item => candidateMatchesTab(item, tab))
     assert.equal(filterCandidates(rows, { job_status_label: 'open', job_department: 'engineer' }).total_count, 1, tab)
   }
+})
+
+test('candidate closure tabs include the rejection reason in the correct column order', () => {
+  const script = parse(readFileSync(new URL('../src/views/candidates/index.vue', import.meta.url), 'utf8')).descriptor.scriptSetup.content
+  const tree = ts.createSourceFile('candidates.ts', script, ts.ScriptTarget.Latest, true)
+  const declaration = tree.statements.find(node => ts.isVariableStatement(node)
+    && node.declarationList.declarations.some(item => item.name.getText(tree) === 'columns'))
+  const code = ts.transpileModule(`${declaration.getText(tree)}; return columns`, {}).outputText
+  for (const tab of ['inProgress', 'onboarded', 'closed', 'future']) {
+    const columns = new Function('activeTab', '$t', 'computed', code)({ value: tab }, key => key, fn => fn())
+    const closure = columns.filter(column => ['rejected_stage', 'rejection_reason', 'potential_future_hire'].includes(column.prop))
+    assert.deepEqual(closure.map(column => column.prop), ['closed', 'future'].includes(tab)
+      ? ['rejected_stage', 'rejection_reason', 'potential_future_hire'] : [])
+    if (closure.length) assert.deepEqual(closure.map(column => column.label),
+      ['candidatePipeline.rejectedStage', 'candidateDirectory.rejectionReason', 'candidateDirectory.potentialFutureHire'])
+  }
+  assert.match(script, /rejection_reason:\s*candidate\.closed_reason\s*\|\|\s*'-'/)
 })

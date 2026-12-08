@@ -153,6 +153,19 @@
           <template #evaluation_schedule="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_schedule }}</template>
           <template #evaluation_location_type="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_location_type }}</template>
           <template #evaluation_duration="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_duration }}</template>
+          <template #closed_at_stage_name="{ row }">
+            <span v-if="row.closed_at_stage_name" class="rejected-stage"
+              :style="{ backgroundColor: rejectedStageColor(row) }">{{ row.closed_at_stage_name }}</span>
+            <span v-else>-</span>
+          </template>
+          <template #closed_reason="{ row }">
+            <el-tooltip v-if="reasonIsLong(row.closed_reason)" :content="row.closed_reason" placement="top" popper-class="rejection-reason-tooltip">
+              <span tabindex="0">{{ displayReason(row.closed_reason) }}</span>
+            </el-tooltip>
+            <span v-else>{{ displayReason(row.closed_reason) }}</span>
+          </template>
+          <template #consider_for_other_openings="{ row }">{{ row.consider_for_other_openings == null ? '-' :
+            $t(row.consider_for_other_openings ? 'candidatePipeline.yes' : 'candidatePipeline.no') }}</template>
         </EspTable>
       </el-tab-pane>
     </el-tabs>
@@ -217,7 +230,10 @@ const evaluationColumns = computed<Table.ColumnProps[]>(() => [
   { prop: 'decision', label: $t('candidatePipeline.evaluationDecision'), minWidth: 160, filter: false, sortable: false },
   { prop: 'evaluation_schedule', label: $t('candidatePipeline.evaluationSchedule'), minWidth: 190, filter: false, sortable: false },
   { prop: 'evaluation_location_type', label: $t('candidatePipeline.evaluationLocationType'), minWidth: 180, filter: false, sortable: false },
-  { prop: 'evaluation_duration', label: $t('candidatePipeline.evaluationDuration'), minWidth: 160, filter: false, sortable: false }
+  { prop: 'evaluation_duration', label: $t('candidatePipeline.evaluationDuration'), minWidth: 160, filter: false, sortable: false },
+  { prop: 'closed_at_stage_name', label: $t('candidatePipeline.rejectedStage'), minWidth: 160, filter: false, sortable: false },
+  { prop: 'closed_reason', label: $t('candidateDirectory.rejectionReason'), minWidth: 200, filter: false, sortable: false, hideTooltip: true },
+  { prop: 'consider_for_other_openings', label: $t('candidateDirectory.potentialFutureHire'), minWidth: 160, filter: false, sortable: false }
 ])
 const closedTabs: { name: string; label: string; field: 'offer_cancelled_candidates' | 'not_joined_candidates' }[] = [
   { name: 'offerCancelled', label: 'candidatePipeline.offerCancelledTab', field: 'offer_cancelled_candidates' },

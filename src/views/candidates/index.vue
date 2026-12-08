@@ -45,7 +45,7 @@ import { getCandidateDirectory, getCandidateResume } from '@/api/modules/candida
 import EspTable from '@/components/EspTable/index.vue'
 import { createCandidateWorkbook } from './export'
 import type { CandidateDirectoryItem, PipelineStageType } from '@/api/modules/candidatePipeline'
-import { candidateMatchesTab, filterCandidates } from './directory'
+import { candidateMatchesTab, filterCandidates, candidateStageColors as stageColors } from './directory'
 import type { CandidateTab, CandidateRow } from './directory'
 
 const { $t, currentLocale } = useLocale()
@@ -63,10 +63,6 @@ const tabs: { name: CandidateTab; label: string }[] = [
 const activeTab = usePersistentTab<CandidateTab>('inProgress', () => tabs.map(tab => tab.name))
 const statusKeys = ['jobStatusEnum.draft', 'jobStatusEnum.open', 'jobStatusEnum.closed']
 const statusColors = ['warning', 'success', 'default']
-const stageColors: Record<PipelineStageType, string> = {
-  APPLIED: '#eff6fe', SCREENING: '#e6f4fd', EVALUATING: '#fcf5ed', OFFER_APPROVAL: '#faeee4',
-  OFFERED: '#f2f0fc', HIRED: '#edfafb', ONBOARDED: '#f2f8e9', BACKGROUND_CHECK: '#f9eef1', CUSTOM: '#f2f8e9'
-}
 const columns = computed<(Table.ColumnProps & { prop: keyof CandidateRow; label: string })[]>(() => [
   { prop: 'name', label: $t('candidatePipeline.name'), minWidth: 150 },
   { prop: 'email', label: $t('candidatePipeline.email'), minWidth: 170 },
@@ -80,7 +76,8 @@ const columns = computed<(Table.ColumnProps & { prop: keyof CandidateRow; label:
   ...(activeTab.value === 'inProgress' ? [{ prop: 'application_stage' as const, label: $t('candidateDirectory.stage'), minWidth: 160 }] : []),
   ...(['closed', 'future'].includes(activeTab.value) ? [
     { prop: 'rejected_stage' as const, label: $t('candidatePipeline.rejectedStage'), minWidth: 160 },
-    { prop: 'potential_future_hire' as const, label: $t('candidatePipeline.considerOtherOpenings'), minWidth: 160 }
+    { prop: 'rejection_reason' as const, label: $t('candidateDirectory.rejectionReason'), minWidth: 200 },
+    { prop: 'potential_future_hire' as const, label: $t('candidateDirectory.potentialFutureHire'), minWidth: 160 }
   ] : [])
 ])
 
@@ -112,6 +109,7 @@ const loadCandidates = async (params: Record<string, unknown>) => {
         applied_on: moment(candidate.created_at).format(DATE_FORMAT),
         application_stage: candidate.stage_name || '-',
         rejected_stage: candidate.closed_at_stage_name || '-',
+        rejection_reason: candidate.closed_reason || '-',
         potential_future_hire: candidate.consider_for_other_openings == null ? '-' :
           $t(candidate.consider_for_other_openings ? 'candidatePipeline.yes' : 'candidatePipeline.no')
       }))

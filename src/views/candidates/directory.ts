@@ -1,4 +1,9 @@
-import type { CandidateDirectoryItem } from '@/api/modules/candidatePipeline'
+import type { CandidateDirectoryItem, PipelineStageType } from '@/api/modules/candidatePipeline'
+
+export const candidateStageColors: Record<PipelineStageType, string> = {
+  APPLIED: '#eff6fe', SCREENING: '#e6f4fd', EVALUATING: '#fcf5ed', OFFER_APPROVAL: '#faeee4',
+  OFFERED: '#f2f0fc', HIRED: '#edfafb', ONBOARDED: '#f2f8e9', BACKGROUND_CHECK: '#f9eef1', CUSTOM: '#f2f8e9'
+}
 
 export type CandidateTab = 'inProgress' | 'onboarded' | 'closed' | 'future'
 export type CandidateRow = CandidateDirectoryItem & {
@@ -6,6 +11,7 @@ export type CandidateRow = CandidateDirectoryItem & {
   applied_on: string
   application_stage: string
   rejected_stage: string
+  rejection_reason: string
   potential_future_hire: string
 }
 
@@ -18,7 +24,7 @@ export function candidateMatchesTab(candidate: CandidateDirectoryItem, tab: Cand
 
 export function filterCandidates(rows: CandidateRow[], params: Record<string, unknown>) {
   const keys: (keyof CandidateRow)[] = ['name', 'email', 'phone', 'current_location',
-    'job_title', 'job_status_label', 'job_department', 'applied_on', 'application_stage', 'rejected_stage', 'potential_future_hire']
+    'job_title', 'job_status_label', 'job_department', 'applied_on', 'application_stage', 'rejected_stage', 'rejection_reason', 'potential_future_hire']
   return filterDirectoryRows(rows, params, keys)
 }
 

@@ -669,11 +669,12 @@ export default {
     viewCandidate: 'Bewerber ansehen',
     duration: '{count} Min.'
   },
-  evaluationDirectory: { loadError: 'Bewertungen konnten nicht geladen werden.' },
+  evaluationDirectory: { loadError: 'Bewertungen konnten nicht geladen werden.', exportError: 'Bewertungen konnten nicht exportiert werden.' },
   candidateDirectory: {
     title: 'Kandidaten', inProgress: 'In Bearbeitung', onboarded: 'Eingearbeitet', closed: 'Abgeschlossen',
     future: 'Potenzielle zukünftige Mitarbeiter', phone: 'Telefonnummer', location: 'Aktueller Standort',
     cv: 'Lebenslauf', appliedFor: 'Beworben für', jobStatus: 'Stellenstatus', jobDepartment: 'Stellenabteilung',
+    rejectionReason: 'Ablehnungsgrund', potentialFutureHire: 'Potentieller zukünftiger Kandidat',
     stage: 'Bewerbungsphase', loadError: 'Kandidaten konnten nicht geladen werden.',
     exportError: 'Kandidaten konnten nicht exportiert werden.'
   },

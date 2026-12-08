@@ -18,6 +18,7 @@ export interface CandidateDirectoryItem {
   stage_type: PipelineStageType | null
   closed_at_stage_name: string | null
   closed_at_stage_type: PipelineStageType | null
+  closed_reason: string | null
   consider_for_other_openings: boolean | null
 }
 export const getCandidateDirectory = () => http.get<CandidateDirectoryItem[]>('api/candidate/all')
@@ -81,6 +82,10 @@ export interface PipelineEvaluation {
   scheduled_at: string | null
   location_type: 'ONLINE' | 'ONSITE' | null
   duration_minutes: number | null
+  closed_at_stage_name: string | null
+  closed_at_stage_type: PipelineStageType | null
+  closed_reason: string | null
+  consider_for_other_openings: boolean | null
 }
 export interface EvaluationDirectoryItem extends PipelineEvaluation {
   job_id: string
@@ -91,6 +96,8 @@ export interface EvaluationDirectoryItem extends PipelineEvaluation {
   job_status: number
   job_department: string | null
   rejected: boolean
+  closed: boolean
+  onboarded: boolean
 }
 export const getEvaluationDirectory = () => http.get<EvaluationDirectoryItem[]>('api/candidate/evaluations/all')
 export type PipelineStageType = 'APPLIED' | 'SCREENING' | 'EVALUATING' | 'OFFER_APPROVAL' |

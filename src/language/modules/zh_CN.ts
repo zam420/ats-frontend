@@ -669,11 +669,12 @@ auth: {
     viewCandidate: '查看候选人',
     duration: '{count} 分钟'
   },
-  evaluationDirectory: { loadError: '无法加载评估。' },
+  evaluationDirectory: { loadError: '无法加载评估。', exportError: '无法导出评估。' },
   candidateDirectory: {
     title: '候选人', inProgress: '进行中', onboarded: '已入职', closed: '已关闭',
     future: '潜在未来员工', phone: '电话号码', location: '当前位置',
     cv: '简历', appliedFor: '申请职位', jobStatus: '职位状态', jobDepartment: '职位部门',
+    rejectionReason: '拒绝原因', potentialFutureHire: '未来潜在候选人',
     stage: '申请阶段', loadError: '无法加载候选人。',
     exportError: '无法导出候选人。'
   },

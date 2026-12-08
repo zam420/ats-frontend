@@ -669,11 +669,12 @@ export default {
     viewCandidate: 'View Candidate',
     duration: '{count} min'
   },
-  evaluationDirectory: { loadError: 'Could not load evaluations.' },
+  evaluationDirectory: { loadError: 'Could not load evaluations.', exportError: 'Could not export evaluations.' },
   candidateDirectory: {
     title: 'Candidates', inProgress: 'In Progress', onboarded: 'Onboarded', closed: 'Closed',
     future: 'Potential Future Hires', phone: 'Phone Number', location: 'Current Location',
     cv: 'CV', appliedFor: 'Applied for Job', jobStatus: 'Job Status', jobDepartment: 'Job Department',
+    rejectionReason: 'Rejection Reason', potentialFutureHire: 'Potential Future Hire',
     stage: 'Application Stage', loadError: 'Could not load candidates.',
     exportError: 'Could not export candidates.'
   },

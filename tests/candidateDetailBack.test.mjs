@@ -269,10 +269,12 @@ test('candidate Back returns to the source with its selected tab and brand', asy
     assert.deepEqual(candidateDetailBack('candidates', true, 'remotepeople', 'job', directoryTab, false), {
       name: 'candidates', params: { boardPath: 'remotepeople' }, state: { atsSelectedTab: directoryTab }
     })
-    const evaluationsTab = { path: '/remotepeople/evaluations', tab: 'rejected' }
-    assert.deepEqual(candidateDetailBack('evaluations', true, 'remotepeople', 'job', evaluationsTab, false), {
-      name: 'evaluations', params: { boardPath: 'remotepeople' }, state: { atsSelectedTab: evaluationsTab }
-    })
+    for (const tab of ['active', 'onboarded', 'closed']) {
+      const evaluationsTab = { path: '/remotepeople/evaluations', tab }
+      assert.deepEqual(candidateDetailBack('evaluations', true, 'remotepeople', 'job', evaluationsTab, false), {
+        name: 'evaluations', params: { boardPath: 'remotepeople' }, state: { atsSelectedTab: evaluationsTab }
+      })
+    }
     const pipelineTab = { path: '/remotepeople/job/pipeline/job', tab: 'rejected' }
     assert.deepEqual(candidateDetailBack(undefined, true, 'remotepeople', 'job', pipelineTab, true), {
       name: 'job/pipeline', params: { boardPath: 'remotepeople', jobId: 'job' },

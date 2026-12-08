@@ -669,11 +669,12 @@ export default {
     viewCandidate: 'Ver candidato',
     duration: '{count} min'
   },
-  evaluationDirectory: { loadError: 'Não foi possível carregar as avaliações.' },
+  evaluationDirectory: { loadError: 'Não foi possível carregar as avaliações.', exportError: 'Não foi possível exportar as avaliações.' },
   candidateDirectory: {
     title: 'Candidatos', inProgress: 'Em curso', onboarded: 'Integrados', closed: 'Fechados',
     future: 'Potenciais contratações futuras', phone: 'Número de telefone', location: 'Localização atual',
     cv: 'CV', appliedFor: 'Vaga candidatada', jobStatus: 'Estado da vaga', jobDepartment: 'Departamento da vaga',
+    rejectionReason: 'Motivo da rejeição', potentialFutureHire: 'Potencial contratação futura',
     stage: 'Fase da candidatura', loadError: 'Não foi possível carregar os candidatos.',
     exportError: 'Não foi possível exportar os candidatos.'
   },
