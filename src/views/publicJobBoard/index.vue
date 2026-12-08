@@ -116,7 +116,7 @@ watch(boardPath, async path => {
   try {
     const [boardResponse, fieldsResponse] = await Promise.all([getPublicBoard(path), getPublicBoardFilters(path)])
     if (!boardResponse?.success || !boardResponse.result || !fieldsResponse?.success || !fieldsResponse.result ||
-        !Array.isArray(fieldsResponse.result.job_functions)) throw new Error('Invalid board response')
+        !Array.isArray(fieldsResponse.result.job_functions) || !Array.isArray(fieldsResponse.result.expat_sponsorship_types)) throw new Error('Invalid board response')
     if (current !== version) return
     board.value = boardResponse.result
     if (icon && boardResponse.result.favicon_url) {

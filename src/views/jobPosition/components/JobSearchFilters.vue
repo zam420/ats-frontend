@@ -31,6 +31,11 @@
           <el-option v-for="option in fields?.job_functions ?? []" :key="option.id" :label="option.name" :value="option.id" />
         </el-select>
       </el-form-item>
+      <el-form-item v-if="showExpatSponsorship" :label="$t('jobPosition.expatSponsorship')">
+        <el-select v-model="modelValue.expatSponsorshipTypes" :teleported="!withinPopover" multiple filterable collapse-tags collapse-tags-tooltip>
+          <el-option v-for="option in fields?.expat_sponsorship_types ?? []" :key="option.id" :label="option.name" :value="option.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item v-if="showStatus" :label="$t('jobPosition.status')">
         <el-select v-model="modelValue.jobStatuses" :teleported="!withinPopover" multiple filterable collapse-tags collapse-tags-tooltip>
           <el-option v-for="option in fields?.job_status ?? []" :key="option.id" :label="option.name" :value="option.id" />
@@ -53,7 +58,7 @@
 import type JobPosition from '@/api/interface/jobPosition'
 import { WorkLocation } from '@/enums/workLocationEnum'
 
-defineProps<{ modelValue: JobPosition.JobSearch; fields?: JobPosition.JobSearchFields; showStatus: boolean; singleRow?: boolean; withinPopover?: boolean; dateApplied?: boolean; hideTitle?: boolean; showJobCategory?: boolean }>()
+defineProps<{ modelValue: JobPosition.JobSearch; fields?: JobPosition.JobSearchFields; showStatus: boolean; singleRow?: boolean; withinPopover?: boolean; dateApplied?: boolean; hideTitle?: boolean; showJobCategory?: boolean; showExpatSponsorship?: boolean }>()
 defineEmits<{ (event: 'search'): void; (event: 'reset'): void }>()
 const locationOptions = Object.values(WorkLocation)
 </script>

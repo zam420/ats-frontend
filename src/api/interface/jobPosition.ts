@@ -11,6 +11,7 @@ declare namespace JobPosition {
     workArrangementTypes: (number | string)[]
     experienceLevelTypes: (number | string)[]
     jobFunctions: (number | string)[]
+    expatSponsorshipTypes: (number | string)[]
     jobStatuses: number[]
     jobPostedDateType: number | undefined
   }
@@ -124,13 +125,13 @@ declare namespace JobPosition {
     work_arrangement_types: FieldOption[]
     experience_level_types: FieldOption[]
     job_functions: FieldOption[]
+    expat_sponsorship_types: FieldOption[]
     job_status: { id: number; name: string }[]
     job_posted_date_types: { id: number; name: string }[]
     screening_question_types: ScreeningQuestionType[]
   }
   interface JobFieldsData extends JobSearchFields {
     currency_types: FieldOption[]
-    expat_sponsorship_types: FieldOption[]
     departments: { id: string; name: string; parent: string | null; parent_id: string | null }[]
     job_questions_display_mode: { id: number; name: string }[]
     recruitment_pipelines: FieldOption[]

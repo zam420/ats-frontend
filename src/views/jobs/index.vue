@@ -63,11 +63,11 @@ const loadJobs = async () => {
   jobs.value = []
   total.value = 0
   try {
-    const { title, jobStatuses, jobPostedDateType, ...filters } = appliedSearch
+    const { title, jobStatuses, jobPostedDateType, expatSponsorshipTypes, ...filters } = appliedSearch
     const params = { ...filters, ...(title ? { title } : {}), ...(companyId.value ? { companyId: companyId.value } : {}), pageNum: pageNum.value, pageSize }
     const response = isApplications.value
       ? await getApplications({ ...params, jobAppliedDateType: jobPostedDateType })
-      : await getJobs({ ...params, jobPostedDateType })
+      : await getJobs({ ...params, jobPostedDateType, expatSponsorshipTypes })
     if (!response?.success || !response.result || !Array.isArray(response.result.data_list)) throw new Error('Job search response missing')
     if (version !== searchVersion) return
     jobs.value = response.result.data_list

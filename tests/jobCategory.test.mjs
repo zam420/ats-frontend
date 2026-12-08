@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { join, resolve } from 'node:path'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -37,16 +37,21 @@ test('public job category filter renders in order and search state copies and re
     const { emptyJobSearch, copyJobSearch } = await server.ssrLoadModule('/src/views/jobs/jobSearch.ts')
     const form = emptyJobSearch()
     form.jobFunctions.push(12)
+    form.expatSponsorshipTypes.push(0, 2)
     const selected = copyJobSearch(form)
     form.jobFunctions.push(28)
+    form.expatSponsorshipTypes.push(1)
     assert.deepEqual(selected.jobFunctions, [12])
+    assert.deepEqual(selected.expatSponsorshipTypes, [0, 2])
     assert.deepEqual(emptyJobSearch().jobFunctions, [])
+    assert.deepEqual(emptyJobSearch().expatSponsorshipTypes, [])
 
     const { default: Filters } = await server.ssrLoadModule('/src/views/jobPosition/components/JobSearchFilters.vue')
-    const render = async showJobCategory => {
+    const render = async (showJobCategory, showExpatSponsorship = true) => {
       const app = createSSRApp({ render: () => h(Filters, {
-        modelValue: selected, showStatus: false, showJobCategory,
-        fields: { job_functions: [{ id: 12, name: 'Engineering' }] }
+        modelValue: selected, showStatus: false, showJobCategory, showExpatSponsorship,
+        fields: { job_functions: [{ id: 12, name: 'Engineering' }],
+          expat_sponsorship_types: [{ id: 0, name: 'Not Supported' }, { id: 2, name: 'Supported (Local residents only)' }] }
       }) })
       app.config.globalProperties.$t = key => key
       app.component('ElForm', { setup: (_, { slots }) => () => h('form', slots.default?.()) })
@@ -61,7 +66,13 @@ test('public job category filter renders in order and search state copies and re
     assert.ok(html.indexOf('jobPosition.experienceLevel') < html.indexOf('jobPosition.jobCategory'))
     assert.ok(html.indexOf('jobPosition.jobCategory') < html.indexOf('jobPosition.datePosted'))
     assert.match(html, /Engineering/)
+    assert.match(html, /jobPosition\.expatSponsorship/)
+    assert.match(html, /Supported \(Local residents only\)/)
     assert.doesNotMatch(await render(false), /jobPosition\.jobCategory/)
+    assert.doesNotMatch(await render(false, false), /jobPosition\.expatSponsorship/)
+    const header = readFileSync(resolve('src/views/jobs/JobHeaderSearch.vue'), 'utf8')
+    assert.match(header, /\.jobs-filters-popover \.job-search \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/)
+    assert.match(header, /:show-expat-sponsorship="!dateApplied"/)
 
     const { default: JobCard } = await server.ssrLoadModule('/src/views/jobs/JobCard.vue')
     const card = createSSRApp({ render: () => h(JobCard, {

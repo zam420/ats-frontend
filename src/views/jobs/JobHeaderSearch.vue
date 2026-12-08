@@ -10,9 +10,10 @@
       </template>
     </el-input>
     <span ref="filterContainer" class="filter-container">
-      <el-popover :visible="filtersVisible" placement="bottom-end" width="min(660px, calc(100vw - 24px))"
-        :popper-style="{ padding: '24px' }" :teleported="false">
-        <JobSearchFilters :model-value="modelValue" :fields="fields" :show-status="false" :date-applied="dateApplied" :show-job-category="showJobCategory" hide-title within-popover
+      <el-popover :visible="filtersVisible" placement="bottom-end" :width="dateApplied ? 'min(660px, calc(100vw - 24px))' : 'min(980px, calc(100vw - 24px))'"
+        :popper-class="dateApplied ? '' : 'job-filters-popover jobs-filters-popover'" :popper-style="{ padding: '24px' }" :teleported="!dateApplied"
+        :popper-options="dateApplied ? undefined : { strategy: 'fixed', modifiers: [{ name: 'computeStyles', options: { gpuAcceleration: false } }] }" :show-arrow="!!dateApplied">
+        <JobSearchFilters :model-value="modelValue" :fields="fields" :show-status="false" :date-applied="dateApplied" :show-job-category="showJobCategory" :show-expat-sponsorship="!dateApplied" hide-title within-popover
           @search="submitSearch" @reset="reset" />
         <template #reference>
           <el-button class="filter-button" :aria-label="$t('jobPosition.filter')" :title="$t('jobPosition.filter')"
@@ -35,7 +36,7 @@ defineProps<{ modelValue: JobPosition.JobSearch; fields?: JobPosition.JobSearchF
 const emit = defineEmits<{ (event: 'search'): void; (event: 'reset'): void }>()
 const filtersVisible = ref(false)
 const filterContainer = ref<HTMLElement>()
-onClickOutside(filterContainer, () => { filtersVisible.value = false })
+onClickOutside(filterContainer, () => { filtersVisible.value = false }, { ignore: ['.job-filters-popover'] })
 const submitSearch = () => { filtersVisible.value = false; emit('search') }
 const reset = () => { filtersVisible.value = false; emit('reset') }
 </script>
@@ -52,4 +53,23 @@ const reset = () => { filtersVisible.value = false; emit('reset') }
 .filter-container { flex: 0 0 auto; }
 .header-search-form :deep(.job-search) { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; row-gap: 25px; margin: 0; }
 .header-search-form :deep(.job-search-actions) { justify-content: flex-end; }
+</style>
+<style lang="less">
+.job-filters-popover.el-popper {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+.job-filters-popover .job-search { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; row-gap: 25px; margin: 0; }
+.jobs-filters-popover .job-search { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.job-filters-popover .job-search-actions { justify-content: flex-end; }
+.job-filters-popover .el-select__tags { flex-wrap: nowrap; }
+.job-filters-popover .el-select .el-select-tags-wrapper { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
+.job-filters-popover .el-select-tags-wrapper .el-tag { flex: 0 1 auto; min-width: 0; }
+.job-filters-popover .el-select-tags-wrapper .el-tag + .el-tag { flex: 0 0 auto; }
+.job-filters-popover .el-select-tags-wrapper .el-tag__content { min-width: 0; overflow: hidden; }
+.job-filters-popover .el-select-tags-wrapper .el-select__tags-text { display: block; max-width: 100% !important; }
+.job-filters-popover .el-select__input { flex: 0 1 5px; flex-grow: 0 !important; min-width: 10px; margin-left: 4px; }
+@media (max-width: 700px) {
+  .jobs-filters-popover .job-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>
