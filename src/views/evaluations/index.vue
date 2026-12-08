@@ -23,6 +23,11 @@
             </template>
             <span v-else>-</span>
           </template>
+          <template #evaluation_decision="{ row }">
+            <span v-if="row.decision !== null" class="decision-tag" :style="{ backgroundColor: evaluationResultColor(row.decision) }">{{ row.evaluation_decision }}</span>
+            <span v-else-if="activeTab === 'active' && row.evaluations_completed && row.evaluation_decision_pending" class="decision-tag pending-decision-tag">{{ row.evaluation_decision }}</span>
+            <span v-else>{{ row.evaluation_decision }}</span>
+          </template>
           <template #resume_name="{ row }">
             <el-link type="primary" :disabled="!!downloading" @click="download(row)">{{ row.resume_name }}</el-link>
           </template>
@@ -53,7 +58,7 @@ import type { EvaluationDirectoryItem, PipelineStageType } from '@/api/modules/c
 import EspTable from '@/components/EspTable/index.vue'
 import { candidateStageColors, filterDirectoryRows } from '@/views/candidates/directory'
 import { createDirectoryWorkbook } from '@/views/candidates/export'
-import { evaluationEnumKey, evaluationScheduleValues } from '@/views/jobPosition/evaluationProgress'
+import { evaluationEnumKey, evaluationResultColor, evaluationScheduleValues } from '@/views/jobPosition/evaluationProgress'
 
 type EvaluationTab = 'active' | 'onboarded' | 'closed'
 type EvaluationRow = EvaluationDirectoryItem & {
@@ -215,6 +220,7 @@ const exportEvaluations = async () => {
 </script>
 
 <style lang="less" scoped>
+@import '../jobPosition/evaluationDecisionTag.less';
 .ats-tabs :deep(.el-tabs__header) { margin-bottom: 15px; }
 .ats-tabs :deep(.el-tabs__item) { font-size: 12px; font-weight: 600; }
 .candidate-name-link { color: var(--el-color-primary); }

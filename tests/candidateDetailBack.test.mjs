@@ -5,11 +5,22 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { compile, createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { parse } from '@vue/compiler-sfc'
+import { compileTemplate, parse } from '@vue/compiler-sfc'
 import { createServer } from 'vite'
 import ts from 'typescript'
 import { closureAction } from '../src/views/jobPosition/candidateClosureAction.ts'
 import { evaluationResultColor } from '../src/views/jobPosition/evaluationProgress.ts'
+
+test('complete evaluation view templates compile', () => {
+  for (const relativePath of ['../src/views/evaluations/index.vue', '../src/views/jobPosition/CandidatePipeline.vue']) {
+    const source = readFileSync(new URL(relativePath, import.meta.url), 'utf8')
+    const { descriptor, errors } = parse(source, { filename: relativePath })
+    assert.deepEqual(errors, [], relativePath)
+    const result = compileTemplate({ source: descriptor.template.content, filename: relativePath,
+      id: relativePath, compilerOptions: { expressionPlugins: ['typescript'] } })
+    assert.deepEqual(result.errors, [], relativePath)
+  }
+})
 
 test('closure actions use stage order, including custom stages and boundaries', () => {
   const stages = [
@@ -181,13 +192,13 @@ test('candidate cards show pending decisions and their assignee only in the eval
       () => h('div', { 'data-content': props.content }, slots.default?.()) }))
     const html = await renderToString(app)
     if (visible) {
-      assert.match(html, /candidatePipeline.pending/)
+      assert.match(html, /class="decision-tag pending-decision-tag"[^>]*>candidatePipeline.pending/)
       assert.match(html, /data-content="Hiring Manager"/)
     } else assert.doesNotMatch(html, /candidatePipeline.pending|Hiring Manager/)
   }
 })
 
-test('job evaluation table shows pending only when both application flags are true', async () => {
+test('job evaluation table shows decision tags and leaves undecided rows unstyled', async () => {
   const template = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor.template.content
   const fragment = template.match(/<template #decision="\{ row \}">[\s\S]*?<\/template>/)[0]
     .replace('<template #decision="{ row }">', '<span>').replace('</template>', '</span>')
@@ -197,11 +208,45 @@ test('job evaluation table shows pending only when both application flags are tr
     [1, true, false, 'candidatePipeline.noHire']
   ]) {
     const app = createSSRApp({
-      setup: () => ({ row: { decision, evaluations_completed: completed, evaluation_decision_pending: pending } }),
+      setup: () => ({ row: { decision, evaluations_completed: completed, evaluation_decision_pending: pending }, evaluationResultColor }),
       render: compile(fragment)
     })
     app.config.globalProperties.$t = key => key
-    assert.match(await renderToString(app), new RegExp(`<span>${label}</span>`))
+    const html = await renderToString(app)
+    if (decision !== null) {
+      assert.ok(html.includes(`<span class="decision-tag" style="background-color:${evaluationResultColor(decision)};">${label}</span>`))
+    } else if (completed && pending) {
+      assert.match(html, /class="decision-tag pending-decision-tag">candidatePipeline.pending/)
+    } else {
+      assert.match(html, /<span>-<\/span>/)
+      assert.doesNotMatch(html, /decision-tag/)
+    }
+  }
+})
+
+test('evaluation directory shows the same decision tags without changing empty values', async () => {
+  const template = parse(readFileSync(new URL('../src/views/evaluations/index.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<template #evaluation_decision="\{ row \}">[\s\S]*?<\/template>/)[0]
+    .replace('<template #evaluation_decision="{ row }">', '<div>').replace('</template>', '</div>')
+  for (const [decision, completed, pending, tab, label] of [
+    [0, true, false, 'active', 'Hire'], [1, true, false, 'closed', 'No Hire'],
+    [null, true, true, 'active', 'Pending'], [null, true, true, 'onboarded', '-'],
+    [null, false, true, 'active', '-']
+  ]) {
+    const app = createSSRApp({
+      setup: () => ({ activeTab: tab, evaluationResultColor, row: { decision, evaluations_completed: completed,
+        evaluation_decision_pending: pending, evaluation_decision: label } }),
+      render: compile(fragment)
+    })
+    const html = await renderToString(app)
+    if (decision !== null) {
+      assert.ok(html.includes(`<span class="decision-tag" style="background-color:${evaluationResultColor(decision)};">${label}</span>`))
+    } else if (tab === 'active' && completed && pending) {
+      assert.match(html, /class="decision-tag pending-decision-tag">Pending/)
+    } else {
+      assert.match(html, /<span>-<\/span>/)
+      assert.doesNotMatch(html, /decision-tag/)
+    }
   }
 })
 

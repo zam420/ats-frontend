@@ -96,7 +96,7 @@
               <span class="overall-result-label">{{ $t('candidatePipeline.hiringDecision') }}:</span>
               <span v-if="candidate.evaluation.decision !== null" class="decision-tag" :style="{ backgroundColor: evaluationResultColor(candidate.evaluation.decision) }">{{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
               <el-tooltip v-else :content="candidate.evaluation.evaluation_decision_pending_on_user_name || $t('candidatePipeline.noCurrentOwner')" placement="top" :hide-after="10" popper-class="candidate-card-tooltip">
-                <span tabindex="0" @keydown.stop>{{ $t('candidatePipeline.pending') }}</span>
+                <span class="decision-tag pending-decision-tag" tabindex="0" @keydown.stop>{{ $t('candidatePipeline.pending') }}</span>
               </el-tooltip>
             </div>
           </article>
@@ -152,8 +152,11 @@
             <span v-else>-</span>
           </template>
           <template #status="{ row }">{{ row.status_name ? $t(evaluationEnumKey(row.status_name)) : '-' }}</template>
-          <template #decision="{ row }">{{ row.decision !== null ? $t(row.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') :
-            row.evaluations_completed && row.evaluation_decision_pending ? $t('candidatePipeline.pending') : '-' }}</template>
+          <template #decision="{ row }">
+            <span v-if="row.decision !== null" class="decision-tag" :style="{ backgroundColor: evaluationResultColor(row.decision) }">{{ $t(row.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
+            <span v-else-if="row.evaluations_completed && row.evaluation_decision_pending" class="decision-tag pending-decision-tag">{{ $t('candidatePipeline.pending') }}</span>
+            <span v-else>-</span>
+          </template>
           <template #evaluation_schedule="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_schedule }}</template>
           <template #evaluation_location_type="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_location_type }}</template>
           <template #evaluation_duration="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_duration }}</template>
@@ -541,6 +544,7 @@ const advance = (id: string, fromIndex: number) => {
 </script>
 
 <style lang="less" scoped>
+@import './evaluationDecisionTag.less';
 .pipeline-page { height: 100%; overflow: auto; padding: 2em 1.5em; }
 .job-switcher { outline: none; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; font: inherit; }
 .pipeline-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 24px; }
@@ -568,7 +572,6 @@ const advance = (id: string, fromIndex: number) => {
 .candidate-detail { display: flex; align-items: center; gap: 6px; color: var(--color-gray); font-size: 11.8px; margin-top: 6px; }
 .evaluation-detail { font-size: 11.8px; margin-top: 6px; }
 .overall-result-label { font-weight: 600; }
-.decision-tag { display: inline-block; margin-left: 4px; padding: 2px 8px; border-radius: 16px; color: #fff; font-size: 11px; font-weight: 500; }
 .evaluation-progress { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .evaluation-progress :deep(.el-progress--line) { width: 100%; }
 .evaluation-progress :deep(.el-progress__text) { font-size: 11.8px !important; }
