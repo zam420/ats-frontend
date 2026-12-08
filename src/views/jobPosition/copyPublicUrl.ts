@@ -14,16 +14,19 @@ const legacyCopy = (text: string) => {
 
 export const isOpenStatus = (status: unknown, openValue: number) => status === 'OPEN' || status === openValue
 
-export const copyJobPublicUrl = async (publicPath: string | null | undefined): Promise<boolean> => {
-  if (!publicPath || !publicPath.startsWith('/')) return false
-  const url = `${window.location.origin}${publicPath}`
+export const copyText = async (text: string): Promise<boolean> => {
   try {
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(text)
       return true
     }
   } catch (error) {
     console.error('Clipboard API failed, falling back', error)
   }
-  return legacyCopy(url)
+  return legacyCopy(text)
+}
+
+export const copyJobPublicUrl = async (publicPath: string | null | undefined): Promise<boolean> => {
+  if (!publicPath || !publicPath.startsWith('/')) return false
+  return copyText(`${window.location.origin}${publicPath}`)
 }

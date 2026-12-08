@@ -116,10 +116,10 @@ test('confirmed final hiring decision remains visible without editable controls'
 
 test('candidate cards show available hiring decisions as colored tags', async () => {
   const template = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor.template.content
-  const fragment = template.match(/<div v-if="candidate\.evaluation\.decision !== null"[^>]*>[\s\S]*?<\/div>/)[0]
-  for (const [decision, label] of [[0, 'candidatePipeline.hire'], [1, 'candidatePipeline.noHire'], [null, null]]) {
+  const fragment = template.match(/<div v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate\.evaluation && candidate\.evaluation\.decision !== null"[^>]*>[\s\S]*?<\/div>/)[0]
+  for (const [decision, index, label] of [[0, 2, 'candidatePipeline.hire'], [1, 3, 'candidatePipeline.noHire'], [null, 3, null], [0, 1, null]]) {
     const app = createSSRApp({
-      setup: () => ({ candidate: { evaluation: { decision } }, evaluationResultColor }),
+      setup: () => ({ candidate: { evaluation: { decision } }, evaluationStageIndex: 2, index, evaluationResultColor }),
       render: compile(fragment)
     })
     app.config.globalProperties.$t = key => key
@@ -128,6 +128,75 @@ test('candidate cards show available hiring decisions as colored tags', async ()
       assert.match(html, /candidatePipeline.hiringDecision:/)
       assert.ok(html.includes(`<span class="decision-tag" style="background-color:${evaluationResultColor(decision)};">${label}</span>`))
     } else assert.doesNotMatch(html, /decision-tag|candidatePipeline.hiringDecision/)
+  }
+})
+
+test('candidate cards show evaluation progress only from the evaluation stage onward', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<el-tooltip v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate\.evaluation"[\s\S]*?<\/el-tooltip>/)[0]
+  for (const [index, evaluation, visible] of [
+    [1, { round_results: [], completed_rounds: 1, total_rounds: 2 }, false],
+    [2, { round_results: [], completed_rounds: 1, total_rounds: 2 }, true],
+    [3, { round_results: [], completed_rounds: 1, total_rounds: 2 }, true],
+    [3, null, false]
+  ]) {
+    const app = createSSRApp({
+      setup: () => ({ index, evaluationStageIndex: 2, candidate: { evaluation },
+        evaluationPercentage: () => 50, evaluationColor: () => '#166534' }),
+      render: compile(fragment)
+    })
+    app.config.globalProperties.$t = key => key
+    app.component('ElTooltip', defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }))
+    app.component('ElProgress', defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }))
+    const html = await renderToString(app)
+    assert.equal(html.includes('evaluation-progress'), visible)
+    if (visible) assert.match(html, /1\/2/)
+  }
+})
+
+test('schedule location labels follow the selected type', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/components/CandidateEvaluations.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<template v-if="dialogMode === 'schedule'">[\s\S]*?<\/template>/)[0]
+  for (const [type, expected] of [['ONLINE', 'candidatePipeline.evaluationLink'], ['ONSITE', 'candidatePipeline.evaluationLocation']]) {
+    const app = createSSRApp({
+      setup: () => ({ dialogMode: 'schedule', form: { locationType: type, location: '' } }),
+      render: compile(fragment)
+    })
+    app.config.globalProperties.$t = key => key
+    app.component('ElFormItem', defineComponent({ props: ['label'], setup: (props, { slots }) => () => h('div', [props.label, slots.default?.()]) }))
+    app.component('ElRadioGroup', defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }))
+    app.component('ElRadio', defineComponent({ setup: (_, { slots }) => () => h('span', slots.default?.()) }))
+    app.component('ElInput', defineComponent({ setup: () => () => h('input') }))
+    const html = await renderToString(app)
+    assert.ok(html.includes('candidatePipeline.evaluationLocationType'))
+    assert.ok(html.includes(expected))
+    assert.match(html, /maxlength="1000"/)
+  }
+})
+
+test('scheduled and interviewed rounds show copyable evaluation details beside duration', async () => {
+  const parent = parse(readFileSync(new URL('../src/views/jobPosition/components/CandidateEvaluations.vue', import.meta.url), 'utf8')).descriptor.template.content
+  assert.equal((parent.match(/<EvaluationScheduleDetails /g) ?? []).length, 2)
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/components/EvaluationScheduleDetails.vue', import.meta.url), 'utf8')).descriptor.template.content
+  for (const [locationType, location, label] of [
+    ['ONLINE', 'https://example.com/meeting', 'candidatePipeline.evaluationLink'],
+    ['ONSITE', 'Office 101', 'candidatePipeline.evaluationLocation'],
+    [null, null, 'candidatePipeline.evaluationLocation']
+  ]) {
+    const app = createSSRApp({
+      setup: () => ({ duration: 60, locationType, location, copyLocation: () => {} }),
+      render: compile(template)
+    })
+    app.config.globalProperties.$t = key => key
+    app.component('Timer', defineComponent({ setup: () => () => null }))
+    app.component('CopyDocument', defineComponent({ setup: () => () => h('svg') }))
+    app.component('ElIcon', defineComponent({ setup: (_, { slots }) => () => h('span', slots.default?.()) }))
+    app.component('ElTooltip', defineComponent({ setup: (_, { slots }) => () => h('div', [slots.content?.(), slots.default?.()]) }))
+    const html = await renderToString(app)
+    assert.ok(html.includes(label))
+    assert.ok(html.includes(`class="location-tooltip">${location || '-'}</span>`))
+    assert.match(html, /<button[^>]*><span><svg/)
+    assert.equal(/<button[^>]*disabled/.test(html), !location)
   }
 })
 

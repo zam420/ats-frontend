@@ -37,10 +37,10 @@
                 <span v-if="statusDate(round)" class="date-with-icon">
                   <el-icon v-if="round.status === 1"><Calendar /></el-icon> {{ formatStatusDate(round) }}
                 </span>
-                <span v-if="round.status === 1 && round.duration_minutes" class="duration"><el-icon><Timer /></el-icon> {{ $t('candidatePipeline.durationMinutes', { count: round.duration_minutes }) }}</span>
+                <EvaluationScheduleDetails v-if="round.status === 1 && round.duration_minutes" :duration="round.duration_minutes" :location-type="round.location_type" :location="round.location" />
               </p>
               <p v-if="round.status > 1 && round.status !== 6 && round.scheduled_at">{{ $t('candidatePipeline.interviewedAt') }}: {{ formatDate(round.scheduled_at) }}
-                <span v-if="round.duration_minutes" class="duration"><el-icon><Timer /></el-icon> {{ $t('candidatePipeline.durationMinutes', { count: round.duration_minutes }) }}</span>
+                <EvaluationScheduleDetails v-if="round.duration_minutes" :duration="round.duration_minutes" :location-type="round.location_type" :location="round.location" />
               </p>
             </div>
             <div class="controls">
@@ -115,7 +115,7 @@
         <el-button v-if="!feedbackReadOnly" type="primary" :loading="saving" :disabled="feedbackLoading" @click="submitFeedback(true)">{{ $t('candidatePipeline.submitFeedback') }}</el-button>
       </template>
     </el-dialog>
-    <el-dialog v-model="dialogOpen" :title="$t(dialogTitle)" width="min(500px, 90vw)" :align-center="true"
+    <el-dialog v-model="dialogOpen" :title="$t(dialogTitle)" :width="dialogMode === 'schedule' ? 'min(600px, 90vw)' : 'min(500px, 90vw)'" :align-center="true"
       :close-on-click-modal="!saving" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form label-position="top" :disabled="saving" @submit.prevent="submitDialog">
         <p v-if="dialogMode === 'cancel'">{{ $t('candidatePipeline.confirmCancelRound') }}</p>
@@ -135,11 +135,22 @@
           </el-form-item>
         </template>
         <el-form-item v-if="dialogMode === 'schedule'" :label="$t('candidatePipeline.scheduleTime')" required>
-          <el-date-picker v-model="form.scheduledAt" type="datetime" />
+          <el-date-picker v-model="form.scheduledAt" class="schedule-short-input" type="datetime" />
         </el-form-item>
         <el-form-item v-if="dialogMode === 'schedule'" :label="$t('candidatePipeline.interviewDuration')" required>
-          <el-input-number v-model="form.durationMinutes" :min="1" :precision="0" />
+          <el-input-number v-model="form.durationMinutes" class="schedule-short-input" :min="1" :precision="0" />
         </el-form-item>
+        <template v-if="dialogMode === 'schedule'">
+          <el-form-item :label="$t('candidatePipeline.evaluationLocationType')" required>
+            <el-radio-group v-model="form.locationType">
+              <el-radio label="ONLINE">{{ $t('candidatePipeline.locationOnline') }}</el-radio>
+              <el-radio label="ONSITE">{{ $t('candidatePipeline.locationOnsite') }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item :label="$t(form.locationType === 'ONLINE' ? 'candidatePipeline.evaluationLink' : 'candidatePipeline.evaluationLocation')">
+            <el-input v-model="form.location" class="full-width" maxlength="1000" show-word-limit />
+          </el-form-item>
+        </template>
         <el-form-item v-if="dialogMode === 'add' || dialogMode === 'interviewers'" :label="$t('candidatePipeline.interviewer')">
           <el-select v-model="form.interviewers" class="interviewer-select full-width" multiple collapse-tags :max-collapse-tags="2" collapse-tags-tooltip filterable clearable @mouseover="showFullTagText">
             <el-option v-for="user in evaluations?.interviewers ?? []" :key="user.id" :value="user.id" :label="`${user.name} (${user.email})`" class="form-select-li">
@@ -157,7 +168,8 @@
 </template>
 
 <script setup lang="ts">
-import { Calendar, CaretRight, Check, CircleCheck, Clock, Close, Timer } from '@element-plus/icons-vue'
+import { Calendar, CaretRight, Check, CircleCheck, Clock, Close } from '@element-plus/icons-vue'
+import EvaluationScheduleDetails from './EvaluationScheduleDetails.vue'
 import {
   getCandidateEvaluations, scheduleEvaluation, cancelEvaluationRound, changeEvaluationInterviewers,
   addEvaluationRound, decideEvaluations, getEvaluationFeedback, getSubmittedEvaluationFeedback, saveEvaluationFeedback, recordEvaluationResult
@@ -194,8 +206,8 @@ const feedback = reactive<{ result: EvaluationResult | null; result_name: string
 })
 const dialogMode = ref<'schedule' | 'interviewers' | 'add' | 'cancel' | 'decision'>('add')
 const selectedRound = ref<string>()
-const form = reactive<{ name: string; description: string; roundType: 0 | 1 | 2 | 3; scheduledAt: Date | null; durationMinutes: number | undefined; interviewers: string[]; addAfterRoundId: string }>({
-  name: '', description: '', roundType: 3, scheduledAt: null, durationMinutes: undefined, interviewers: [], addAfterRoundId: ''
+const form = reactive<{ name: string; description: string; roundType: 0 | 1 | 2 | 3; scheduledAt: Date | null; durationMinutes: number | undefined; locationType: 'ONLINE' | 'ONSITE'; location: string; interviewers: string[]; addAfterRoundId: string }>({
+  name: '', description: '', roundType: 3, scheduledAt: null, durationMinutes: undefined, locationType: 'ONLINE', location: '', interviewers: [], addAfterRoundId: ''
 })
 const roundTypes = ['roundTypeHr', 'roundTypeFunctional', 'roundTypeExecutive', 'roundTypeCustom']
 const dialogTitle = computed(() => `candidatePipeline.${dialogMode.value === 'add' ? 'addRound' : dialogMode.value === 'schedule' ? 'schedule' : dialogMode.value === 'cancel' ? 'cancelRound' : dialogMode.value === 'decision' ? 'finalHiringDecision' : 'changeInterviewers'}`)
@@ -254,6 +266,8 @@ const load = async () => {
           || (item.result === null ? item.result_name !== null : typeof item.result_name !== 'string' || !item.result_name)
           || (item.submitted_at !== null && (typeof item.submitted_at !== 'string' || Number.isNaN(new Date(item.submitted_at).getTime()))))
         || (round.duration_minutes !== null && (!Number.isInteger(round.duration_minutes) || round.duration_minutes <= 0))
+        || (round.location_type !== null && round.location_type !== 'ONLINE' && round.location_type !== 'ONSITE')
+        || (round.location !== null && (typeof round.location !== 'string' || round.location.length > 1000))
         || (round.status_changed_at !== null && Number.isNaN(new Date(round.status_changed_at).getTime()))
         || (round.result !== null && ![0, 1, 3, 4].includes(round.result))
         || (round.result === null ? round.result_name !== null : typeof round.result_name !== 'string' || !round.result_name)
@@ -383,6 +397,8 @@ const openSchedule = (round: Round) => {
   selectedRound.value = round.id
   form.scheduledAt = new Date()
   form.durationMinutes = 60
+  form.locationType = round.location_type ?? 'ONLINE'
+  form.location = round.location ?? ''
   dialogOpen.value = true
 }
 const openDecision = () => {
@@ -418,13 +434,16 @@ const submitDialog = () => {
     }))
   } else if (dialogMode.value === 'schedule') {
     if (!selectedRound.value || !form.scheduledAt || Number.isNaN(form.scheduledAt.getTime())
-      || !form.durationMinutes || !Number.isInteger(form.durationMinutes) || form.durationMinutes < 1) {
+      || !form.durationMinutes || !Number.isInteger(form.durationMinutes) || form.durationMinutes < 1
+      || (form.locationType !== 'ONLINE' && form.locationType !== 'ONSITE') || form.location.length > 1000) {
       ElMessage.error($t('candidatePipeline.requiredEvaluationFields')); return
     }
     const roundId = selectedRound.value
     const scheduledAt = form.scheduledAt.toISOString()
     const duration = form.durationMinutes
-    void mutate(() => scheduleEvaluation(props.candidateId, roundId, scheduledAt, duration))
+    const locationType = form.locationType
+    const location = form.location.trim() || null
+    void mutate(() => scheduleEvaluation(props.candidateId, roundId, scheduledAt, duration, locationType, location))
   } else if (dialogMode.value === 'cancel' && selectedRound.value) {
     const roundId = selectedRound.value
     void mutate(() => cancelEvaluationRound(props.candidateId, roundId))
@@ -477,7 +496,7 @@ small { color: var(--color-gray); font-weight: normal; }
 .result-tag { display: inline-block; color: #fff; border-radius: 16px; padding: 5px 16px; font-size: 13px; font-weight: 500; width: fit-content; }
 .result-tag-interviewer { padding: 3px 14px; font-size: 12.3px;}
 @media (max-width: 700px) { .interviewer-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.duration { display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; }
+.schedule-short-input.el-date-editor, .schedule-short-input.el-input-number { width: min(220px, 100%); }
 .full-width { width: 100%; }
 .feedback-view dt { font-weight: 600; }
 .feedback-view dd { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 16px; }

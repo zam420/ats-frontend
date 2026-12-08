@@ -60,7 +60,7 @@
                 <div class="candidate-detail"><el-icon><Clock /></el-icon><span>{{ applicationAge(candidate.created_at) }}</span></div>
                 <div class="candidate-detail"><el-icon><Location /></el-icon><span>{{ candidate.current_location }}</span></div>
               </div>
-              <el-tooltip v-if="stage.stage_type === 'EVALUATING' && candidate.evaluation" placement="top" :hide-after="10" popper-class="candidate-card-tooltip">
+              <el-tooltip v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate.evaluation" placement="top" :hide-after="10" popper-class="candidate-card-tooltip">
                 <template #content>
                   <div v-for="(round, roundIndex) in candidate.evaluation.round_results" :key="roundIndex">
                     {{ round.name }}: {{ round.status === 6 ? $t('candidatePipeline.cancelled') : round.result_name === null ? $t('candidatePipeline.pending') : $t(evaluationEnumKey(round.result_name)) }}
@@ -90,12 +90,12 @@
                   <span>{{ candidate.evaluation.current_round_name }}</span>
                 </div>
               </el-tooltip>
-              <div v-if="candidate.evaluation.decision !== null" class="evaluation-detail">
-                <span class="overall-result-label">{{ $t('candidatePipeline.hiringDecision') }}:</span>
-                <span class="decision-tag" :style="{ backgroundColor: evaluationResultColor(candidate.evaluation.decision) }">{{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
-              </div>
             </template>
             <div v-else-if="stage.stage_type === 'EVALUATING'" class="evaluation-detail">{{ $t('candidatePipeline.noEvaluations') }}</div>
+            <div v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate.evaluation && candidate.evaluation.decision !== null" class="evaluation-detail">
+              <span class="overall-result-label">{{ $t('candidatePipeline.hiringDecision') }}:</span>
+              <span class="decision-tag" :style="{ backgroundColor: evaluationResultColor(candidate.evaluation.decision) }">{{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
+            </div>
           </article>
         </div>
       </section>
@@ -232,6 +232,7 @@ const stageColors: Record<PipelineStageType, { background: string; header: strin
 const jobs = ref<PipelineJob[]>([])
 const jobsLoaded = ref(false)
 const board = ref<CandidatePipeline>()
+const evaluationStageIndex = computed(() => board.value?.stages.findIndex(stage => stage.stage_type === 'EVALUATING') ?? -1)
 const loadRejectedCandidates = async () => {
   if (!board.value) throw new Error('Candidate pipeline is not loaded')
   return { result: board.value.rejected_candidates }
@@ -478,7 +479,7 @@ const advance = (id: string, fromIndex: number) => {
   if (!from || !to || candidateIndex < 0) return
   moving.value = true
   const [candidate] = from.candidates.splice(candidateIndex, 1)
-  to.candidates.push(candidate)
+  to.candidates.unshift(candidate)
   const cancelMove = () => {
     to.candidates.splice(to.candidates.findIndex(item => item.id === id), 1)
     from.candidates.splice(candidateIndex, 0, candidate)

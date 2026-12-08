@@ -138,6 +138,8 @@ export interface CandidateEvaluations {
     result_name: string | null
     scheduled_at: string | null
     duration_minutes: number | null
+    location_type: 'ONLINE' | 'ONSITE' | null
+    location: string | null
     status_changed_at: string | null
     submitted_interviewers: string[]
     submitted_feedback: { interviewer_id: string; result: EvaluationResult | null; result_name: string | null; submitted_at: string | null }[]
@@ -189,8 +191,11 @@ const roundUrl = (candidateId: string, roundId: string) =>
   `${evaluationsUrl(candidateId)}/rounds/${encodeURIComponent(roundId)}`
 export const getCandidateEvaluations = (candidateId: string) =>
   http.get<CandidateEvaluations>(evaluationsUrl(candidateId))
-export const scheduleEvaluation = (candidateId: string, roundId: string, scheduledAt: string, durationMinutes: number) =>
-  http.post<boolean>(`${roundUrl(candidateId, roundId)}/schedule`, { scheduled_at: scheduledAt, duration_minutes: durationMinutes })
+export const scheduleEvaluation = (candidateId: string, roundId: string, scheduledAt: string, durationMinutes: number,
+  locationType: 'ONLINE' | 'ONSITE', location: string | null) =>
+  http.post<boolean>(`${roundUrl(candidateId, roundId)}/schedule`, {
+    scheduled_at: scheduledAt, duration_minutes: durationMinutes, location_type: locationType, location
+  })
 export const cancelEvaluationRound = (candidateId: string, roundId: string) =>
   http.post<boolean>(`${roundUrl(candidateId, roundId)}/cancel`)
 export const changeEvaluationInterviewers = (candidateId: string, roundId: string, interviewers: string[]) =>
