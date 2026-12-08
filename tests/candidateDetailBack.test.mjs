@@ -148,10 +148,10 @@ test('confirmed final hiring decision remains visible without editable controls'
 
 test('candidate cards show available hiring decisions as colored tags', async () => {
   const template = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor.template.content
-  const fragment = template.match(/<div v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate\.evaluation && candidate\.evaluation\.decision !== null"[^>]*>[\s\S]*?<\/div>/)[0]
+  const fragment = template.match(/<div v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate\.evaluation && \(candidate\.evaluation\.decision !== null[^>]*>[\s\S]*?<\/div>/)[0]
   for (const [decision, index, label] of [[0, 2, 'candidatePipeline.hire'], [1, 3, 'candidatePipeline.noHire'], [null, 3, null], [0, 1, null]]) {
     const app = createSSRApp({
-      setup: () => ({ candidate: { evaluation: { decision } }, evaluationStageIndex: 2, index, evaluationResultColor }),
+      setup: () => ({ candidate: { evaluation: { decision } }, stage: { stage_type: 'EVALUATING' }, evaluationStageIndex: 2, index, evaluationResultColor }),
       render: compile(fragment)
     })
     app.config.globalProperties.$t = key => key
@@ -160,6 +160,48 @@ test('candidate cards show available hiring decisions as colored tags', async ()
       assert.match(html, /candidatePipeline.hiringDecision:/)
       assert.ok(html.includes(`<span class="decision-tag" style="background-color:${evaluationResultColor(decision)};">${label}</span>`))
     } else assert.doesNotMatch(html, /decision-tag|candidatePipeline.hiringDecision/)
+  }
+})
+
+test('candidate cards show pending decisions and their assignee only in the evaluation stage', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<div v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate\.evaluation && \(candidate\.evaluation\.decision !== null[^>]*>[\s\S]*?<\/div>/)[0]
+  for (const [completed, pending, stageType, visible] of [
+    [true, true, 'EVALUATING', true], [false, true, 'EVALUATING', false],
+    [true, false, 'EVALUATING', false], [true, true, 'HIRED', false]
+  ]) {
+    const app = createSSRApp({
+      setup: () => ({ candidate: { evaluation: { decision: null, evaluations_completed: completed,
+        evaluation_decision_pending: pending, evaluation_decision_pending_on_user_name: 'Hiring Manager' } },
+      stage: { stage_type: stageType }, evaluationStageIndex: 2, index: 2, evaluationResultColor }),
+      render: compile(fragment)
+    })
+    app.config.globalProperties.$t = key => key
+    app.component('el-tooltip', defineComponent({ props: ['content'], setup: (props, { slots }) =>
+      () => h('div', { 'data-content': props.content }, slots.default?.()) }))
+    const html = await renderToString(app)
+    if (visible) {
+      assert.match(html, /candidatePipeline.pending/)
+      assert.match(html, /data-content="Hiring Manager"/)
+    } else assert.doesNotMatch(html, /candidatePipeline.pending|Hiring Manager/)
+  }
+})
+
+test('job evaluation table shows pending only when both application flags are true', async () => {
+  const template = parse(readFileSync(new URL('../src/views/jobPosition/CandidatePipeline.vue', import.meta.url), 'utf8')).descriptor.template.content
+  const fragment = template.match(/<template #decision="\{ row \}">[\s\S]*?<\/template>/)[0]
+    .replace('<template #decision="{ row }">', '<span>').replace('</template>', '</span>')
+  for (const [decision, completed, pending, label] of [
+    [null, true, true, 'candidatePipeline.pending'], [null, false, true, '-'],
+    [null, true, false, '-'], [0, true, false, 'candidatePipeline.hire'],
+    [1, true, false, 'candidatePipeline.noHire']
+  ]) {
+    const app = createSSRApp({
+      setup: () => ({ row: { decision, evaluations_completed: completed, evaluation_decision_pending: pending } }),
+      render: compile(fragment)
+    })
+    app.config.globalProperties.$t = key => key
+    assert.match(await renderToString(app), new RegExp(`<span>${label}</span>`))
   }
 })
 

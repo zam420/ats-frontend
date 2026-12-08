@@ -71,7 +71,8 @@ test('all-jobs evaluations filter and sort every displayed field within each tab
   const item = (id, closed, values) => ({
     id, job_id: `job-${id}`, closed, onboarded: false, first_name: id, last_name: 'Person', preferred_name: null,
     email: `${id}@example.test`, created_at: '2025-01-01T10:00:00', round_name: 'Alpha',
-    interviewers: ['Alice', 'Bob'], status_name: 'SCHEDULED', decision: 0, phone: '+1',
+    interviewers: ['Alice', 'Bob'], status_name: 'SCHEDULED', decision: 0, evaluations_completed: false,
+    evaluation_decision_pending: false, phone: '+1',
     scheduled_at: '2025-12-01T10:00:00Z', duration_minutes: 9, location_type: 'ONLINE',
     current_location: 'Athens', resume_name: 'cv.pdf', job_title: 'Architect', job_status: 1,
     job_department: 'Accounting', closed_at_stage_name: null, closed_at_stage_type: null, closed_reason: null,
@@ -134,7 +135,20 @@ test('all-jobs evaluations filter and sort every displayed field within each tab
   assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: 1 })).result.data_list.map(row => row.id), ['Ada', 'Zara'])
   assert.deepEqual((await load.loadEvaluations({ order_by: 'evaluation_duration', order: -1 })).result.data_list.map(row => row.id), ['Zara', 'Ada'])
   assert.equal((await load.loadEvaluations({ evaluation_duration: 'not searchable' })).result.total_count, 2)
+  first.decision = null
+  first.evaluations_completed = true
+  first.evaluation_decision_pending = true
+  assert.equal((await load.loadEvaluations({ name: 'Ada' })).result.data_list[0].evaluation_decision, 'candidatePipeline.pending')
+  assert.deepEqual((await load.loadEvaluations({ evaluation_decision: 'candidatePipeline.pending' })).result.data_list.map(row => row.id), ['Ada'])
+  first.evaluation_decision_pending = false
+  assert.equal((await load.loadEvaluations({ name: 'Ada' })).result.data_list[0].evaluation_decision, '-')
+  first.decision = 0
+  first.evaluations_completed = false
   activeTab.value = 'onboarded'
+  onboarded.decision = null
+  onboarded.evaluations_completed = true
+  onboarded.evaluation_decision_pending = true
+  assert.equal((await load.loadEvaluations({ name: 'Onboarded' })).result.data_list[0].evaluation_decision, '-')
   assert.deepEqual(load.columns.value.map(column => column.prop), commonColumns)
   assert.deepEqual((await load.loadEvaluations({})).result.data_list.map(row => row.id), ['Onboarded', 'Both'])
   activeTab.value = 'closed'

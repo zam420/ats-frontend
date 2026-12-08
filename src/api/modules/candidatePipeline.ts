@@ -56,6 +56,9 @@ export interface PipelineCandidate {
     cancelled: number
     round_results: { name: string; result: EvaluationResult | null; result_name: string | null; status: EvaluationRoundStatus }[]
     decision: 0 | 1 | null
+    evaluations_completed: boolean
+    evaluation_decision_pending: boolean
+    evaluation_decision_pending_on_user_name: string | null
   } | null
 }
 export interface PipelineStage {
@@ -79,6 +82,8 @@ export interface PipelineEvaluation {
   status: EvaluationRoundStatus | null
   status_name: string | null
   decision: 0 | 1 | null
+  evaluations_completed: boolean
+  evaluation_decision_pending: boolean
   scheduled_at: string | null
   location_type: 'ONLINE' | 'ONSITE' | null
   duration_minutes: number | null

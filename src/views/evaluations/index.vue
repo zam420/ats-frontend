@@ -131,6 +131,7 @@ const loadEvaluations = async (params: Record<string, unknown>) => {
           || (item.consider_for_other_openings !== null && typeof item.consider_for_other_openings !== 'boolean')
           || (item.status_name !== null && typeof item.status_name !== 'string')
           || (item.decision !== null && item.decision !== 0 && item.decision !== 1)
+          || typeof item.evaluations_completed !== 'boolean' || typeof item.evaluation_decision_pending !== 'boolean'
           || (item.scheduled_at !== null && (typeof item.scheduled_at !== 'string' || !moment(item.scheduled_at).isValid()))
           || (item.location_type !== null && item.location_type !== 'ONLINE' && item.location_type !== 'ONSITE')
           || (item.duration_minutes !== null && (!Number.isInteger(item.duration_minutes) || item.duration_minutes < 1))
@@ -156,7 +157,8 @@ const loadEvaluations = async (params: Record<string, unknown>) => {
         round_name: item.round_name || '-',
         interviewer_names: item.interviewers.length ? item.interviewers.join(', ') : '-',
         evaluation_status: item.status_name ? $t(evaluationEnumKey(item.status_name)) : '-',
-        evaluation_decision: item.decision === null ? '-' : $t(item.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire'),
+        evaluation_decision: item.decision !== null ? $t(item.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire')
+          : tab === 'active' && item.evaluations_completed && item.evaluation_decision_pending ? $t('candidatePipeline.pending') : '-',
         ...evaluationScheduleValues(item, $t),
         job_status_label: $t(statusKeys[item.job_status]),
         job_department: item.job_department || '-',

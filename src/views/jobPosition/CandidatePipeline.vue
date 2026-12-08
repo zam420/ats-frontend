@@ -92,9 +92,12 @@
               </el-tooltip>
             </template>
             <div v-else-if="stage.stage_type === 'EVALUATING'" class="evaluation-detail">{{ $t('candidatePipeline.noEvaluations') }}</div>
-            <div v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate.evaluation && candidate.evaluation.decision !== null" class="evaluation-detail">
+            <div v-if="evaluationStageIndex >= 0 && index >= evaluationStageIndex && candidate.evaluation && (candidate.evaluation.decision !== null || (stage.stage_type === 'EVALUATING' && candidate.evaluation.evaluations_completed && candidate.evaluation.evaluation_decision_pending))" class="evaluation-detail">
               <span class="overall-result-label">{{ $t('candidatePipeline.hiringDecision') }}:</span>
-              <span class="decision-tag" :style="{ backgroundColor: evaluationResultColor(candidate.evaluation.decision) }">{{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
+              <span v-if="candidate.evaluation.decision !== null" class="decision-tag" :style="{ backgroundColor: evaluationResultColor(candidate.evaluation.decision) }">{{ $t(candidate.evaluation.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</span>
+              <el-tooltip v-else :content="candidate.evaluation.evaluation_decision_pending_on_user_name || $t('candidatePipeline.noCurrentOwner')" placement="top" :hide-after="10" popper-class="candidate-card-tooltip">
+                <span tabindex="0" @keydown.stop>{{ $t('candidatePipeline.pending') }}</span>
+              </el-tooltip>
             </div>
           </article>
         </div>
@@ -149,7 +152,8 @@
             <span v-else>-</span>
           </template>
           <template #status="{ row }">{{ row.status_name ? $t(evaluationEnumKey(row.status_name)) : '-' }}</template>
-          <template #decision="{ row }">{{ row.decision === null ? '-' : $t(row.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') }}</template>
+          <template #decision="{ row }">{{ row.decision !== null ? $t(row.decision === 0 ? 'candidatePipeline.hire' : 'candidatePipeline.noHire') :
+            row.evaluations_completed && row.evaluation_decision_pending ? $t('candidatePipeline.pending') : '-' }}</template>
           <template #evaluation_schedule="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_schedule }}</template>
           <template #evaluation_location_type="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_location_type }}</template>
           <template #evaluation_duration="{ row }">{{ evaluationScheduleValues(row, $t).evaluation_duration }}</template>
@@ -362,7 +366,9 @@ const loadBoard = async () => {
             || (round.result !== null && ![0, 1, 3, 4].includes(round.result))
             || ((round.status === 5) !== (round.result !== null))
             || (round.result === null ? round.result_name !== null : typeof round.result_name !== 'string' || !round.result_name))
-          || (evaluation.decision !== null && evaluation.decision !== 0 && evaluation.decision !== 1))) {
+          || (evaluation.decision !== null && evaluation.decision !== 0 && evaluation.decision !== 1)
+          || typeof evaluation.evaluations_completed !== 'boolean' || typeof evaluation.evaluation_decision_pending !== 'boolean'
+          || (evaluation.evaluation_decision_pending_on_user_name !== null && typeof evaluation.evaluation_decision_pending_on_user_name !== 'string'))) {
           throw new Error('Invalid candidate evaluation summary')
         }
       }
@@ -388,7 +394,8 @@ const loadBoard = async () => {
       if (!Array.isArray(candidate.interviewers) || candidate.interviewers.some(name => typeof name !== 'string')
           || (candidate.status !== null && ![0, 1, 3, 4, 5, 6].includes(candidate.status))
           || (candidate.status === null ? candidate.status_name !== null : typeof candidate.status_name !== 'string' || !candidate.status_name)
-          || (candidate.decision !== null && candidate.decision !== 0 && candidate.decision !== 1))
+          || (candidate.decision !== null && candidate.decision !== 0 && candidate.decision !== 1)
+          || typeof candidate.evaluations_completed !== 'boolean' || typeof candidate.evaluation_decision_pending !== 'boolean')
         throw new Error('Invalid candidate evaluation')
     }
     if (version === loadVersion) board.value = response.result
