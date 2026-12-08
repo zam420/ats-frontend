@@ -193,7 +193,7 @@ const roundUrl = (candidateId: string, roundId: string) =>
 export const getCandidateEvaluations = (candidateId: string) =>
   http.get<CandidateEvaluations>(evaluationsUrl(candidateId))
 export const scheduleEvaluation = (candidateId: string, roundId: string, scheduledAt: string, durationMinutes: number,
-  locationType: 'ONLINE' | 'ONSITE', location: string | null) =>
+  locationType: 'ONLINE' | 'ONSITE', location: string) =>
   http.post<boolean>(`${roundUrl(candidateId, roundId)}/schedule`, {
     scheduled_at: scheduledAt, duration_minutes: durationMinutes, location_type: locationType, location
   })

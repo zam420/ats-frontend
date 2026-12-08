@@ -147,7 +147,7 @@
               <el-radio label="ONSITE">{{ $t('candidatePipeline.locationOnsite') }}</el-radio>
             </el-radio-group>
           </el-form-item>
-          <el-form-item :label="$t(form.locationType === 'ONLINE' ? 'candidatePipeline.evaluationLink' : 'candidatePipeline.evaluationLocation')">
+          <el-form-item :label="$t(form.locationType === 'ONLINE' ? 'candidatePipeline.evaluationLink' : 'candidatePipeline.evaluationLocation')" required>
             <el-input v-model="form.location" class="full-width" maxlength="1000" show-word-limit />
           </el-form-item>
         </template>
@@ -435,14 +435,14 @@ const submitDialog = () => {
   } else if (dialogMode.value === 'schedule') {
     if (!selectedRound.value || !form.scheduledAt || Number.isNaN(form.scheduledAt.getTime())
       || !form.durationMinutes || !Number.isInteger(form.durationMinutes) || form.durationMinutes < 1
-      || (form.locationType !== 'ONLINE' && form.locationType !== 'ONSITE') || form.location.length > 1000) {
+      || (form.locationType !== 'ONLINE' && form.locationType !== 'ONSITE') || !form.location.trim() || form.location.length > 1000) {
       ElMessage.error($t('candidatePipeline.requiredEvaluationFields')); return
     }
     const roundId = selectedRound.value
     const scheduledAt = form.scheduledAt.toISOString()
     const duration = form.durationMinutes
     const locationType = form.locationType
-    const location = form.location.trim() || null
+    const location = form.location.trim()
     void mutate(() => scheduleEvaluation(props.candidateId, roundId, scheduledAt, duration, locationType, location))
   } else if (dialogMode.value === 'cancel' && selectedRound.value) {
     const roundId = selectedRound.value

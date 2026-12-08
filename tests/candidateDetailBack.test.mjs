@@ -163,14 +163,35 @@ test('schedule location labels follow the selected type', async () => {
       render: compile(fragment)
     })
     app.config.globalProperties.$t = key => key
-    app.component('ElFormItem', defineComponent({ props: ['label'], setup: (props, { slots }) => () => h('div', [props.label, slots.default?.()]) }))
+    app.component('ElFormItem', defineComponent({ props: { label: String, required: Boolean }, setup: (props, { slots }) =>
+      () => h('div', { 'data-label': props.label, 'data-required': String(props.required) }, [props.label, slots.default?.()]) }))
     app.component('ElRadioGroup', defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }))
     app.component('ElRadio', defineComponent({ setup: (_, { slots }) => () => h('span', slots.default?.()) }))
     app.component('ElInput', defineComponent({ setup: () => () => h('input') }))
     const html = await renderToString(app)
     assert.ok(html.includes('candidatePipeline.evaluationLocationType'))
-    assert.ok(html.includes(expected))
+    assert.ok(html.includes(`data-label="${expected}" data-required="true"`))
     assert.match(html, /maxlength="1000"/)
+  }
+})
+
+test('schedule rejects blank locations and submits trimmed values for both location types', () => {
+  const script = parse(readFileSync(new URL('../src/views/jobPosition/components/CandidateEvaluations.vue', import.meta.url), 'utf8')).descriptor.scriptSetup.content
+  const submit = script.match(/const submitDialog = \(\) => \{[\s\S]*?\r?\n\}\r?\nconst saveConflictResult/)[0]
+    .replace(/\r?\nconst saveConflictResult$/, '')
+  for (const type of ['ONLINE', 'ONSITE']) {
+    for (const [location, valid] of [['', false], ['   \t', false], ['  Office  ', true], ['x'.repeat(1000), true], ['x'.repeat(1001), false]]) {
+      const form = { scheduledAt: new Date('2026-11-25T10:00:00Z'), durationMinutes: 45, locationType: type, location }
+      const calls = []
+      const errors = []
+      const invoke = new Function('dialogMode', 'selectedRound', 'form', 'ElMessage', '$t', 'mutate', 'scheduleEvaluation', 'props',
+        `${submit}; submitDialog()`)
+      invoke({ value: 'schedule' }, { value: 'round' }, form, { error: message => errors.push(message) },
+        key => key, action => action(), (...args) => calls.push(args), { candidateId: 'candidate' })
+      assert.equal(calls.length, valid ? 1 : 0, `${type}: ${location.length}`)
+      assert.equal(errors.length, valid ? 0 : 1)
+      if (valid) assert.deepEqual(calls[0], ['candidate', 'round', '2026-11-25T10:00:00.000Z', 45, type, location.trim()])
+    }
   }
 })
 
