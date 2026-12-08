@@ -60,7 +60,7 @@ test('concluded statistics remain visible while an empty chart is hidden', async
   const dependencies = {
     vue: { defineComponent },
     '@/api/modules/dashboard': {},
-    '@/enums/userPermission': { UserPermissionEnum: { DASHHRA: 'dashhra', DASHREC: 'dashrec' } },
+    '@/enums/userPermission': { UserPermissionEnum: { DASHHRA: 'dashhra', DASHREC: 'dashrec', DASHHM: 'dashhm' } },
     '@/hooks/useLocale': { useLocale: () => ({ $t: key => key, currentLocale: ref('en') }) },
     '@/store/modules/global': { useGlobalStore: () => ({ permissions: ['dashhra'], userInfo: {} }) }
   }
@@ -146,7 +146,7 @@ test('concluded statistics remain visible while an empty chart is hidden', async
   assert.match(descriptor.styles[0].content, /\.evaluation-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
 })
 
-test('dashboard selects the recruiter endpoint and preserves HRA precedence', async () => {
+test('dashboard selects role endpoints and preserves HRA precedence', async () => {
   const descriptor = parse(readFileSync('src/views/dashboard/index.vue', 'utf8')).descriptor
   const script = compileScript(descriptor, { id: 'dashboard' }).content
   const code = ts.transpileModule(script, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
@@ -159,9 +159,10 @@ test('dashboard selects the recruiter endpoint and preserves HRA precedence', as
     '@/api/modules/dashboard': {
       getStatisticsPeriods: async () => ({ success: true, result: [] }),
       getHraDashboard: async period => { calls.push(['hra', period]); return { success: true, result } },
-      getRecruiterDashboard: async period => { calls.push(['recruiter', period]); return { success: true, result } }
+      getRecruiterDashboard: async period => { calls.push(['recruiter', period]); return { success: true, result } },
+      getHiringManagerDashboard: async period => { calls.push(['hiringManager', period]); return { success: true, result } }
     },
-    '@/enums/userPermission': { UserPermissionEnum: { DASHHRA: 'dashhra', DASHREC: 'dashrec' } },
+    '@/enums/userPermission': { UserPermissionEnum: { DASHHRA: 'dashhra', DASHREC: 'dashrec', DASHHM: 'dashhm' } },
     '@/hooks/useLocale': { useLocale: () => ({ $t: key => key, currentLocale: ref('en') }) },
     '@/store/modules/global': { useGlobalStore: () => store }
   }
@@ -183,9 +184,14 @@ test('dashboard selects the recruiter endpoint and preserves HRA precedence', as
   await load()
   assert.equal(bindings.dashboardType.value, 'hra')
   assert.deepEqual(calls, [['recruiter', 1], ['hra', 2]])
+  store.permissions = ['dashhm']
+  await load()
+  assert.equal(bindings.dashboardType.value, 'hiringManager')
+  assert.deepEqual(bindings.data.value, result)
+  assert.deepEqual(calls, [['recruiter', 1], ['hra', 2], ['hiringManager', 2]])
   store.permissions = []
   await load()
   assert.equal(bindings.dashboardType.value, null)
   assert.equal(bindings.data.value, null)
-  assert.equal(calls.length, 2)
+  assert.equal(calls.length, 3)
 })

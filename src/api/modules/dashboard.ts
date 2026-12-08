@@ -37,3 +37,4 @@ export interface DashboardData {
 export const getStatisticsPeriods = () => http.get<StatisticsPeriod[]>('/api/dashboard/periods')
 export const getHraDashboard = (period: number) => http.get<DashboardData>('/api/dashboard/hra', { period })
 export const getRecruiterDashboard = (period: number) => http.get<DashboardData>('/api/dashboard/recruiter', { period })
+export const getHiringManagerDashboard = (period: number) => http.get<DashboardData>('/api/dashboard/hiring-manager', { period })

@@ -70,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import { getHraDashboard, getRecruiterDashboard, getStatisticsPeriods, type DashboardData, type EvaluationCounts, type StatisticsPeriod } from '@/api/modules/dashboard'
+import { getHraDashboard, getRecruiterDashboard, getHiringManagerDashboard, getStatisticsPeriods, type DashboardData, type EvaluationCounts, type StatisticsPeriod } from '@/api/modules/dashboard'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { useLocale } from '@/hooks/useLocale'
 import { useGlobalStore } from '@/store/modules/global'
@@ -78,7 +78,8 @@ import { useGlobalStore } from '@/store/modules/global'
 const store = useGlobalStore()
 const { $t, currentLocale } = useLocale()
 const dashboardType = computed(() => store.permissions.includes(UserPermissionEnum.DASHHRA) ? 'hra'
-  : store.permissions.includes(UserPermissionEnum.DASHREC) ? 'recruiter' : null)
+  : store.permissions.includes(UserPermissionEnum.DASHREC) ? 'recruiter'
+    : store.permissions.includes(UserPermissionEnum.DASHHM) ? 'hiringManager' : null)
 const period = ref(1)
 const periods = ref<StatisticsPeriod[]>([])
 const data = ref<DashboardData | null>(null)
@@ -141,7 +142,8 @@ watch([period, currentLocale, dashboardType], async () => {
     const [options, dashboard] = await Promise.all([
       getStatisticsPeriods(),
       dashboardType.value === 'hra' ? getHraDashboard(period.value)
-        : dashboardType.value === 'recruiter' ? getRecruiterDashboard(period.value) : Promise.resolve(null)
+        : dashboardType.value === 'recruiter' ? getRecruiterDashboard(period.value)
+          : dashboardType.value === 'hiringManager' ? getHiringManagerDashboard(period.value) : Promise.resolve(null)
     ])
     if (current !== requestId) return
     if (!options?.success || !Array.isArray(options.result) ||
@@ -168,28 +170,30 @@ onBeforeUnmount(() => { requestId++ })
 .period-control .el-select { width: 220px; }
 .dashboard-content { min-height: 120px; }
 .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-.detail-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 20px; margin-top: 20px; }
-.evaluation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: 20px; margin-top: 14px; }
+.evaluation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 14px; }
 .widget { background: white; border: 1px solid #e7eaf0; border-radius: 10px; padding: 24px; }
-.widget h2 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+.widget h2 { margin: 0 0 10px; font-size: 15.5px; font-weight: 600; }
 .summary-values { display: flex; align-items: baseline; gap: 12px; }
-.summary-values > strong { font-size: 22px; }
+.summary-values > strong { font-size: 18px; }
 .summary-card { padding-top:14px; padding-bottom:14px;}
 .summary-card p { color: #16835d; margin: 0; white-space: nowrap; }
 .summary-card p.decrease { color: #c14343; }
 .stage { margin-top: 18px; }
 .stage-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.concluded-candidates { display: flex; flex-direction: column; }
+.active-candidates { padding-top:14px; padding-bottom:14px;}
+.concluded-candidates { display: flex; flex-direction: column; padding-top:14px; padding-bottom:14px;}
 .concluded-content { margin: auto 0; }
 .concluded-chart { width: 112px; height: 112px; margin: 0 auto 12px; border-radius: 50%; }
 .concluded-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eef0f4; }
 .concluded-label { display: flex; align-items: center; gap: 8px; }
 .concluded-color { width: 10px; height: 10px; flex: none; border-radius: 50%; }
 .concluded-row:last-child { border-bottom: 0; }
+.evaluations-widget { padding-top:14px; padding-bottom:14px;}
 .evaluation-bar-row { margin-top: 18px; }
 .evaluation-bar-track { height: 8px; border-radius: 4px; background: #e9edf4; }
 .evaluation-bar { height: 100%; border-radius: inherit; }
-.my-interviews-widget { display: flex; flex-direction: column; }
+.my-interviews-widget { display: flex; flex-direction: column; padding-top:14px; padding-bottom:14px;}
 @media (max-width: 1000px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .summary-grid, .detail-grid, .evaluation-grid { grid-template-columns: 1fr; }
