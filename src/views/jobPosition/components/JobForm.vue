@@ -148,6 +148,7 @@ import {
 } from '@/api/modules/jobPosition'
 import JobPosition from '@/api/interface/jobPosition'
 import { buildJobDepartmentOptions } from '../jobDepartmentOptions'
+import { isRemoteOnlyOnsite } from '../jobLocationValidation'
 import InterviewProcess from '@/api/interface/evaluationPlan'
 import RecruitmentPipeline from '@/api/interface/recruitmentPipeline'
 import { WorkLocation, WorkLocationEnum } from '@/enums/workLocationEnum'
@@ -495,6 +496,11 @@ const save = async (action?: 'publish' | 'close' | 'saveAs') => {
     return
   }
   const baseForm = getObjectByForms(state.baseForm)
+  if (isRemoteOnlyOnsite(baseForm.work_location ?? [], baseForm.work_arrangement_type_id)) {
+    activeTab.value = 'description'
+    ElMessage.error($t('jobPosition.remoteOnlyOnsite'))
+    return
+  }
   const detailForm = {
     description: jobDescRef.value.getContent()
   }
@@ -633,7 +639,9 @@ getJobFieldsData().then(res => {
   if (!res.success || !data) {
     throw new Error(res.message || 'Job fields are missing')
   }
-  if (!Array.isArray(data.experience_level_types) || !Array.isArray(data.job_functions) || !Array.isArray(data.departments) || !Array.isArray(data.interviewers) || !Array.isArray(data.job_questions_display_mode) ||
+  if (!Array.isArray(data.experience_level_types) || !Array.isArray(data.job_functions) || !Array.isArray(data.currency_types) ||
+      !Array.isArray(data.expat_sponsorship_types) || !data.expat_sponsorship_types.some(option => option.id === 0) ||
+      !Array.isArray(data.departments) || !Array.isArray(data.interviewers) || !Array.isArray(data.job_questions_display_mode) ||
       ![0, 1].every(id => data.job_questions_display_mode.some(option => option.id === id && !!option.name)) ||
       data.job_questions_display_mode.some(option => option.id !== 0 && option.id !== 1)) {
     throw new Error('Job function, experience level, department, interviewer or application display mode options are missing or invalid')
@@ -643,6 +651,8 @@ getJobFieldsData().then(res => {
   setOptions(state.baseForm, 'work_arrangement_type_id', data.work_arrangement_types)
   setOptions(state.baseForm, 'experience_level_type', data.experience_level_types)
   setOptions(state.baseForm, 'job_function', data.job_functions)
+  setOptions(state.baseForm, 'expat_sponsorship', data.expat_sponsorship_types)
+  setOptions(state.internalDetailsForm, 'salary_currency', data.currency_types)
   const departmentItem = state.internalDetailsForm.find(field => field.prop === 'department')
   if (departmentItem) {
     departmentItem.options = buildJobDepartmentOptions(data.departments)
@@ -727,6 +737,8 @@ const getFormsByRes = (
         })
       } else if (item.prop === 'num_of_openings' && (res?.[prop] == null || res?.[prop] === '')) {
         item.value = 1
+      } else if (item.prop === 'expat_sponsorship' && res?.[prop] == null) {
+        item.value = 0
       } else {
         item.value = res?.[prop]
       }
@@ -810,7 +822,8 @@ onMounted(() => {
   .basic-information-form :deep(.el-col:nth-child(3)),
   .basic-information-form :deep(.el-col:nth-child(4)),
   .basic-information-form :deep(.el-col:nth-child(5)),
-  .basic-information-form :deep(.el-col:nth-child(6)) { flex-basis: 20%; max-width: 20%; }
+  .basic-information-form :deep(.el-col:nth-child(6)),
+  .basic-information-form :deep(.el-col:nth-child(7)) { flex-basis: 20%; max-width: 20%; }
 }
 @media (max-width: 991px) {
   .basic-information-form :deep(.el-col) { flex: 0 0 50%; max-width: 50%; }

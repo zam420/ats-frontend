@@ -21,6 +21,10 @@ declare namespace JobPosition {
     work_arrangement_type_id: number
     experience_level_type: number
     job_function: number
+    expat_sponsorship: number
+    min_salary?: string | null
+    max_salary?: string | null
+    salary_currency?: number | null
     application_questions_display_mode: number
     screening_questions: Array<Omit<ScreeningQuestion, 'id'>>
     recruitment_pipeline_rounds: RecruitmentPipeline.RoundParam[]
@@ -77,6 +81,10 @@ declare namespace JobPosition {
     work_arrangement_type?: number
     experience_level_type: number
     job_function: number | null
+    expat_sponsorship: number
+    min_salary: string | null
+    max_salary: string | null
+    salary_currency: number | null
     application_questions_display_mode: ApplicationQuestionsDisplayMode | 0 | 1
     screening_questions?: ScreeningQuestion[] | null
     recruitment_pipeline_rounds?: RecruitmentPipeline.RoundParam[] | null
@@ -121,6 +129,8 @@ declare namespace JobPosition {
     screening_question_types: ScreeningQuestionType[]
   }
   interface JobFieldsData extends JobSearchFields {
+    currency_types: FieldOption[]
+    expat_sponsorship_types: FieldOption[]
     departments: { id: string; name: string; parent: string | null; parent_id: string | null }[]
     job_questions_display_mode: { id: number; name: string }[]
     recruitment_pipelines: FieldOption[]

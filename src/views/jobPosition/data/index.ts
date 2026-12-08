@@ -153,6 +153,15 @@ export const JOB_POSITION_BASIC_FORM: Form.FormItem[] = [
     md: 3
   },
   {
+    label: $t('jobPosition.expatSponsorship'),
+    prop: 'expat_sponsorship',
+    type: FormItemTypeEnum.SELECT,
+    options: [],
+    value: 0,
+    col: 3,
+    md: 3
+  },
+  {
     label: $t('jobPosition.workLocation'),
     prop: 'work_location',
     type: FormItemTypeEnum.TREE_MULTIPLE_SELECT,
@@ -199,6 +208,23 @@ export const JOB_POSITION_INTERNAL_DETAILS_FORM: Form.FormItem[] = [
     type: FormItemTypeEnum.TREE_SELECT,
     options: [],
     required: true
+  },
+  {
+    label: $t('jobPosition.minSalary'),
+    prop: 'min_salary',
+    maxlength: 50
+  },
+  {
+    label: $t('jobPosition.maxSalary'),
+    prop: 'max_salary',
+    maxlength: 50
+  },
+  {
+    label: $t('jobPosition.salaryCurrency'),
+    prop: 'salary_currency',
+    type: FormItemTypeEnum.SELECT,
+    options: [],
+    clearable: true
   }
 ]
 // 职位其他信息
