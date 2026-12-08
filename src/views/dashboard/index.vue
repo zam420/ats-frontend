@@ -70,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import { getHraDashboard, getRecruiterDashboard, getHiringManagerDashboard, getStatisticsPeriods, type DashboardData, type EvaluationCounts, type StatisticsPeriod } from '@/api/modules/dashboard'
+import { getDashboard, getStatisticsPeriods, type DashboardData, type EvaluationCounts, type StatisticsPeriod } from '@/api/modules/dashboard'
 import { UserPermissionEnum } from '@/enums/userPermission'
 import { useLocale } from '@/hooks/useLocale'
 import { useGlobalStore } from '@/store/modules/global'
@@ -141,9 +141,7 @@ watch([period, currentLocale, dashboardType], async () => {
   try {
     const [options, dashboard] = await Promise.all([
       getStatisticsPeriods(),
-      dashboardType.value === 'hra' ? getHraDashboard(period.value)
-        : dashboardType.value === 'recruiter' ? getRecruiterDashboard(period.value)
-          : dashboardType.value === 'hiringManager' ? getHiringManagerDashboard(period.value) : Promise.resolve(null)
+      getDashboard(period.value)
     ])
     if (current !== requestId) return
     if (!options?.success || !Array.isArray(options.result) ||
