@@ -101,7 +101,20 @@ export const staticRouter: RouteRecordRaw[] = [
       const globalStore = useGlobalStore()
       return `/${globalStore.defaultUrl || ROUTER_HOME}`
     },
-    children: []
+    children: [
+      {
+        path: '/:boardPath?/profile',
+        name: 'staff-account-profile',
+        component: () => import('@/views/account/Profile.vue'),
+        meta: { title: 'Profile', authOnly: true, isHide: true }
+      },
+      {
+        path: '/:boardPath?/password',
+        name: 'staff-account-password',
+        component: () => import('@/views/account/Password.vue'),
+        meta: { title: 'Change Password', authOnly: true, isHide: true }
+      }
+    ]
   }
 ]
 

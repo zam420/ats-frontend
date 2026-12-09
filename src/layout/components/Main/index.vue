@@ -1,5 +1,5 @@
 <template>
-  <ElMain>
+  <ElMain :class="{ 'account-main': route.name === 'staff-account-profile' || route.name === 'staff-account-password' }">
     <RouterView v-slot="{ Component, route }">
       <Transition appear name="fade-transform" mode="out-in">
         <KeepAlive :include="keepAliveName">
@@ -20,6 +20,7 @@ import { ROUTER_CANDIDATE_DETAIL, ROUTER_CANDIDATE_PIPELINE } from '@/router/rou
 import { candidateDetailViewKey } from './routeViewKey'
 
 const router = useRouter()
+const route = useRoute()
 const globalStore = useGlobalStore()
 const { isCollapse } = storeToRefs(globalStore)
 

@@ -11,8 +11,8 @@
     </template>
     <div class="user-name">{{ globalStore.userInfo?.name }}</div>
     <hr class="menu-divider" />
-    <RouterLink class="menu-link" to="/account/profile">{{ $t('tenantManagement.profile') }}</RouterLink>
-    <RouterLink class="menu-link" to="/account/password">{{ $t('header.changePassword') }}</RouterLink>
+    <RouterLink class="menu-link" :to="{ name: 'staff-account-profile', params: { boardPath: route.params.boardPath } }">{{ $t('tenantManagement.profile') }}</RouterLink>
+    <RouterLink class="menu-link" :to="{ name: 'staff-account-password', params: { boardPath: route.params.boardPath } }">{{ $t('header.changePassword') }}</RouterLink>
     <div @click="logout" class="sign">{{ $t('header.signOut') }}</div>
   </ElPopover>
 </template>
@@ -24,6 +24,7 @@ import { OPEN_DIALOG } from '@/config'
 
 const { $t } = useLocale()
 const globalStore = useGlobalStore()
+const route = useRoute()
 
 const logout = () => {
   mittBus.emit(OPEN_DIALOG, {

@@ -1,5 +1,7 @@
 import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import ts from 'typescript'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { brandHref, brandRedirect, unbrandPath, withOptionalBrand } from '../src/router/brandRoutes.ts'
 
@@ -76,4 +78,29 @@ test('router navigation stays branded across named and path-based links', async 
   assert.equal(navigation.currentRoute.value.fullPath, '/riot/applications/123')
   await navigation.push('/other/jobs')
   assert.equal(navigation.currentRoute.value.fullPath, '/other/jobs')
+})
+
+test('staff account pages use the application layout while candidate account pages retain their layout', () => {
+  const source = readFileSync('src/router/staticRouter.ts', 'utf8')
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  const module = { exports: {} }
+  const require = id => {
+    if (id === './routerName') return {}
+    if (id === '@/store/modules/global') return { useGlobalStore: () => ({}) }
+    throw new Error(`Unexpected dependency: ${id}`)
+  }
+  new Function('require', 'module', 'exports', code)(require, module, module.exports)
+  const accountRouter = createRouter({ history: createMemoryHistory(), routes: module.exports.staticRouter })
+  for (const [page, name] of [['profile', 'staff-account-profile'], ['password', 'staff-account-password']]) {
+    for (const prefix of ['', '/riot']) {
+      const staff = accountRouter.resolve(`${prefix}/staff/account/${page}`)
+      assert.equal(staff.name, name)
+      assert.equal(staff.matched[0].name, 'layout')
+      assert.equal(staff.meta.authOnly, true)
+      const candidate = accountRouter.resolve(`${prefix}/account/${page}`)
+      assert.notEqual(candidate.matched[0].name, 'layout')
+      assert.equal(candidate.meta.authOnly, true)
+    }
+    assert.equal(accountRouter.resolve({ name, params: { boardPath: 'riot' } }).path, `/riot/staff/account/${page}`)
+  }
 })
