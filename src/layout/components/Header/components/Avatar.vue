@@ -11,26 +11,19 @@
     </template>
     <div class="user-name">{{ globalStore.userInfo?.name }}</div>
     <hr class="menu-divider" />
+    <RouterLink class="menu-link" to="/account/profile">{{ $t('tenantManagement.profile') }}</RouterLink>
+    <RouterLink class="menu-link" to="/account/password">{{ $t('header.changePassword') }}</RouterLink>
     <div @click="logout" class="sign">{{ $t('header.signOut') }}</div>
   </ElPopover>
-  <!-- 个人信息 -->
-  <InfoDialog ref="infoRef" />
-  <!-- 修改密码 -->
-  <PasswordDialog ref="passwordRef" />
 </template>
 <script setup lang="ts" name="Avatar">
 import { useGlobalStore } from '@/store/modules/global'
-import InfoDialog from './InfoDialog.vue'
-import PasswordDialog from './PasswordDialog.vue'
 import { useLocale } from '@/hooks/useLocale'
 import mittBus from '@/utils/mittBus'
 import { OPEN_DIALOG } from '@/config'
 
 const { $t } = useLocale()
 const globalStore = useGlobalStore()
-
-const infoRef = ref<InstanceType<typeof InfoDialog> | null>(null)
-const passwordRef = ref<InstanceType<typeof PasswordDialog> | null>(null)
 
 const logout = () => {
   mittBus.emit(OPEN_DIALOG, {
@@ -57,8 +50,19 @@ const logout = () => {
     width: 2.2rem;
   }
 }
-.sign {
+.sign,
+.menu-link {
+  display: block;
+  padding: 5px 0;
+  line-height: 22px;
   cursor: pointer;
+}
+.menu-link {
+  color: inherit;
+  text-decoration: none;
+}
+.menu-link:hover {
+  color: var(--el-color-primary);
 }
 .user-name {
   font-weight: 600;
