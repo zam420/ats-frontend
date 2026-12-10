@@ -54,7 +54,7 @@ const navigate = (path: string) => router.push(signedIn.value ? path : {
   query: { redirect: path }
 })
 const navigateJobs = () => {
-  if (signedIn.value) void navigate('/jobs')
+  void router.push(withBrandPath('/jobs', currentBoardPath.value))
 }
 const command = (value: string) => {
   if (value === 'profile') void navigate('/account/profile')

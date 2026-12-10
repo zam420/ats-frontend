@@ -17,6 +17,7 @@ declare namespace Menu {
     isFull?: boolean // 是否全屏
     isAffix?: boolean // 是否固定在 tabs nav
     isKeepAlive?: boolean // 是否缓存
+    public?: boolean
     permissionCode?: string // 权限码
     index?: number // 排序
   }

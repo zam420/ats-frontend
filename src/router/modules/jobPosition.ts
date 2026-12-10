@@ -32,6 +32,7 @@ const jobPositionRouter: Menu.MenuOptions[] = [
       icon: 'job',
       title: $t('menu.jobs'),
       index: -2,
+      public: true,
       permissionCode: UserPermissionEnum.JPSC
     }
   },
@@ -54,6 +55,7 @@ const jobPositionRouter: Menu.MenuOptions[] = [
       title: $t('jobPosition.jobDetail'),
       isHide: true,
       activeMenu: `/${ROUTER_JOBS}`,
+      public: true,
       permissionCode: UserPermissionEnum.JPSC
     }
   },

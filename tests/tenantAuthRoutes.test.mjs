@@ -90,14 +90,18 @@ test('dashboard landing requires dash permission and preserves explicit redirect
     { path: '/another-brand/activate', query: undefined })
 })
 
-function authGuard({ restored = false, activationRequired = false } = {}) {
+function authGuard({ restored = false, activationRequired = false, anonymous = false } = {}) {
   let guard
   let landingCalls = 0
   let userInfoCalls = 0
   const store = {
-    accessToken: restored ? '' : 'token',
+    accessToken: restored || anonymous ? '' : 'token',
     activationRequired,
-    restoreSession: async () => { store.accessToken = 'token'; return true },
+    restoreSession: async () => {
+      if (anonymous) return false
+      store.accessToken = 'token'
+      return true
+    },
     getUserInfo: async () => { userInfoCalls++ },
     resolveAuthLandingPath: async () => { landingCalls++; return '/remotepeople/dashboard' }
   }
@@ -183,5 +187,35 @@ test('activation remains ahead of the requested destination', async () => {
   const guard = authGuard({ activationRequired: true })
   assert.deepEqual(await guard.navigate(tenantLogin({ redirect: '/remotepeople/job' })), {
     path: '/remotepeople/activate', query: { redirect: '/remotepeople/job' }
+  })
+})
+
+test('anonymous visitors can browse jobs but applications remain protected', async () => {
+  const source = readFileSync('src/router/modules/jobPosition.ts', 'utf8')
+  const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  const module = { exports: {} }
+  const names = new Proxy({}, { get: (_, key) => ({
+    ROUTER_JOBS: 'jobs', ROUTER_JOBS_DETAIL: 'jobs/detail',
+    ROUTER_APPLICATIONS: 'applications'
+  })[key] ?? key })
+  const dependencies = {
+    '@/hooks/useLocale': { useLocale: () => ({ $t: key => key }) },
+    '../routerName': names,
+    '@/enums/userPermission': { UserPermissionEnum: {} }
+  }
+  const require = id => {
+    if (!(id in dependencies)) throw new Error(`Unexpected dependency: ${id}`)
+    return dependencies[id]
+  }
+  new Function('require', 'module', 'exports', code)(require, module, module.exports)
+  const routes = module.exports.default
+  const guard = authGuard({ anonymous: true })
+  for (const [name, path] of [['jobs', '/jobs/'], ['jobs/detail', '/jobs/123']]) {
+    const meta = routes.find(route => route.name === name).meta
+    assert.equal(await guard.navigate({ name, path, meta, params: {}, query: {} }), undefined)
+  }
+  const meta = routes.find(route => route.name === 'applications').meta
+  assert.deepEqual(await guard.navigate({ path: '/applications', fullPath: '/applications', meta, params: {}, query: {} }), {
+    path: '/login', query: { redirect: '/applications' }
   })
 })
