@@ -54,14 +54,6 @@ watch([() => route.fullPath, board], () => {
   if ((route.name === 'public-job-board' || route.name === 'public-job-detail') && board.value)
     document.title = `${board.value.name} - Jobs`
 })
-const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-const originalIcon = icon?.getAttribute('href') ?? ''
-const originalIconType = icon?.getAttribute('type') ?? ''
-const restoreIcon = () => {
-  if (!icon) return
-  icon.setAttribute('href', originalIcon)
-  icon.setAttribute('type', originalIconType)
-}
 const searchForm = reactive(emptyJobSearch())
 let appliedSearch = emptyJobSearch()
 let version = 0
@@ -102,7 +94,6 @@ const bannerFailed = () => {
 watch(boardPath, async path => {
   const current = ++version
   board.value = undefined
-  restoreIcon()
   fields.value = undefined
   error.value = false
   Object.assign(searchForm, emptyJobSearch())
@@ -119,10 +110,6 @@ watch(boardPath, async path => {
         !Array.isArray(fieldsResponse.result.job_functions) || !Array.isArray(fieldsResponse.result.expat_sponsorship_types)) throw new Error('Invalid board response')
     if (current !== version) return
     board.value = boardResponse.result
-    if (icon && boardResponse.result.favicon_url) {
-      icon.removeAttribute('type')
-      icon.setAttribute('href', resolveJobLogoUrl(boardResponse.result.favicon_url))
-    }
     fields.value = fieldsResponse.result
     void load()
   } catch (cause) {
@@ -131,7 +118,7 @@ watch(boardPath, async path => {
     error.value = true
   }
 }, { immediate: true })
-onBeforeUnmount(() => { version++; restoreIcon() })
+onBeforeUnmount(() => { version++ })
 </script>
 
 <style scoped lang="less">
