@@ -800,6 +800,7 @@ auth: {
     move: '移动至下一阶段',
     reject: '拒绝',
     pipelineTab: '招聘流程（{count}）',
+    evaluationsTab: '评估（{count}）',
     rejectedTab: '已拒绝（{count}）',
     offerCancelledTab: '已取消录用（{count}）',
     notJoinedTab: '未入职（{count}）',
@@ -1134,7 +1135,29 @@ auth: {
     pooledAt: '入库时间'
   },
   talentPool: {
-    resumePortal: '简历来源：'
+    aiSearch: 'AI 人才搜索', aiEvaluation: 'AI 评估', reason: 'AI 分析', cvTitle: '简历职位名称',
+    title: '人才库', searchUnavailable: '人才库搜索功能尚未开放。', loadError: '无法加载人才库。',
+    resumePortal: '简历来源：', freeTextMode: '描述候选人', openJobMode: '按开放职位搜索',
+    queryPlaceholder: '描述您要查找的技能、经验或资质。',
+    queryTooLong: '搜索描述不能超过 2,048 个 UTF-8 字节。',
+    jobPlaceholder: '选择开放职位', search: '搜索', retry: '重试', jobsError: '无法加载开放职位。',
+    searchError: '无法加载搜索状态，请重试。', searchNotFound: '之前的搜索已不可用，请重新搜索。',
+    explanation: '匹配原因', evidence: '相关依据',
+    suggestionNote: 'AI 生成的建议；作出决定前请先查看简历。',
+    stage: {
+      VERIFYING_SOURCES: '正在检查候选人最新资料', RETRIEVING_AND_RERANKING: '正在查找并排序候选人',
+      VALIDATING_SHORTLIST: '正在检查候选人资料', ASSESSING: '正在生成候选人建议',
+      VALIDATING_RESULTS: '正在验证搜索结果'
+    },
+    failure: {
+      PIPELINE_ERROR: '无法完成搜索，请重试。',
+      SERVICE_UNAVAILABLE: '搜索服务暂时不可用。',
+      REJECTED: '无法接受此搜索，请重试。',
+      CANCELLED: '搜索已取消。',
+      INTERRUPTED: '搜索已中断，请重试。',
+      STALE_SOURCE: '搜索期间候选人资料已更改，请重新搜索。',
+      JOB_UNAVAILABLE: '所选职位已不可用，请选择其他职位。'
+    }
   },
   emailTemplate: {
     testConfirm: '将使用所选账户向您的邮箱（{email}）发送测试邮件。是否继续？',

@@ -80,7 +80,8 @@
                 </div>
               </el-tooltip>
               <el-tooltip v-if="candidate.ai_evaluation === 1 || candidate.ai_evaluation === 4"
-                :content="candidate.ai_evaluation === 1 ? $t('candidatePipeline.aiRecommended') : $t('candidatePipeline.aiNotRecommended')">
+                :content="(candidate.ai_evaluation === 1 ? $t('candidatePipeline.aiRecommended') : $t('candidatePipeline.aiNotRecommended')) + (candidate.ai_evaluation_reason ? ': ' + candidate.ai_evaluation_reason : '')"
+                popper-class="ai-reason-tooltip">
                 <el-icon class="ai-icon" :style="{ color: evaluationResultColor(candidate.ai_evaluation === 1 ? 0 : 1) }"
                   role="img" :aria-label="candidate.ai_evaluation === 1 ? $t('candidatePipeline.aiRecommended') : $t('candidatePipeline.aiNotRecommended')">
                   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -148,7 +149,7 @@
           <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
         </EspTable>
       </el-tab-pane>
-      <el-tab-pane name="evaluations" :label="$t('candidatePipeline.evaluations')">
+      <el-tab-pane name="evaluations" :label="$t('candidatePipeline.evaluationsTab', { count: board.evaluations.length })">
         <EspTable :key="loadVersion" :columns="evaluationColumns" :request-api="loadEvaluations" :is-front-pagination="true"
           :is-set-col="false" :is-custom-header="true">
           <template #first_name="{ row }">
@@ -602,5 +603,5 @@ const advance = (id: string, fromIndex: number) => {
 .el-dropdown-menu__item.is-current-option { font-weight:600; color: var(--el-color-primary); background: var(--el-dropdown-menuItem-hover-fill); cursor: default; }
 .candidate-card-tooltip.el-fade-in-linear-enter-active,
 .candidate-card-tooltip.el-fade-in-linear-leave-active { transition-duration: 0.03s; }
-.rejection-reason-tooltip { max-width: 400px; white-space: pre-wrap; }
+.rejection-reason-tooltip, .ai-reason-tooltip { max-width: 400px; white-space: pre-wrap; }
 </style>

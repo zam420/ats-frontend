@@ -24,7 +24,7 @@ const row = (id, closed, stage, future = false) => ({
   rejection_reason: 'Not suitable', potential_future_hire: future ? 'Yes' : 'No'
 })
 
-test('candidates menu requires jpc rather than jps', () => {
+test('candidates and talent pool sidebar links require the same jpc permission', () => {
   const enumSource = readFileSync(new URL('../src/enums/userPermission.ts', import.meta.url), 'utf8')
   const enumCode = ts.transpileModule(enumSource, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
   const enumModule = { exports: {} }
@@ -52,10 +52,16 @@ test('candidates menu requires jpc rather than jps', () => {
   assert.ok(visible(['jpc']).includes(routerNames.ROUTER_CANDIDATES))
   assert.ok(!visible(['jps']).includes(routerNames.ROUTER_CANDIDATES))
   assert.ok(visible(['jpc', 'jps']).includes(routerNames.ROUTER_CANDIDATES))
+  assert.ok(visible(['jpc']).includes(routerNames.ROUTER_TALENT_POOL))
+  assert.ok(!visible(['jps']).includes(routerNames.ROUTER_TALENT_POOL))
+  assert.ok(visible(['jpc', 'jps']).includes(routerNames.ROUTER_TALENT_POOL))
   assert.ok(visible(['jpc']).includes(routerNames.ROUTER_EVALUATIONS))
   assert.ok(!visible(['jps']).includes(routerNames.ROUTER_EVALUATIONS))
   const candidates = module.exports.default.find(item => item.name === routerNames.ROUTER_CANDIDATES)
+  const talentPool = module.exports.default.find(item => item.name === routerNames.ROUTER_TALENT_POOL)
   const evaluations = module.exports.default.find(item => item.name === routerNames.ROUTER_EVALUATIONS)
+  assert.equal(talentPool.meta.permissionCode, candidates.meta.permissionCode)
+  assert.notEqual(talentPool.meta.public, true)
   assert.ok(evaluations.meta.index > candidates.meta.index)
 })
 

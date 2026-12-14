@@ -800,6 +800,7 @@ export default {
     move: 'Mover para a etapa seguinte',
     reject: 'Rejeitar',
     pipelineTab: 'Pipeline ({count})',
+    evaluationsTab: 'Avaliações ({count})',
     rejectedTab: 'Rejeitados ({count})',
     offerCancelledTab: 'Oferta cancelada ({count})',
     notJoinedTab: 'Não integrados ({count})',
@@ -1134,7 +1135,29 @@ export default {
     pooledAt: 'Adicionado ao banco em'
   },
   talentPool: {
-    resumePortal: 'Portal de currículos: '
+    aiSearch: 'Pesquisa de talentos por IA', aiEvaluation: 'Avaliação por IA', reason: 'Análise por IA', cvTitle: 'Título do CV',
+    title: 'Bolsa de talentos', searchUnavailable: 'A pesquisa na bolsa de talentos ainda não está disponível.', loadError: 'Não foi possível carregar a bolsa de talentos.',
+    resumePortal: 'Portal de currículos: ', freeTextMode: 'Descrever um candidato', openJobMode: 'Pesquisar para uma vaga aberta',
+    queryPlaceholder: 'Descreva as competências, a experiência ou as qualificações que procura.',
+    queryTooLong: 'A descrição da pesquisa não pode exceder 2.048 bytes UTF-8.',
+    jobPlaceholder: 'Selecionar uma vaga aberta', search: 'Pesquisar', retry: 'Tentar novamente', jobsError: 'Não foi possível carregar as vagas abertas.',
+    searchError: 'Não foi possível carregar o estado da pesquisa. Tente novamente.',
+    searchNotFound: 'A pesquisa anterior já não está disponível. Inicie uma nova pesquisa.', explanation: 'Motivo da correspondência',
+    evidence: 'Evidências relevantes', suggestionNote: 'Sugestões geradas por IA; reveja o CV antes de tomar decisões.',
+    stage: {
+      VERIFYING_SOURCES: 'A verificar os dados atuais dos candidatos', RETRIEVING_AND_RERANKING: 'A procurar e classificar candidatos',
+      VALIDATING_SHORTLIST: 'A verificar os dados dos candidatos', ASSESSING: 'A preparar sugestões de candidatos',
+      VALIDATING_RESULTS: 'A verificar os resultados'
+    },
+    failure: {
+      PIPELINE_ERROR: 'Não foi possível concluir a pesquisa. Tente novamente.',
+      SERVICE_UNAVAILABLE: 'O serviço de pesquisa está temporariamente indisponível.',
+      REJECTED: 'Não foi possível aceitar a pesquisa. Tente novamente.',
+      CANCELLED: 'A pesquisa foi cancelada.',
+      INTERRUPTED: 'A pesquisa foi interrompida. Tente novamente.',
+      STALE_SOURCE: 'Os dados dos candidatos foram alterados durante a pesquisa. Pesquise novamente.',
+      JOB_UNAVAILABLE: 'A vaga selecionada já não está disponível. Escolha outra.'
+    }
   },
   emailTemplate: {
     testConfirm: 'Será enviado um e-mail de teste para o seu endereço ({email}) usando a conta selecionada. Continuar?',

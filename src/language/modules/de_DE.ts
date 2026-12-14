@@ -800,6 +800,7 @@ export default {
     move: 'In die nächste Phase verschieben',
     reject: 'Ablehnen',
     pipelineTab: 'Pipeline ({count})',
+    evaluationsTab: 'Bewertungen ({count})',
     rejectedTab: 'Abgelehnt ({count})',
     offerCancelledTab: 'Angebot zurückgezogen ({count})',
     notJoinedTab: 'Nicht angetreten ({count})',
@@ -1134,7 +1135,29 @@ export default {
     pooledAt: 'In Talentpool verschoben am'
   },
   talentPool: {
-    resumePortal: 'Bewerberportal: '
+    aiSearch: 'KI-Talentsuche', aiEvaluation: 'KI-Bewertung', reason: 'KI-Einschätzung', cvTitle: 'Berufsbezeichnung im Lebenslauf',
+    title: 'Talentpool', searchUnavailable: 'Die Talentpool-Suche ist noch nicht verfügbar.', loadError: 'Der Talentpool konnte nicht geladen werden.',
+    resumePortal: 'Bewerberportal: ', freeTextMode: 'Kandidaten beschreiben', openJobMode: 'Nach offener Stelle suchen',
+    queryPlaceholder: 'Beschreiben Sie die gesuchten Fähigkeiten, Erfahrungen oder Qualifikationen.',
+    queryTooLong: 'Die Suchbeschreibung darf höchstens 2.048 UTF-8-Bytes umfassen.',
+    jobPlaceholder: 'Offene Stelle auswählen', search: 'Suchen', retry: 'Erneut versuchen', jobsError: 'Offene Stellen konnten nicht geladen werden.',
+    searchError: 'Suchstatus konnte nicht geladen werden. Erneut versuchen.',
+    searchNotFound: 'Die vorherige Suche ist nicht mehr verfügbar. Starten Sie eine neue Suche.', explanation: 'Grund für die Übereinstimmung',
+    evidence: 'Relevante Nachweise', suggestionNote: 'KI-generierte Vorschläge. Bitte prüfen Sie den Lebenslauf, bevor Sie Entscheidungen treffen.',
+    stage: {
+      VERIFYING_SOURCES: 'Aktuelle Kandidatendaten werden geprüft', RETRIEVING_AND_RERANKING: 'Kandidaten werden gesucht und bewertet',
+      VALIDATING_SHORTLIST: 'Kandidatendaten werden geprüft', ASSESSING: 'Kandidatenvorschläge werden erstellt',
+      VALIDATING_RESULTS: 'Ergebnisse werden überprüft'
+    },
+    failure: {
+      PIPELINE_ERROR: 'Die Suche konnte nicht abgeschlossen werden. Bitte erneut versuchen.',
+      SERVICE_UNAVAILABLE: 'Der Suchdienst ist vorübergehend nicht verfügbar.',
+      REJECTED: 'Die Suche wurde nicht angenommen. Bitte erneut versuchen.',
+      CANCELLED: 'Die Suche wurde abgebrochen.',
+      INTERRUPTED: 'Die Suche wurde unterbrochen. Bitte erneut versuchen.',
+      STALE_SOURCE: 'Kandidatendaten wurden während der Suche geändert. Bitte erneut suchen.',
+      JOB_UNAVAILABLE: 'Die ausgewählte Stelle ist nicht mehr verfügbar. Bitte wählen Sie eine andere.'
+    }
   },
   emailTemplate: {
     testConfirm: 'Eine Test-E-Mail wird über das ausgewählte Konto an Ihre E-Mail-Adresse ({email}) gesendet. Fortfahren?',

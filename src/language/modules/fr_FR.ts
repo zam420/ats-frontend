@@ -800,6 +800,7 @@ export default {
     move: 'Passer à l’étape suivante',
     reject: 'Rejeter',
     pipelineTab: 'Pipeline ({count})',
+    evaluationsTab: 'Évaluations ({count})',
     rejectedTab: 'Rejetés ({count})',
     offerCancelledTab: 'Offre annulée ({count})',
     notJoinedTab: 'Non intégrés ({count})',
@@ -1134,7 +1135,29 @@ export default {
     pooledAt: 'Ajouté au vivier le'
   },
   talentPool: {
-    resumePortal: 'Portail de CV : '
+    aiSearch: 'Recherche de talents par IA', aiEvaluation: 'Évaluation par IA', reason: 'Analyse par IA', cvTitle: 'Titre du CV',
+    title: 'Vivier de talents', searchUnavailable: 'La recherche dans le vivier de talents n’est pas encore disponible.', loadError: 'Impossible de charger le vivier de talents.',
+    resumePortal: 'Portail de CV : ', freeTextMode: 'Décrire un candidat', openJobMode: 'Rechercher pour un poste ouvert',
+    queryPlaceholder: 'Décrivez les compétences, l’expérience ou les qualifications recherchées.',
+    queryTooLong: 'La description de recherche ne peut pas dépasser 2 048 octets UTF-8.',
+    jobPlaceholder: 'Sélectionner un poste ouvert', search: 'Rechercher', retry: 'Réessayer', jobsError: 'Impossible de charger les postes ouverts.',
+    searchError: 'Impossible de charger l’état de la recherche. Réessayez.',
+    searchNotFound: 'La recherche précédente n’est plus disponible. Lancez une nouvelle recherche.', explanation: 'Pourquoi ce candidat correspond',
+    evidence: 'Éléments pertinents', suggestionNote: 'Suggestions générées par l’IA ; consultez le CV avant de prendre une décision.',
+    stage: {
+      VERIFYING_SOURCES: 'Vérification des données actuelles des candidats', RETRIEVING_AND_RERANKING: 'Recherche et classement des candidats',
+      VALIDATING_SHORTLIST: 'Vérification des données des candidats', ASSESSING: 'Préparation des suggestions de candidats',
+      VALIDATING_RESULTS: 'Vérification des résultats'
+    },
+    failure: {
+      PIPELINE_ERROR: 'La recherche n’a pas abouti. Réessayez.',
+      SERVICE_UNAVAILABLE: 'Le service de recherche est temporairement indisponible.',
+      REJECTED: 'La recherche n’a pas pu être acceptée. Réessayez.',
+      CANCELLED: 'La recherche a été annulée.',
+      INTERRUPTED: 'La recherche a été interrompue. Réessayez.',
+      STALE_SOURCE: 'Les données des candidats ont changé pendant la recherche. Relancez-la.',
+      JOB_UNAVAILABLE: 'Le poste sélectionné n’est plus disponible. Choisissez-en un autre.'
+    }
   },
   emailTemplate: {
     testConfirm: 'Un e-mail de test sera envoyé à votre adresse ({email}) depuis le compte sélectionné. Continuer ?',

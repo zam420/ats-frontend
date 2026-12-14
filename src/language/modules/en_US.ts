@@ -800,6 +800,7 @@ export default {
     move: 'Move to next stage',
     reject: 'Reject',
     pipelineTab: 'Pipeline ({count})',
+    evaluationsTab: 'Evaluations ({count})',
     rejectedTab: 'Rejected ({count})',
     offerCancelledTab: 'Offer Cancelled ({count})',
     notJoinedTab: 'Not Joined ({count})',
@@ -1134,7 +1135,29 @@ export default {
     pooledAt: 'Pooled at'
   },
   talentPool: {
-    resumePortal: 'Resume Portal: '
+    aiSearch: 'AI Talent Search', aiEvaluation: 'AI Evaluation', reason: 'AI assessment', cvTitle: 'CV title',
+    title: 'Talent Pool', searchUnavailable: 'Talent Pool search is not available yet.', loadError: 'Could not load the Talent Pool.',
+    resumePortal: 'Resume Portal: ', freeTextMode: 'Describe a candidate', openJobMode: 'Search for an open job',
+    queryPlaceholder: 'Describe the skills, experience, or qualifications you are looking for.',
+    queryTooLong: 'The search description must be no more than 2,048 UTF-8 bytes.',
+    jobPlaceholder: 'Select an open job', search: 'Search', retry: 'Retry', jobsError: 'Could not load open jobs.',
+    searchError: 'Could not load search status. Retry to check again.',
+    searchNotFound: 'The previous search is no longer available. Start a new search.', explanation: 'Why this candidate matched',
+    evidence: 'Relevant evidence', suggestionNote: 'AI-generated suggestions; review the CV before making decisions.',
+    stage: {
+      VERIFYING_SOURCES: 'Checking current candidate data', RETRIEVING_AND_RERANKING: 'Finding and ranking candidates',
+      VALIDATING_SHORTLIST: 'Checking candidate data', ASSESSING: 'Preparing candidate suggestions',
+      VALIDATING_RESULTS: 'Verifying the results'
+    },
+    failure: {
+      PIPELINE_ERROR: 'The search could not be completed. Try again.',
+      SERVICE_UNAVAILABLE: 'The search service is temporarily unavailable.',
+      REJECTED: 'The search could not be accepted. Try again.',
+      CANCELLED: 'The search was cancelled.',
+      INTERRUPTED: 'The search was interrupted. Try again.',
+      STALE_SOURCE: 'Candidate data changed during the search. Run it again.',
+      JOB_UNAVAILABLE: 'The selected job is no longer available. Choose another job.'
+    }
   },
   emailTemplate: {
     testConfirm: 'A test email will be sent to your email address ({email}) using the selected account. Continue?',

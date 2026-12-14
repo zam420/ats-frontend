@@ -36,6 +36,7 @@ export interface PipelineCandidate {
   current_location: string
   created_at: string
   ai_evaluation?: number | null
+  ai_evaluation_reason?: string | null
   closed: boolean
   application_close_type: 0 | 1 | 2 | null
   closed_reason: string | null

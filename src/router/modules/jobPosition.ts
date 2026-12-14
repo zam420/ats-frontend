@@ -3,6 +3,7 @@ import {
   ROUTER_JOB_POSITION,
   ROUTER_CANDIDATE_PIPELINE,
   ROUTER_CANDIDATES,
+  ROUTER_TALENT_POOL,
   ROUTER_EVALUATIONS,
   ROUTER_CANDIDATE_DETAIL,
   ROUTER_MY_INTERVIEWS,
@@ -147,6 +148,17 @@ const jobPositionRouter: Menu.MenuOptions[] = [
       icon: 'recruitment',
       title: $t('candidatePipeline.evaluations'),
       index: 1.3,
+      permissionCode: UserPermissionEnum.JPC
+    }
+  },
+  {
+    path: `/${ROUTER_TALENT_POOL}`,
+    name: ROUTER_TALENT_POOL,
+    component: () => import('@/views/talentPool/index.vue'),
+    meta: {
+      icon: 'talent-pool',
+      title: $t('talentPool.title'),
+      index: 1.4,
       permissionCode: UserPermissionEnum.JPC
     }
   },

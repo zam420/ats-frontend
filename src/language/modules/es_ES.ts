@@ -800,6 +800,7 @@ export default {
     move: 'Mover a la siguiente etapa',
     reject: 'Rechazar',
     pipelineTab: 'Embudo ({count})',
+    evaluationsTab: 'Evaluaciones ({count})',
     rejectedTab: 'Rechazados ({count})',
     offerCancelledTab: 'Oferta cancelada ({count})',
     notJoinedTab: 'No incorporados ({count})',
@@ -1134,7 +1135,29 @@ export default {
     pooledAt: 'Añadido el'
   },
   talentPool: {
-    resumePortal: 'Portal de currículums: '
+    aiSearch: 'Búsqueda de talento con IA', aiEvaluation: 'Evaluación de IA', reason: 'Valoración de IA', cvTitle: 'Título del CV',
+    title: 'Banco de talento', searchUnavailable: 'La búsqueda en el banco de talento aún no está disponible.', loadError: 'No se pudo cargar el banco de talento.',
+    resumePortal: 'Portal de currículums: ', freeTextMode: 'Describir un candidato', openJobMode: 'Buscar para una vacante abierta',
+    queryPlaceholder: 'Describe las habilidades, la experiencia o las cualificaciones que buscas.',
+    queryTooLong: 'La descripción de búsqueda no puede superar los 2.048 bytes UTF-8.',
+    jobPlaceholder: 'Selecciona una vacante abierta', search: 'Buscar', retry: 'Reintentar', jobsError: 'No se pudieron cargar las vacantes abiertas.',
+    searchError: 'No se pudo cargar el estado de la búsqueda. Inténtalo de nuevo.',
+    searchNotFound: 'La búsqueda anterior ya no está disponible. Inicia una nueva búsqueda.', explanation: 'Motivo de coincidencia',
+    evidence: 'Evidencia relevante', suggestionNote: 'Sugerencias generadas por IA; revisa el CV antes de tomar decisiones.',
+    stage: {
+      VERIFYING_SOURCES: 'Comprobando los datos actuales de los candidatos', RETRIEVING_AND_RERANKING: 'Buscando y clasificando candidatos',
+      VALIDATING_SHORTLIST: 'Comprobando los datos de los candidatos', ASSESSING: 'Preparando sugerencias de candidatos',
+      VALIDATING_RESULTS: 'Verificando los resultados'
+    },
+    failure: {
+      PIPELINE_ERROR: 'No se pudo completar la búsqueda. Inténtalo de nuevo.',
+      SERVICE_UNAVAILABLE: 'El servicio de búsqueda no está disponible temporalmente.',
+      REJECTED: 'No se pudo aceptar la búsqueda. Inténtalo de nuevo.',
+      CANCELLED: 'La búsqueda se canceló.',
+      INTERRUPTED: 'La búsqueda se interrumpió. Inténtalo de nuevo.',
+      STALE_SOURCE: 'Los datos de los candidatos cambiaron durante la búsqueda. Vuelve a buscar.',
+      JOB_UNAVAILABLE: 'La vacante seleccionada ya no está disponible. Elige otra.'
+    }
   },
   emailTemplate: {
     testConfirm: 'Se enviará un correo de prueba a su dirección ({email}) desde la cuenta seleccionada. ¿Continuar?',

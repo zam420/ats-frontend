@@ -24,6 +24,7 @@ export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   loadingText?: string
   preserveHtml?: boolean
   loadingActive?: boolean
+  suppressErrorToast?: (error: AxiosError) => boolean
 }
 
 type RetryableConfig = CustomAxiosRequestConfig & { _retry?: boolean }
@@ -195,7 +196,7 @@ class RequestHttp {
           if (data?.code === ResultEnum.ERROR_PARAMS) {
             return Promise.reject(data)
           }
-          checkStatus(response?.status)
+          if (!requestConfig?.suppressErrorToast?.(error)) checkStatus(response.status)
         }
         // 服务器结果都没有返回(可能服务器错误可能客户端断网)，断网处理:可以跳转到断网页面
         if (!window.navigator.onLine) {
@@ -214,7 +215,7 @@ class RequestHttp {
   get<T>(
     url: string,
     params?: object,
-    _object: AxiosRequestConfig & Pick<CustomAxiosRequestConfig, 'noLoading' | 'loadingText' | 'preserveHtml'> = {}
+    _object: AxiosRequestConfig & Pick<CustomAxiosRequestConfig, 'noLoading' | 'loadingText' | 'preserveHtml' | 'suppressErrorToast'> = {}
   ): Promise<ResultData<T>> {
     return this.service.get(url, {
       params,
