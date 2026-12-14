@@ -582,7 +582,7 @@ const advance = (id: string, fromIndex: number) => {
 .candidate-actions { border: 0; padding: 0; background: none; cursor: pointer; color: var(--color-gray); font-size: 18px; }
 .candidate-actions .el-icon { transform: rotate(90deg); }
 .candidate-meta-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.ai-icon { font-size: 15px; margin-bottom: -19px; }
+.ai-icon { font-size: 15px; margin-bottom: -19px;}
 .candidate-meta { display: flex; align-items: center; gap: 8px; }
 .candidate-meta-details { flex: 1; min-width: 0; }
 .candidate-detail { display: flex; align-items: center; gap: 6px; color: var(--color-gray); font-size: 11.8px; margin-top: 6px; }
