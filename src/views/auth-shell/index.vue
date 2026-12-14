@@ -77,7 +77,7 @@ watch([() => route.meta.tenantAuth, () => route.params.boardPath], async ([tenan
     if (version === brandingVersion) brandingLoading.value = false
   }
 }, { immediate: true })
-onBeforeUnmount(() => { brandingVersion++; restoreDefaultFavicon() })
+onBeforeUnmount(() => { brandingVersion++ })
 const imageFailed = (kind: 'brand' | 'sidebar') => {
   console.error('Failed to load tenant authentication image', kind)
   if (kind === 'brand') brandLogo.value = ''
